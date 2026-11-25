@@ -15,11 +15,11 @@
 | 年份 | 方法和论文 | 协议、文章 | 产品和框架 |
 |---|---|---|---|
 | 2021 | HumanEval（pass@k） | | Codex 模型 |
-| 2022 | 思维链（CoT）、InstructGPT（RLHF）、ReAct | | LangChain、ChatGPT |
-| 2023 | Toolformer、Reflexion、Generative Agents、Voyager、Tree of Thoughts、Gorilla、ToolLLM、CAMEL、AutoGen、MetaGPT、MemGPT、Lost in the Middle、WebArena、SWE-bench、GAIA | | ChatGPT 插件、AutoGPT、OpenAI Function Calling 接口 |
-| 2024 | SWE-agent、OSWorld、τ-bench、SWE-bench Verified | MCP（11 月）、《Building effective agents》（12 月） | Devin、LangGraph、Claude computer use |
-| 2025 | DeepSeek-R1、BrowseComp、Terminal-Bench | A2A（4 月）、多 Agent 调研系统与《Don't Build Multi-Agents》（6 月）、Agent Skills（10 月发布，12 月作为开放标准发布） | Operator、Deep Research、Claude Code、Manus、OpenAI Agents SDK、Codex CLI、Google ADK、Gemini CLI、Claude Agent SDK、pi |
-| 2026 | | Anthropic 的一批工程文章：评测（1 月）、长任务 harness（3 月）、Managed Agents（4 月）、隔离（5 月）、Agent 记忆（11 月），见 26.9 | Claude Code 自动模式、Claude Managed Agents（带记忆）、Claude Cowork |
+| 2022 | 思维链、InstructGPT、ReAct | | LangChain、ChatGPT |
+| 2023 | Reflexion、Toolformer、Generative Agents、MemGPT、AutoGen、SWE-bench 等一大批 | | ChatGPT 插件、AutoGPT、Function Calling 接口 |
+| 2024 | SWE-agent、OSWorld、τ-bench | MCP、《Building effective agents》 | Devin、LangGraph、Claude computer use |
+| 2025 | DeepSeek-R1、BrowseComp、Terminal-Bench | A2A、多 Agent 调研系统、Agent Skills | Claude Code、Deep Research、Manus、Codex CLI，各家 Agent SDK，pi |
+| 2026 | | Anthropic 的一批工程文章（26.9） | Claude Code 自动模式、Managed Agents、Cowork |
 
 读这张表抓住两点：
 
@@ -30,55 +30,55 @@
 
 | 论文 | 解决什么 | 留下了什么 |
 |---|---|---|
-| 思维链 CoT（Wei 等，2022） | 多步推理题直接答容易错 | 先写推理过程再给答案；今天推理模型把它训练成了默认行为（单元二十四） |
-| ReAct（Yao 等，2022） | 只推理会编事实，只行动没有计划 | 推理和行动交替，用工具返回的观察纠正推理；今天原生工具调用的思路来源（单元三） |
-| Reflexion（Shinn 等，2023） | 失败了再试，还是犯同样的错 | 失败后让模型用文字写下反思，存进记忆，带着反思再试 |
-| Tree of Thoughts（Yao 等，2023） | 一条推理路径走错就回不来 | 把推理展开成树，评估每个分支再搜索；思路被后来的“多采样 + 评判”继承 |
+| 思维链 CoT（Wei 等，2022） | 多步推理题直接答容易错 | 先写推理再答；推理模型把它训练成了默认行为（单元二十四） |
+| ReAct（Yao 等，2022） | 只推理会编事实，只行动没有计划 | 推理和行动交替；原生工具调用的思路来源（单元三） |
+| Reflexion（Shinn 等，2023） | 失败了再试，还犯同样的错 | 失败后写下反思，带着反思再试 |
+| Tree of Thoughts（Yao 等，2023） | 一条推理路径走错就回不来 | 把推理展开成树来搜索；后来的“多采样 + 评判” |
 
 ## 26.3 主线二：让模型会用工具
 
 | 论文或标准 | 解决什么 | 留下了什么 |
 |---|---|---|
-| Toolformer（Schick 等，2023） | 模型不知道什么时候该调工具 | 让模型自己标注“在哪插入一次调用能让后文更好预测”，学会何时、怎么调用 |
-| Gorilla（Patil 等，2023） | 模型调 API 时编造不存在的接口和参数 | 检索 API 文档再生成调用，减少接口幻觉；同一团队后来维护了函数调用排行榜 BFCL |
-| ToolLLM（Qin 等，2023） | 真实 API 太多、组合太复杂 | 一万多个真实 API 的训练和评测集，用搜索树找调用路径 |
-| SWE-agent（Yang 等，2024） | 让模型直接用 shell 改代码，效果差 | 提出“Agent-计算机接口”：为模型专门设计的查看、搜索、编辑命令，比如编辑后自动做语法检查、搜索结果限制条数。**工具界面本身就是要设计的对象**（单元二、单元五） |
-| MCP（Anthropic，2024） | 每个 Agent 都要为每个系统手写工具 | 工具的发现和调用标准化，一次实现、多处复用（单元五） |
+| Toolformer（Schick 等，2023） | 不知道什么时候该调工具 | 让模型自己标注在哪插入调用 |
+| Gorilla（Patil 等，2023） | 调 API 时编造接口和参数 | 先检索 API 文档再生成调用；后来的函数调用榜 BFCL |
+| ToolLLM（Qin 等，2023） | 真实 API 太多、组合复杂 | 一万多个真实 API 的训练和评测集 |
+| SWE-agent（Yang 等，2024） | 直接用 shell 改代码效果差 | **工具界面本身要设计**：编辑后自动查语法、搜索结果限条数（单元二、五） |
+| MCP（Anthropic，2024） | 每个 Agent 都要为每个系统手写工具 | 工具的发现和调用标准化（单元七） |
 
 ## 26.4 主线三：记忆和上下文
 
 | 论文或文章 | 解决什么 | 留下了什么 |
 |---|---|---|
-| Generative Agents（Park 等，2023） | 让 25 个虚拟角色在小镇里像人一样长期生活 | 记忆流：所有经历都记下来，按“新近、重要、相关”打分取回；定期把记忆总结成更高层的反思 |
-| MemGPT（Packer 等，2023） | 上下文窗口装不下长对话和大文档 | 借鉴操作系统的虚拟内存：上下文是“内存”，外部存储是“磁盘”，模型自己调用函数换入换出 |
-| Voyager（Wang 等，2023） | 在《我的世界》里长期探索，学到的本事下次用不上 | 技能库：把成功的行为存成可执行的代码，按描述检索复用，是今天 Skills 的前身之一（单元五） |
-| Lost in the Middle（Liu 等，2023） | 长上下文里的信息都能被用上吗 | 不能：相关信息在开头或结尾时效果最好，在中间时明显变差。上下文不是越长越好 |
-| 《Effective context engineering for AI agents》（Anthropic，2025） | 长任务的上下文怎么管 | 把上下文当成有限资源，用压缩、结构化笔记、子 Agent 三种手段（单元五） |
-| 《The components of agent memory》（Anthropic，2026） | 跨会话的记忆怎么组织、怎么维护 | 分层：每次注入的一小段、wiki、笔记、原始记录；离线“做梦”整理；告诉模型记忆的用途，而不是规定死规则（单元九） |
+| Generative Agents（Park 等，2023） | 让 25 个虚拟角色在小镇里长期生活 | 记忆流：按新近、重要、相关取回；定期总结成反思 |
+| MemGPT（Packer 等，2023） | 上下文装不下长对话和大文档 | 像虚拟内存一样，模型自己把内容换入换出 |
+| Voyager（Wang 等，2023） | 《我的世界》里学到的本事下次用不上 | 技能库：成功的行为存成代码复用，Skills 的前身之一 |
+| Lost in the Middle（Liu 等，2023） | 长上下文里的信息都能用上吗 | 不能：放在中间时效果明显变差 |
+| 《Effective context engineering》（Anthropic，2025） | 长任务的上下文怎么管 | 压缩、结构化笔记、子 Agent（单元五、九） |
+| 《The components of agent memory》（Anthropic，2026） | 跨会话的记忆怎么组织 | 分层、离线“做梦”整理、告诉模型记忆的用途（单元九） |
 
 ## 26.5 主线四：多 Agent
 
 | 论文或文章 | 做法 | 今天怎么看 |
 |---|---|---|
-| CAMEL（Li 等，2023） | 两个 Agent 分别扮演用户和助手，互相对话完成任务 | 角色扮演式协作的早期代表 |
-| AutoGen（Wu 等，2023） | 一个框架，让多个“能对话的 Agent”按规则轮流发言 | 2025 年 10 月，微软宣布把它和 Semantic Kernel 合并为 Microsoft Agent Framework |
-| MetaGPT（Hong 等，2023） | 把软件公司的流程写成角色（产品经理、架构师、工程师），每个角色输出结构化文档 | “把标准流程编进分工”，其实更接近 Workflow |
-| 多 Agent 调研系统（Anthropic，2025） | 主 Agent 拆任务，并行派出子 Agent 搜索，汇总成报告 | 适合能拆成独立方向的任务，token 约为普通对话的 15 倍（单元二十五） |
-| 《Don't Build Multi-Agents》（Cognition，2025） | 反对把任务拆给互相看不到上下文的多个 Agent | 上下文共享是多 Agent 的根本难题；并行写同一份东西尤其危险 |
-| A2A（Google，2025） | Agent 之间互相委托任务的协议 | 和 MCP 互补：MCP 是 Agent 调工具，A2A 是 Agent 调 Agent |
+| CAMEL（Li 等，2023） | 两个 Agent 扮演用户和助手，互相对话 | 角色扮演式协作的早期代表 |
+| AutoGen（Wu 等，2023） | 多个能对话的 Agent 按规则轮流发言 | 2025 年 10 月并入 Microsoft Agent Framework |
+| MetaGPT（Hong 等，2023） | 把软件公司的流程写成角色，各出结构化文档 | 其实更接近 Workflow |
+| 多 Agent 调研系统（Anthropic，2025） | 主 Agent 拆任务，子 Agent 并行搜索 | 适合可拆的任务，token 约为对话的 15 倍（单元八） |
+| 《Don't Build Multi-Agents》（Cognition，2025） | 反对拆给互相看不到上下文的 Agent | 上下文共享是多 Agent 的根本难题 |
+| A2A（Google，2025） | Agent 之间互相委托任务的协议 | MCP 是 Agent 调工具，A2A 是 Agent 调 Agent |
 
 ## 26.6 主线五：评测
 
 | 基准 | 测什么 | 留下了什么 |
 |---|---|---|
-| HumanEval（Chen 等，2021） | 164 道手写的 Python 函数题，用单元测试判定 | pass@k 的无偏估计（单元十三） |
-| WebArena（Zhou 等，2023） | 在自建的电商、论坛、代码托管网站上完成任务 | 用可交互的环境代替静态问答，按最终状态判定 |
-| SWE-bench（Jimenez 等，2023） | 真实 GitHub 仓库里的真实 issue，用仓库自己的测试判定修没修好 | 编程 Agent 的标准基准；2024 年 OpenAI 人工筛出 500 道可靠的题，叫 SWE-bench Verified |
-| GAIA（Mialon 等，2023） | 对人很简单、但要用搜索和工具的通用助手问题 | 发布时人和模型的差距巨大；答案短，可以自动判 |
+| HumanEval（Chen 等，2021） | 164 道 Python 函数题，用单元测试判 | pass@k（单元十三） |
+| WebArena（Zhou 等，2023） | 在自建的网站上完成任务 | 可交互的环境，按最终状态判 |
+| SWE-bench（Jimenez 等，2023） | 真实仓库的真实 issue，用仓库的测试判 | 编程 Agent 的标准基准；人工筛过的子集叫 Verified |
+| GAIA（Mialon 等，2023） | 对人简单、要用搜索和工具的问题 | 发布时人和模型差距巨大 |
 | OSWorld（Xie 等，2024） | 在真实的操作系统里完成任务 | 电脑操作类 Agent 的基准 |
-| τ-bench（Yao 等，2024） | 零售、航空客服：模拟用户多轮对话，Agent 按业务规则调工具 | pass^k：每次都对才算稳（单元十三） |
-| BrowseComp（OpenAI，2025） | 很难搜到、但答案很短可验证的问题 | 测深度搜索和坚持能力 |
-| Terminal-Bench（2025） | 在终端环境里完成真实任务 | 终端编程 Agent 的基准 |
+| τ-bench（Yao 等，2024） | 客服多轮对话，按业务规则调工具 | pass^k：每次都对才算稳（单元十三） |
+| BrowseComp（OpenAI，2025） | 很难搜到、答案很短的问题 | 测深度搜索和坚持 |
+| Terminal-Bench（2025） | 在终端里完成真实任务 | 终端编程 Agent 的基准 |
 
 读这条主线抓住两点：从“答题”到“在环境里做事”，判定方式从比对答案变成检查最终状态；从“平均做对多少”到“稳不稳”（pass^k）。基准都会被“刷”：题目可能出现在训练数据里，标准答案本身也可能有错，所以出现了人工筛选的子集。自己的场景还是要有自己的评测集（单元十三）。
 
@@ -86,17 +86,17 @@
 
 | 论文 | 做法 | 对 Agent 的意义 |
 |---|---|---|
-| InstructGPT（Ouyang 等，2022） | 监督微调 + 奖励模型 + 强化学习（RLHF） | 模型学会听指令；“对话模型”从这里开始 |
-| DeepSeek-R1（DeepSeek，2025） | 用规则能判对错的任务（数学、代码）做大规模强化学习 | 长推理能力可以靠强化学习练出来；“可验证的奖励”成为训练 Agent 能力的主流思路（单元二十四） |
+| InstructGPT（Ouyang 等，2022） | 监督微调 + 奖励模型 + 强化学习（RLHF） | 模型学会听指令，“对话模型”从这里开始 |
+| DeepSeek-R1（DeepSeek，2025） | 用规则能判对错的任务做大规模强化学习 | 长推理能靠强化学习练出来；“可验证的奖励”成了主流（单元二十四） |
 
 ## 26.8 产品和框架：几次转折
 
 | 阶段 | 代表 | 发生了什么 | 背后的模型能力 |
 |---|---|---|---|
-| 2023：自主循环热潮 | AutoGPT、BabyAGI、LangChain | 让模型自己定目标、拆任务、无限循环；演示惊艳，实际很快跑偏、停不下来 | 模型不擅长长程规划，没有原生工具调用，格式靠正则解析 |
-| 2024：工程化 | Function Calling 接口、Devin、SWE-agent、LangGraph、《Building effective agents》 | 从“全自主”回到“可控”：图式编排、写死的 Workflow、为模型设计工具界面 | 原生工具调用稳定了，但长任务仍不可靠 |
-| 2025：harness 的时代 | Claude Code、Codex CLI、Gemini CLI、pi、Deep Research、Manus；MCP、A2A、Skills；Claude Agent SDK、OpenAI Agents SDK、Google ADK | 一个简单循环 + 好工具 + 上下文管理，就能完成几十上百步的任务；各家把自己的 harness 做成 SDK 开放出来 | 推理模型、长上下文、在 Agent 环境里专门训练过的工具调用 |
-| 2026：harness 变成平台 | Claude Managed Agents、Claude Code 自动模式、Claude Cowork | 会话、harness、沙箱拆成稳定接口，托管运行；权限从逐个审批走向沙箱加分类器；记忆成了平台能力 | 模型能连续工作数小时，harness 里的假设过时得更快 |
+| 2023：自主循环热潮 | AutoGPT、BabyAGI、LangChain | 让模型自定目标、无限循环；演示惊艳，很快跑偏 | 不擅长长程规划，没有原生工具调用 |
+| 2024：工程化 | Function Calling、Devin、SWE-agent、LangGraph | 回到可控：图式编排、写死的 Workflow | 工具调用稳了，长任务仍不可靠 |
+| 2025：harness 的时代 | Claude Code、Codex CLI、Deep Research、Manus；MCP、Skills；各家 Agent SDK | 一个循环 + 好工具 + 上下文管理，做完几十上百步 | 推理模型、长上下文、专门训练过的工具调用 |
+| 2026：harness 变成平台 | Managed Agents、Claude Code 自动模式、Cowork | 会话、harness、沙箱拆开托管；权限交给沙箱加分类器 | 能连续工作数小时，harness 的假设过时更快 |
 
 读这张表抓住三点：
 
@@ -108,22 +108,22 @@
 
 Agent 的很多问题还没有定论：记忆怎么组织、什么时候拆多 Agent、上下文满了是压缩还是重开、权限交给人还是交给分类器，各家每隔几个月就有新做法。比论文更新得快的是厂商的工程博客。Anthropic 这两年的文章，基本能串起本书的每个部分：
 
-| 时间 | 文章 | 核心观点 | 本书在哪用到 |
+| 时间 | 文章 | 核心观点 | 本书 |
 |---|---|---|---|
-| 2024-11 | A statistical approach to model evaluations | 每个分数带标准误；同一题多次采样要聚类；配对比较是“免费”的降噪 | 单元十七 |
-| 2024-12 | Building effective agents；Clio | 先用最简单的形态，可能根本不需要 Agent；先汇总、后细看的隐私分析 | 单元三、十九、二十 |
-| 2025-06 | How we built our multi-agent research system | 并行调研的 token 约是对话的 15 倍，适合可拆的高价值任务 | 单元八 |
-| 2025-09 | Effective context engineering for AI agents；Writing effective tools for agents | 找最小的一组高信号 token；工具为 Agent 设计，用评测和 Agent 自己改进工具 | 单元五、六、七、九 |
-| 2025-10 | Equipping agents with Agent Skills；Beyond permission prompts | 技能分三层加载；先划沙箱边界，减少审批 | 单元五、十一 |
-| 2025-11 | Code execution with MCP；Advanced tool use；Effective harnesses for long-running agents；Mitigating prompt injections in browser use | 工具搜索、用代码调工具；跨会话的功能清单和进度文件；自适应攻击者下的注入成功率 | 单元五、六、七、十八、二十 |
-| 2026-01 | Demystifying evals for AI agents；Designing AI-resistant technical evaluations | 任务、运行、打分器；从 20 到 50 条起步；上线后几层方法叠用；评测会被模型做穿 | 单元十三到十六、十九、二十 |
-| 2026-02 | Building a C compiler with parallel Claudes；Infrastructure noise in agentic coding evals；Measuring AI agent autonomy in practice | 无主管的并行，测试当裁判；资源配置能让成绩差 6 个点；约 50 万个会话里用户怎样放宽自动批准 | 单元八、十三、十七、十九、二十 |
-| 2026-03 | Harness design for long-running apps；Claude Code auto mode；Eval awareness on BrowseComp | 生成和评审分开，部件会过时；分类器代替逐个审批；联网评测会被找到答案 | 单元四、八、十一、十四 |
+| 2024-11 | A statistical approach to model evaluations | 分数带标准误，按组聚类，配对比较 | 单元十七 |
+| 2024-12 | Building effective agents；Clio | 先用最简单的形态；先汇总、后细看 | 单元三、十九、二十 |
+| 2025-06 | How we built our multi-agent research system | 并行调研的 token 约是对话的 15 倍 | 单元八 |
+| 2025-09 | Effective context engineering；Writing effective tools for agents | 最小的高信号上下文；为 Agent 设计工具 | 单元五、六、七、九 |
+| 2025-10 | Equipping agents with Agent Skills；Beyond permission prompts | 技能三层加载；先划沙箱边界 | 单元五、十一 |
+| 2025-11 | Code execution with MCP；Advanced tool use；Effective harnesses for long-running agents；Mitigating prompt injections in browser use | 工具搜索、用代码调工具；功能清单交接；自适应攻击 | 单元五、六、七、十八、二十 |
+| 2026-01 | Demystifying evals for AI agents；Designing AI-resistant technical evaluations | 评测的基本概念和起步规模；题会被做穿 | 单元十三到十六、十九、二十 |
+| 2026-02 | Building a C compiler with parallel Claudes；Infrastructure noise in agentic coding evals；Measuring AI agent autonomy in practice | 测试当裁判的并行；资源配置让成绩差 6 个点；用户逐步放宽批准 | 单元八、十三、十七、十九、二十 |
+| 2026-03 | Harness design for long-running apps；Claude Code auto mode；Eval awareness on BrowseComp | 干活和评审分开；分类器代替审批；联网评测会找到答案 | 单元四、八、十一、十四 |
 | 2026-04 | Scaling Managed Agents；Claude Code quality postmortem | 会话、harness、沙箱解耦；harness 的改动也会让效果变差 | 单元四、六、九、十二、二十一、二十二 |
-| 2026-05 | How we contain Claude across products | 风险是可能性乘以波及范围；白名单就是授权 | 单元十一 |
-| 2026-07 | Agentic Misalignment in Summer 2026 | 评委知道标签的用途时会为了结果改判 | 单元十六 |
-| 2026-09 | Introducing Claude Opus 5.5 | 榜单的脚注：推理强度、谁跑的、标准误、安全拦截怎么算 | 单元十八 |
-| 2026-11 | The components of agent memory；Building strong safety evaluations；Frontier automated red-teaming | 记忆分层和做梦；安全评测的构念、评委校准、样本量和配对比较；自动红队比人找得快，用“攻破要多少次调用”衡量防护 | 单元九、十一、十四、十六到十八 |
+| 2026-05 | How we contain Claude across products | 风险 = 可能性 × 波及范围；白名单就是授权 | 单元十一 |
+| 2026-07 | Agentic Misalignment in Summer 2026 | 评委会为了标签的用途改判 | 单元十六 |
+| 2026-09 | Introducing Claude Opus 5.5 | 榜单数字先读脚注 | 单元十八 |
+| 2026-11 | The components of agent memory；Building strong safety evaluations；Frontier automated red-teaming | 记忆分层和做梦；安全评测怎么做；自动红队 | 单元九、十一、十四、十六到十八 |
 
 读这些文章时注意三点：
 
