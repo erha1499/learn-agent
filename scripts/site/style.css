@@ -93,6 +93,49 @@ ol.quiz>li{margin:.6em 0}
 details.qz>summary{cursor:pointer}
 details.qz>summary::marker{color:var(--mut)}
 details.qz .ans{margin:.6em 0 1em;padding:10px 14px;background:var(--soft);border-radius:8px}
+/* 图：颜色类在 diagrams.site_css()，这里是布局、分步和动效 */
+figure.dg{position:relative;margin:1.4em 0 1.2em}
+figure.dg [hidden]{display:none!important}
+.dg-svg{overflow-x:auto}
+.dg-svg svg{display:block;width:100%;height:auto;min-width:520px}
+.dg-svg text{font-family:inherit}
+figure.dg [data-k],figure.dg [data-t]{transition:opacity .3s}
+figure.dg .dim{opacity:.18}
+figure.dg .off{opacity:0;pointer-events:none}
+figure.dg [data-only].on{visibility:visible}
+figure.dg .on .b,figure.dg .on .p,figure.dg .on .g,figure.dg .on.b,figure.dg .on.p,figure.dg .on.g{stroke:var(--dg-acc);stroke-width:1.8}
+figure.dg .on .k,figure.dg .on .w,figure.dg .on.k,figure.dg .on.w{stroke-width:2.2}
+figure.dg .on .l{stroke:var(--dg-acc)}
+figure.dg .on .hl{fill:var(--dg-acc)}
+figure.dg .on polyline{stroke-width:2.2}
+figure.dg .on polyline.ar{stroke-dasharray:7 5;animation:dg-flow .7s linear infinite}
+figure.dg .on text.m,figure.dg text.on.m{fill:var(--dg-fg)}
+@keyframes dg-flow{to{stroke-dashoffset:-12}}
+figure.dg .hit.hov{fill:var(--dg-acc);fill-opacity:.08}
+figure.dg circle.hov{stroke:var(--dg-fg);stroke-width:2}
+figure.dg .dg-head{stroke:var(--dg-red);stroke-width:1.5}
+figure.dg .dg-sample circle{fill:var(--dg-fg);fill-opacity:.35}
+.dg-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:8px}
+.dg-steps,.dg-dots,.dg-paths{display:flex;align-items:center}
+.dg-steps{gap:2px}
+.dg-paths{flex-wrap:wrap;gap:6px}
+.dg-btn{height:30px;min-width:30px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);
+  color:var(--fg);font-size:13px;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.dg-btn:hover:not(:disabled){border-color:var(--acc);color:var(--acc)}
+.dg-btn:disabled{opacity:.3;cursor:default}
+.dg-btn.sel{border-color:var(--acc);background:var(--acc-soft);color:var(--acc)}
+.dg-icon{display:inline-grid;place-items:center;padding:0;border-color:transparent}
+.dg-icon svg{width:15px;height:15px;fill:currentColor}
+.dg-icon .s{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dg-dot{display:inline-grid;place-items:center;width:18px;height:28px;padding:0;border:0;background:none;cursor:pointer}
+.dg-dot::before{content:"";width:7px;height:7px;border-radius:4px;background:var(--line);transition:width .2s,background .2s}
+.dg-dot:hover::before{background:var(--mut)}
+.dg-dot.done::before{background:var(--acc);opacity:.4}
+.dg-dot.cur::before{width:16px;background:var(--acc)}
+.dg-say{margin-top:6px;padding-left:12px;border-left:2px solid var(--acc);font-size:14.5px;line-height:1.7}
+.dg-tip{position:absolute;z-index:5;padding:3px 8px;border-radius:6px;background:var(--fg);color:var(--bg);
+  font-size:12.5px;white-space:nowrap;pointer-events:none}
+
 .pager{display:flex;gap:12px;margin-top:4em;padding-top:1.5em;border-top:1px solid var(--line)}
 .pager a{padding:10px 14px;border:1px solid var(--line);border-radius:10px;color:var(--fg);max-width:48%}
 .pager a:hover{border-color:var(--acc);color:var(--acc);text-decoration:none}
@@ -125,6 +168,7 @@ html:not(.js) .pager{display:none}
 @media (prefers-reduced-motion:reduce){
   nav{transition:none!important}
   .flash{animation:none}
+  figure.dg .on polyline.ar{animation:none}
 }
 
 @media print{
