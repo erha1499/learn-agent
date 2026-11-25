@@ -183,19 +183,29 @@
   });
 
   /* 代码块的复制按钮 */
+  const icon = (id) => `<svg class="i"><use href="#i-${id}"/></svg>`;
   for (const box of $$(".code")) {
     const b = document.createElement("button");
     b.className = "copy";
-    b.textContent = "复制";
+    b.type = "button";
+    b.title = "复制";
+    b.setAttribute("aria-label", "复制");
+    b.innerHTML = icon("copy");
     b.addEventListener("click", async () => {
       const pre = $("pre", box);
       try {
         await navigator.clipboard.writeText(pre.innerText);
-        b.textContent = "已复制";
+        b.innerHTML = icon("check");
+        b.classList.add("ok");
+        b.setAttribute("aria-label", "已复制");
       } catch (e) {
         getSelection().selectAllChildren(pre);
       }
-      setTimeout(() => { b.textContent = "复制"; }, 1500);
+      setTimeout(() => {
+        b.innerHTML = icon("copy");
+        b.classList.remove("ok");
+        b.setAttribute("aria-label", "复制");
+      }, 1500);
     });
     box.append(b);
   }

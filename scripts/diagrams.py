@@ -19,10 +19,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "content" / "img"
 
-LIGHT = dict(bg="#ffffff", fill="#f5f7fa", stroke="#c6ccd6", acc="#2f6bff", accf="#edf2ff",
-             red="#d14343", redf="#fdeeee", fg="#1d2129", mut="#6b7280", line="#8a93a3")
-DARK = dict(bg="#0f1115", fill="#181c23", stroke="#3b424e", acc="#6b97ff", accf="#1a2238",
-            red="#f06a6a", redf="#351b1e", fg="#e6e8eb", mut="#9aa1ad", line="#7b8494")
+# 和 scripts/site/style.css 的 --bg、--fg、--mut、--acc 是同一套：墨水蓝做强调，中性色略偏墨色
+LIGHT = dict(bg="#ffffff", fill="#f4f6f9", stroke="#c3cad5", acc="#2456a6", accf="#ebf0f9",
+             red="#c23b3b", redf="#fbeeee", fg="#1b1f26", mut="#6a717d", line="#8b93a1")
+DARK = dict(bg="#15171b", fill="#1d2026", stroke="#3a404a", acc="#8fb0ea", accf="#1f2a3e",
+            red="#ec7474", redf="#3a1f22", fg="#e4e6ea", mut="#979da8", line="#7c8492")
 RULES = [  # 类名 → 样式，颜色写成记号，单独的 SVG 和网页各自换成具体的值
     ("bg", "fill:{bg}"),
     ("b", "fill:{fill};stroke:{stroke};stroke-width:1.2"),            # 普通的框

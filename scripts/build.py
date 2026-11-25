@@ -9,6 +9,7 @@
 - 「深入一层（可跳过）：标题」渲染成默认收起的折叠块，范围到下一个同级或更高级的标题为止；
 - 「自测」里的每道题配上 answers.json 里的答案（键是题目原文），缺答案时一次列出所有缺的题再报错；
 - 指向 NN-*.md 的链接变成页内跳转；「见 N.M」「N.M 节」链到那一节，找不到就报错；
+- 单元号和 N.M 小节号包进 <span class="no">，宽屏时挂在正文左边距；表格里全是数字的列右对齐；
 - 导航按导读里的「### 第X部分」分组：每个部分下面表格里链到的单元归这个部分；
   部分标题和表格之间的说明（写给谁、先要会什么），在网页里挪到这个部分第一个单元的开头，导读里不再重复。
 """
@@ -34,6 +35,10 @@ LINK = re.compile(r"\[([^\]]+)\]\(([^)\s]+)\)")
 BOLD = re.compile(r"\*\*(.+?)\*\*")
 XREF = re.compile(r"(见 ?)(\d{1,2}\.\d{1,2})(?![\d.])|(?<![\d.])(\d{1,2}\.\d{1,2})( ?节)(?!点)")
 SECNUM = re.compile(r"^(\d{1,2}\.\d{1,2}) ")
+UNITNAME = re.compile(r"^单元\S+ ")
+# 一格里只有数字（可带单位、分数、区间、括号里的百分比）的列右对齐，方便上下比较
+_N = r"[约~≈±+\-−]?\s?[¥$]?\d[\d,]*(?:\.\d+)?%?(?: ?(?:个 token|token|秒|次|个|倍|轮|条|元|ms|KB|MB|k))?"
+NUMCELL = re.compile(rf"^{_N}(?: ?[/～~] ?{_N})*(?:（{_N}）)?$")
 STASH = re.compile(r"\x00(\d+)\x00")
 CJK = re.compile(r"[　-〿一-鿿＀-￯]")
 
@@ -130,8 +135,8 @@ class Book:
 class Renderer:
     """把一个单元的 Markdown 渲染成 HTML，顺带收集导航用的二级标题。"""
 
-    def __init__(self, book, uid):
-        self.book, self.uid = book, uid
+    def __init__(self, book, uid, num=0):
+        self.book, self.uid, self.num = book, uid, num
         self.sections = []
         self.out = []
         self.deep = None          # 当前折叠块所在的标题级别
@@ -179,19 +184,25 @@ class Renderer:
         self.quiz = title == "自测"
         deep = re.match(r"深入一层（可跳过）[:：]\s*(.+)", title)
         if deep:
-            self.out.append(f'<details class="deep"><summary><span class="tag">深入一层</span>'
-                            f'{self.book.inline(deep.group(1))}</summary><div>')
+            self.out.append(f'<details class="deep"><summary><span class="kind">深入一层</span>'
+                            f'<span>{self.book.inline(deep.group(1))}</span></summary><div>')
             self.deep = level
             return
         hid = self.book.new_id(self.uid if level == 1 else f"{self.uid}-{slug(title)}")
-        body = self.book.inline(title)
+        # 单元号和小节号单独包起来，宽屏时挂在正文左边距；「单元三」和导航里的 3 重复，换成数字
+        num = SECNUM.match(title) if level == 2 else None
+        if level == 1 and self.num and UNITNAME.match(title):
+            no, rest = str(self.num), UNITNAME.sub("", title)
+        elif num:
+            no, rest = num.group(1), title[num.end():]
+            self.book.secnum[no] = hid
+        else:
+            no, rest = None, title
+        text = self.book.inline(rest)
+        body = f'<span class="no">{no}</span> {text}' if no else text
         self.out.append(f'<h{level} id="{hid}">{body}</h{level}>')
-        if level == 2:
-            num = SECNUM.match(title)
-            if num:
-                self.book.secnum[num.group(1)] = hid
-            if not title.startswith(NAV_SKIP):
-                self.sections.append((hid, body))
+        if level == 2 and not title.startswith(NAV_SKIP):
+            self.sections.append((hid, no, text))
 
     def code(self):
         self.i += 1
@@ -203,7 +214,13 @@ class Renderer:
         rows = [[c.strip() for c in line.strip().strip("|").split("|")]
                 for line in self.take_while(lambda s: s.startswith("|"))]
         rows = [r for r in rows if not all(re.fullmatch(r":?-{3,}:?", c) for c in r)]
-        cells = lambda r, tag: "".join(f"<{tag}>{self.book.inline(c)}</{tag}>" for c in r)
+        num = set()
+        for k in range(len(rows[0])):
+            col = [r[k] for r in rows[1:] if k < len(r) and r[k] not in ("", "—", "-", "–")]
+            if col and all(NUMCELL.match(c) for c in col):
+                num.add(k)
+        cls = lambda k: ' class="num"' if k in num else ""
+        cells = lambda r, tag: "".join(f"<{tag}{cls(k)}>{self.book.inline(c)}</{tag}>" for k, c in enumerate(r))
         body = "".join(f"<tr>{cells(r, 'td')}</tr>" for r in rows[1:])
         self.out.append(f'<div class="tbl"><table><thead><tr>{cells(rows[0], "th")}</tr></thead>'
                         f"<tbody>{body}</tbody></table></div>")
@@ -245,7 +262,8 @@ class Renderer:
         a = self.book.answers.get(q)
         if a is None:
             self.book.missing.append(q)
-        return f'<li><details class="qz"><summary>{self.book.inline(q)}</summary><div class="ans">{a or ""}</div></details></li>'
+        return (f'<li><details class="qz"><summary><span>{self.book.inline(q)}</span></summary>'
+                f'<div class="ans">{a or ""}</div></details></li>')
 
     def para(self):
         buf = [self.lines[self.i]]
@@ -300,14 +318,13 @@ def render_units(units, intro, book):
             pid = book.new_id(f"part-{u.uid}")
             text = Renderer(book, pid).render(intro.get(u.part, ""))
             head = f'<div class="part-intro" id="{pid}"><div class="part-name">{esc(u.part)}</div>{text}</div>'
-        r = Renderer(book, u.uid)
+        r = Renderer(book, u.uid, u.num)
         body = r.render(u.md)
         u.sections = r.sections
         prev, nxt = units[k - 1] if k else None, units[k + 1] if k + 1 < len(units) else None
-        pager = "".join([
-            f'<a class="prev" href="#{prev.uid}" title="{esc(prev.name)}">← {esc(prev.short)}</a>' if prev else "",
-            f'<a class="next" href="#{nxt.uid}" title="{esc(nxt.name)}">{esc(nxt.short)} →</a>' if nxt else "",
-        ])
+        page = lambda v, cls: (f'<a class="{cls}" href="#{v.uid}" title="{esc(v.name)}">'
+                               f'{f"<span class=n>{v.num}</span>" if v.num else ""}{esc(v.short)}</a>')
+        pager = (page(prev, "prev") if prev else "") + (page(nxt, "next") if nxt else "")
         label = f"{u.num} {u.short}" if u.num else u.short
         articles.append(f'<article class="unit" data-unit="{u.uid}" data-label="{esc(label)}">'
                         f'{head}{body}<div class="pager">{pager}</div></article>')
@@ -325,7 +342,8 @@ def render_nav(units):
         out.append(f'<a class="u" href="#{u.uid}" data-unit="{u.uid}" title="{esc(u.name)}">'
                    f'<span class="n">{num}</span><span>{esc(u.short)}</span></a>')
         if u.sections:
-            links = "".join(f'<li><a href="#{hid}">{title}</a></li>' for hid, title in u.sections)
+            links = "".join(f'<li><a href="#{hid}">{f"<span class=n>{no}</span>" if no else ""}<span>{text}</span></a></li>'
+                            for hid, no, text in u.sections)
             out.append(f'<ol class="secs" data-unit="{u.uid}">{links}</ol>')
     return "".join(out)
 
