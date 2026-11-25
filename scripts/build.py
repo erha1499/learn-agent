@@ -4,7 +4,8 @@
 
 页面骨架、样式、脚本在 scripts/site/（page.html、style.css、app.js），构建时内联进一个文件。
 
-支持正文用到的 Markdown 子集：标题、段落、粗体、行内代码、链接、反斜杠转义、无序 / 有序列表、表格、代码块、引用。
+支持正文用到的 Markdown 子集：标题、段落、粗体、行内代码、链接、反斜杠转义、无序 / 有序列表、表格、代码块、引用，
+以及单独一行的图 ![说明](img/xx.svg)（图由 scripts/diagrams.py 生成）。
 - 「深入一层（可跳过）：标题」渲染成默认收起的折叠块，范围到下一个同级或更高级的标题为止；
 - 「自测」里的每道题配上 answers.json 里的答案（键是题目原文），缺答案时一次列出所有缺的题再报错；
 - 指向 NN-*.md 的链接变成页内跳转；「见 N.M」「N.M 节」链到那一节，找不到就报错；
@@ -18,11 +19,14 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from diagrams import site_css
+
 ROOT = Path(__file__).resolve().parent.parent
 CONTENT, SITE, OUT = ROOT / "content", ROOT / "scripts" / "site", ROOT / "docs" / "index.html"
 NAV_SKIP = ("做项目时", "面试常问", "自测", "延伸阅读", "导读")   # 这些二级标题不进导航
 
-BLOCK_START = re.compile(r"^(#{1,4} |```|\||>|\s*(-|\d+\.) )")
+BLOCK_START = re.compile(r"^(#{1,4} |```|\||>|!\[|\s*(-|\d+\.) )")
+FIGURE = re.compile(r"^!\[([^\]]*)\]\((img/[\w.-]+\.svg)\)\s*$")
 LIST_ITEM = re.compile(r"^\s*(-|\d+\.) (.+)$")
 CODE = re.compile(r"`([^`]+)`")
 ESCAPE = re.compile(r"\\([\\`*_\[\]()#|>-])")
@@ -147,6 +151,8 @@ class Renderer:
                 self.quote()
             elif LIST_ITEM.match(line):
                 self.list()
+            elif FIGURE.match(line):
+                self.figure()
             elif not line.strip():
                 self.i += 1
             else:
@@ -201,6 +207,18 @@ class Renderer:
         body = "".join(f"<tr>{cells(r, 'td')}</tr>" for r in rows[1:])
         self.out.append(f'<div class="tbl"><table><thead><tr>{cells(rows[0], "th")}</tr></thead>'
                         f"<tbody>{body}</tbody></table></div>")
+
+    def figure(self):
+        """单独一行的 ![说明](img/xx.svg)：SVG 内联进页面，去掉它自带的样式，颜色跟着网页的深浅色走。"""
+        alt, src = FIGURE.match(self.lines[self.i]).groups()
+        self.i += 1
+        path = CONTENT / src
+        if not path.exists():
+            sys.exit(f"图不存在：{src}（先跑 python scripts/diagrams.py）")
+        svg = re.sub(r"<style>.*?</style>", "", path.read_text(encoding="utf-8"), flags=re.S).strip()
+        width = re.search(r'viewBox="0 0 ([\d.]+) ', svg).group(1)
+        svg = svg.replace("<svg ", f'<svg aria-label="{esc(alt)}" style="max-width:{width}px" ', 1)
+        self.out.append(f'<figure class="dg">{svg}</figure>')
 
     def quote(self):
         text = " ".join(s[1:].strip() for s in self.take_while(lambda s: s.startswith(">")))
@@ -327,7 +345,7 @@ def main():
     if book.missing:
         sys.exit("这些自测题没有答案（answers.json 的键要和题目原文一样）：\n- " + "\n- ".join(book.missing))
     page = fill((SITE / "page.html").read_text(encoding="utf-8"),
-                css=(SITE / "style.css").read_text(encoding="utf-8"),
+                css=(SITE / "style.css").read_text(encoding="utf-8") + site_css(),
                 js=(SITE / "app.js").read_text(encoding="utf-8"),
                 nav=render_nav(units), main=main_html)
     page = book.resolve_xrefs(page)

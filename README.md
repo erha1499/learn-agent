@@ -65,6 +65,7 @@
 
 ```
 content/            正文：README.md 是导读，NN-*.md 是各单元，answers.json 是自测答案（键是题目原文）
+                    img/ 是正文里的图（SVG，由 scripts/diagrams.py 生成）
 examples/           例子，文件名前缀是单元号：
                       _llm.py          最小模型客户端（只用标准库）
                       mini_world.py    迷你值班现场：几台出问题的 MySQL、几个查询工具（全书的贯穿例子）
@@ -77,6 +78,7 @@ examples/           例子，文件名前缀是单元号：
                       skeleton/        值班 Agent 的最小骨架：配置指纹、SQLite 事件日志和任务队列、网关、轨迹、导出、发布门禁、灰度和回滚（单元二十一到二十三）
                       uNN_*.py         调模型的例子把真实输出录在 output/，--replay 只看录好的
 scripts/build.py    把 content/ 生成网页 docs/index.html（只用标准库）；页面骨架、样式、脚本在 scripts/site/
+scripts/diagrams.py 生成 content/img/ 里的图（只用标准库）；数据图从录下的运行结果和正文表格取数
 ```
 
 ## 跑例子
