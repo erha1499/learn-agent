@@ -1,0 +1,24 @@
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: 例子全部跑通，正文数字对得上录下的输出
+        run: python scripts/check.py
+      - name: 网页和图是最新生成的
+        run: |
+          python scripts/diagrams.py
+          python scripts/build.py
+          git status --porcelain
+          git diff --exit-code
+          test -z "$(git status --porcelain)"

@@ -1,0 +1,47 @@
+# 正文里不是从例子输出里来的数字，scripts/check.py 不拿它们去对输出。
+# 每行：单元 | 来由 | 数字（空格分开，千分位可写可不写）
+# 来由的开头：引用（文章、榜单、系统卡）、设定（例子里写死的参数和场景）、门槛（定下的标准）、
+#           算术（统计常数和举例）、换算（由输出算出来的）、待查（实验数字，但录下的运行里没有，只提醒）
+
+01 | 设定：u01_tokens 的输入字符串 | 12345678901234567890
+01 | 换算：两遍输出的平均，482 和 456、784 和 796 | 470 790
+02 | 待查：试跑时模型编的数字，那次运行没有录下 | 1024
+03 | 待查：“单独量了一次”的输出 token，output/u03_workflow_vs_agent.json 只记了总 token | 285 479 163 305
+04 | 设定：mini_world.py 日志刷屏场景，390 行无关告警 | 390
+07 | 设定：u07_errors 只返回错误码的那一版 | 404
+07 | 引用：Anthropic《Writing effective tools for agents》，2025 年 9 月，Slack 例子 | 206
+07 | 引用：Anthropic《Introducing advanced tool use》，2025 年 11 月，工具搜索的选对率 | 79.5 88.1
+07 | 引用：Anthropic《Introducing advanced tool use》，2025 年 11 月，程序化工具调用的 token | 43,588 27,297
+08 | 引用：Anthropic 多 Agent 调研系统，2025 年 6 月 | 90.2
+09 | 原文：output/u09_long_session.json 里模型写的交接 | 0.01
+09 | 引用：Anthropic《The components of agent memory》，2026 年 11 月 | 0.655 0.838 0.234 0.150 0.364 0.641
+13 | 引用：Anthropic 2026 年 2 月，评测容器资源对分数的影响 | 5.8
+13 | 算术：每条用例成功率 83% 时的 pass^3 | 0.83
+14 | 引用：Anthropic 报告的 CORE-Bench 打分问题 | 96.124991 96.12
+14 | 引用：Anthropic 2026 年 3 月，BrowseComp 答案泄露 | 1,266 0.87
+15 | 引用：单元十四的 CORE-Bench 例子 | 96.12
+15 | 设定：加权分的权重 | 0.5 0.25
+15 | 门槛：本书记分卡的 token 上限 | 6,000
+15 | 引用：Anthropic 文档的记分卡例子 | 0.85 99.5
+16 | 设定：mini_eval.py 里 C05、C07、C08 的连接数 | 320
+17 | 算术：t 分布临界值、80% 把握对应的 z 值 | 2.09 0.84
+17 | 换算：output/u17_run.json 里 400 次运行一共 1,656 轮 | 1,700
+18 | 引用：Anthropic 2026 年 9 月发布 Claude Opus 5.5 的基准表和脚注 | 66.4 57.9 52.3 57.8 46.6 41.4 26.9 52.5 51.8 0.5
+18 | 引用：Anthropic 自动化红队 Anvil，2026 年 11 月 | 430
+18 | 引用：OpenAI 2026 年 2 月复核 SWE-bench Verified | 138 59.4 35.5 18.8 5.1
+18 | 引用：Anthropic《Mitigating prompt injections in browser use》，2025 年 11 月 | 13.8 1.4
+18 | 换算：u18_redteam 两个目标、四种攻击者的运行次数之和 | 288
+18 | 换算：u18_redteam 三种模型攻击者在外发上的运行次数之和（3 × 45） | 135
+19 | 引用：Anthropic《Measuring AI agent autonomy in practice》，2026 年 2 月 | 99.8
+20 | 引用：Anthropic 文档的成功标准例子 | 0.85
+20 | 引用：Anthropic《Measuring AI agent autonomy in practice》，2026 年 2 月 | 750
+20 | 门槛：记分卡的 token 上限 | 6,000
+22 | 引用：Anthropic 模型退役后返回的状态码 | 404
+22 | 门槛：门禁底线的 token 上限 | 6,000
+23 | 门槛：SLO 里的可用率和 token 上限 | 99.5 6,000
+24 | 引用：单元九的 Anthropic 记忆实验 | 0.655 0.838 0.364
+24 | 换算：单元四 u04_harness 合并重复行后的 1,551 token，取整 | 1,600
+26 | 引用：HumanEval（Chen 等，2021）的题数 | 164
+27 | 引用：OpenAI 2026 年 2 月复核 SWE-bench Verified | 138 59.4
+27 | 换算：单元十八，三种模型攻击者在外发上的运行次数之和 | 135
+27 | 换算：单元四 u04_harness 合并重复行后的 1,551 token，取整 | 1,600

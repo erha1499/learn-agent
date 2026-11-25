@@ -79,6 +79,7 @@ examples/           例子，文件名前缀是单元号：
                       uNN_*.py         调模型的例子把真实输出录在 output/，--replay 只看录好的
 scripts/build.py    把 content/ 生成网页 docs/index.html（只用标准库）；页面骨架、样式、脚本在 scripts/site/
 scripts/diagrams.py 生成 content/img/ 里的图（只用标准库）；数据图从录下的运行结果和正文表格取数，每张图的分步说明也写在这里
+scripts/check.py    跑一遍所有例子，核对正文里的数字都能在例子的输出里找到；引用、门槛这类不是实验量出来的数字登记在 check_allow.txt
 ```
 
 ## 跑例子
@@ -94,3 +95,11 @@ python examples/u13_repeats.py
 第一条看录好的真实结果，不需要 key；第二条只读录好的评测运行做统计，不调模型。
 
 要自己调模型：在仓库根目录建 `.env`，写 `OPENAI_API_KEY=...`（默认走阿里云百炼的 OpenAI 兼容接口和 qwen-plus，可用 `OPENAI_BASE_URL`、`LLM_MODEL` 换）。单元一的例子全部跑一遍约 150 次很短的调用，单元二、三约 300 次，加起来花费不到一块钱。
+
+改了正文或例子以后：
+
+```bash
+python scripts/check.py
+```
+
+推到 GitHub 后，CI 会跑同一个检查，并确认 `docs/` 和 `content/img/` 是重新生成过的。

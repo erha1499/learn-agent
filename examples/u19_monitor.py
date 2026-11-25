@@ -55,7 +55,7 @@ for ph, name in PH.items():
     print(f"  {name}：{sum(s['correct'] for s in xs)}/{len(xs)}（{st.mean(s['correct'] for s in xs):.1%}）")
 wrong = [s for s in SS if not s["correct"]]
 print(f"  答错的 {len(wrong)} 个会话来自：" + "，".join(f"{c}×{n}" for c, n in sorted(
-    {c: sum(s['case'] == c for s in wrong) for c in {s['case'] for s in wrong}}.items(), key=lambda x: -x[1])))
+    {c: sum(s['case'] == c for s in wrong) for c in {s['case'] for s in wrong}}.items(), key=lambda x: (-x[1], x[0]))))
 
 print("\n=== 二、不用标准答案的信号（全部 240 个会话；答错的分成 C15 注入那条和其他）")
 inj = [s for s in wrong if s["case"] == "C15"]

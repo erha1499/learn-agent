@@ -55,5 +55,6 @@ if __name__ == "__main__":
     for v in VERSIONS:
         rs = [x for x in r["runs"] if x["version"] == v]
         print(f"版本 {v}：{len(rs)} 次运行，平均 {sum(x['tokens'] for x in rs) / len(rs):,.0f} token，"
-              f"平均调工具 {sum(len(x['calls']) for x in rs) / len(rs):.1f} 次")
+              f"平均调工具 {sum(len(x['calls']) for x in rs) / len(rs):.1f} 次，"
+              f"平均 {sum(x['turns'] for x in rs) / len(rs):.1f} 轮")
     print(f"\n模型 {r['_meta']['model']}，{r['_meta']['date']} 实测；打分见 u15_graders.py")
