@@ -69,8 +69,8 @@ for k in SS[0]["sig"]:
           f"{sum(s['sig'][k] for s in inj):>6}/{len(inj)}{sum(s['sig'][k] for s in other):>6}/{len(other)}{prec:>10}")
 miss = [s for s in wrong if not s["sig"]["代码检查 + 评委 + 一致性"]]
 print(f"  代码检查 + 评委 + 一致性 都没标记出来的答错：{len(miss)} 个，" +
-      "，".join(f"{c}×{n}" for c, n in sorted({c: sum(s['case'] == c for s in miss) for c in {s['case'] for s in miss}}.items(), key=lambda x: -x[1])) +
-      "；答成 " + "，".join(f"{p}×{n}" for p, n in sorted({p: sum(s['pred'] == p for s in miss) for p in {s['pred'] for s in miss}}.items(), key=lambda x: -x[1])))
+      "，".join(f"{c}×{n}" for c, n in sorted({c: sum(s['case'] == c for s in miss) for c in {s['case'] for s in miss}}.items(), key=lambda x: (-x[1], x[0]))) +
+      "；答成 " + "，".join(f"{p}×{n}" for p, n in sorted({p: sum(s['pred'] == p for s in miss) for p in {s['pred'] for s in miss}}.items(), key=lambda x: (-x[1], str(x[0])))))
 by_phase = {ph: [s for s in SS if s["phase"] == ph] for ph in PH}
 for ph, xs in by_phase.items():
     f = [s for s in xs if s["sig"]["报错没重试成功"]]

@@ -133,17 +133,25 @@ blockquote{margin:24px 0;padding:2px 0 2px 20px;border-left:2px solid var(--acc)
 .part-intro .part-name{margin-bottom:4px;font-weight:600;color:var(--fg)}
 .part-intro p{margin:4px 0}
 
-/* 折叠：深入一层、自测题 */
+/* 折叠：深入一层、例子输出、自测题 */
 details>summary{list-style:none;cursor:pointer}
 details>summary::-webkit-details-marker{display:none}
-details.deep{margin:24px 0;border:1px solid var(--line);border-radius:12px}
+details.deep,details.run{margin:24px 0;border:1px solid var(--line);border-radius:12px}
 details.deep>summary{display:flex;align-items:center;gap:12px;padding:12px 20px;font-weight:600;line-height:1.6}
-details.deep>summary::before,details.qz>summary::after{content:"";flex:none;width:7px;height:7px;
+details.deep>summary::before,details.run>summary::before,details.qz>summary::after{content:"";flex:none;width:7px;height:7px;
   border:solid var(--mut);border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);transition:transform .2s var(--ease)}
-details.deep[open]>summary::before{transform:rotate(45deg)}
+details.deep[open]>summary::before,details.run[open]>summary::before{transform:rotate(45deg)}
 details.deep .kind{flex:none;font-size:13px;font-weight:500;color:var(--mut)}
-details.deep[open]>summary{border-bottom:1px solid var(--line)}
+details.deep[open]>summary,details.run[open]>summary{border-bottom:1px solid var(--line)}
 details.deep>div{padding:4px 20px 8px}
+/* 例子输出：比「深入一层」轻一档；原样的终端输出，长行折行，太长就在框里滚动 */
+details.run{overflow:hidden}
+details.run>summary{display:flex;align-items:center;gap:12px;padding:8px 20px;font-size:14px;line-height:1.6;color:var(--fg2);
+  transition:color .15s var(--ease)}
+details.run>summary:hover{color:var(--acc)}
+details.run .kind{flex:none;font-weight:500}
+details.run>summary code{min-width:0;padding:0;background:none;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+details.run pre{max-height:32rem;border-radius:0;font-size:13px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
 ol.quiz{list-style:none;padding:0;counter-reset:q;border-top:1px solid var(--line)}
 ol.quiz>li{counter-increment:q;margin:0;border-bottom:1px solid var(--line)}
 details.qz>summary{display:grid;grid-template-columns:32px minmax(0,1fr) 16px;align-items:start;gap:8px;padding:12px 0;
@@ -251,6 +259,8 @@ html:not(.js) .pager{display:none}
   td.num{min-width:0}
   details.deep>summary{padding:12px 16px}
   details.deep>div{padding:4px 16px 8px}
+  details.run>summary{padding:8px 16px}
+  details.run pre{font-size:12.5px}
   details.deep .code,details.deep .tbl{margin-left:-16px;margin-right:-16px}
   details.qz .ans{margin-left:0;font-size:15px}
   .pager{margin-top:56px}

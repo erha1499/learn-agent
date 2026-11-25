@@ -41,7 +41,7 @@ print(r["text"], r["usage"])   # usage 里是这次用了多少 token
 
 模型不按字、也不按词计数，按 token 计数。token 是分词器切出来的片段，可能是一个汉字、半个英文单词、一个标点。
 
-跑一下 `examples/u01_tokens.py`：同样的意思用不同的写法，各占多少 token？
+跑 `examples/u01_tokens.py`：同样的意思用不同的写法，各占多少 token？
 
 | 内容 | 字符数 | token | 每个 token 几个字符 |
 |---|---|---|---|
