@@ -19,11 +19,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "content" / "img"
 
-# 和 scripts/site/style.css 的 --bg、--fg、--mut、--acc 是同一套：墨水蓝做强调，中性色略偏墨色
-LIGHT = dict(bg="#ffffff", fill="#f4f6f9", stroke="#c3cad5", acc="#2456a6", accf="#ebf0f9",
-             red="#c23b3b", redf="#fbeeee", fg="#1b1f26", mut="#6a717d", line="#8b93a1")
-DARK = dict(bg="#15171b", fill="#1d2026", stroke="#3a404a", acc="#8fb0ea", accf="#1f2a3e",
-            red="#ec7474", redf="#3a1f22", fg="#e4e6ea", mut="#979da8", line="#7c8492")
+# 和 scripts/site/style.css 是同一套：燕麦色底板上放白框，陶土橙是要看的那个，红色是出错；字是墨色
+LIGHT = dict(bg="#f0eee6", fill="#ffffff", stroke="#cdc9bd", acc="#c6613f", accf="#f6e1d5",
+             red="#b5323a", redf="#f7dfdf", fg="#141413", mut="#6b6a64", line="#8e8b82")
+DARK = dict(bg="#2f2e2b", fill="#3a3935", stroke="#57554f", acc="#d97757", accf="#4d362c",
+            red="#f0858c", redf="#4a2a2d", fg="#f5f4ee", mut="#a3a197", line="#8d8a81")
 RULES = [  # 类名 → 样式，颜色写成记号，单独的 SVG 和网页各自换成具体的值
     ("bg", "fill:{bg}"),
     ("b", "fill:{fill};stroke:{stroke};stroke-width:1.2"),            # 普通的框
@@ -224,7 +224,7 @@ class Fig:
 
     def svg(self, inline=False, label=None):
         """inline=True 给网页：不带样式和固定尺寸，颜色由网页的变量决定。"""
-        body = f'<rect class="bg" width="{self.w}" height="{self.h}" rx="10"/>' + "".join(self.parts)
+        body = f'<rect class="bg" width="{self.w}" height="{self.h}" rx="14"/>' + "".join(self.parts)
         if inline:
             aria = f' aria-label="{html.escape(label)}"' if label else ""
             return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {self.w} {self.h}" role="img"{aria} '
@@ -728,7 +728,7 @@ def u17_paired():
     gain = sum(cnt[c]["B"] - cnt[c]["A"] for c in ids)
     top = max(ids, key=lambda c: cnt[c]["B"] - cnt[c]["A"])
     f.step(f"灰点是 A 原版：每条用例跑 {reps} 遍，答对几次。", on="a", show="a")
-    f.step(f"蓝点是 B，加了一句提示词。合计 A {tot['A']:.1f}%，B {tot['B']:.1f}%；{len(ids) - len(diff)} 条两个点重合。",
+    f.step(f"橙点是 B，加了一句提示词。合计 A {tot['A']:.1f}%，B {tot['B']:.1f}%；{len(ids) - len(diff)} 条两个点重合。",
            on="b", show="b")
     f.step(f"差别只在 {len(diff)} 条上，几乎全在 {top}：{cnt[top]['A']} 次变 {cnt[top]['B']} 次。"
            f"B 净多答对的 {gain} 次里，{cnt[top]['B'] - cnt[top]['A']} 次来自它。", on="d", show="d")

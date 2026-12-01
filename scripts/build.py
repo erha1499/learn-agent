@@ -220,6 +220,10 @@ class Renderer:
         else:
             no, rest = None, title
         text = self.book.inline(rest)
+        if level == 1 and "：" in rest:             # 冒号后面是副题，另起一行、字小一号；冒号留给读屏
+            head, sub = rest.split("：", 1)
+            text = (f'{self.book.inline(head)}<span class="sub"><span class="vh">：</span>'
+                    f'{self.book.inline(sub)}</span>')
         body = f'<span class="no">{no}</span> {text}' if no else text
         self.out.append(f'<h{level} id="{hid}">{body}</h{level}>')
         if level == 2 and not title.startswith(NAV_SKIP):

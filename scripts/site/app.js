@@ -15,13 +15,18 @@
   const decode = (h) => { try { return decodeURIComponent(h); } catch (e) { return h; } };
   const escHtml = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
-  /* 深浅色 */
+  /* 深浅色；手机浏览器的地址栏颜色跟着底色走 */
+  const themeColor = $('meta[name="theme-color"]');
+  const syncBar = () => themeColor.setAttribute("content", getComputedStyle(root).getPropertyValue("--bg").trim());
   function toggleTheme() {
     const now = root.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
     root.dataset.theme = now === "dark" ? "light" : "dark";
     try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+    syncBar();
   }
   $$(".theme").forEach((b) => b.addEventListener("click", toggleTheme));
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", syncBar);
+  syncBar();
 
   /* 路由 */
   function target(hash) {
