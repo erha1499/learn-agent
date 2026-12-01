@@ -1,5 +1,6 @@
 /* Anthropic 那一套：象牙白的底、墨色的字，陶土橙只用在编号、当前位置和图里要看的地方。
-   标题和正文用衬线（中文落到宋体），导航、表格、按钮、图里的字用无衬线。不加载网络字体，全靠系统自带。
+   字体照 Claude 文档：正文无衬线，标题西文用衬线；中文一律苹方（Windows 雅黑），读着不累。
+   Anthropic 自家的字体有版权，这里用它们在系统里的回退字体，不加载网络字体。
    图的颜色在 scripts/diagrams.py（LIGHT / DARK），两边要一起改。 */
 :root{
   --bg:#faf9f5;--side:#f5f4ed;--raise:#fff;--soft:#f0eee6;--code:#f3f1ea;
@@ -7,9 +8,9 @@
   --line:#e6e3d9;--line2:#d3cfc3;--fg:#141413;--fg2:#3d3d3a;--mut:#73726c;
   --acc:#c6613f;--acc-fg:#a9502f;--acc-soft:#f4e3d9;--mark:#f2dcae;--scrim:rgba(20,20,19,.3);
   --shadow:0 1px 2px rgba(20,20,19,.04),0 6px 20px -8px rgba(20,20,19,.08);
-  --serif:"Zh Punct",Charter,"Bitstream Charter","Iowan Old Style","Source Serif 4","Source Serif Pro",Georgia,
-    "Songti SC","Noto Serif SC","Source Han Serif SC","Noto Serif CJK SC","PingFang SC","Microsoft YaHei",serif;
-  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif;
+  --serif:Charter,"Bitstream Charter",Georgia,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",serif;
+  --sans:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",
+    "Noto Sans CJK SC",sans-serif;
   --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Liberation Mono",monospace;
   --nav:280px;--bar:52px;--measure:40rem;--wide:820px;--ease:cubic-bezier(.2,0,0,1);
   color-scheme:light;
@@ -28,14 +29,6 @@
   --acc:#d97757;--acc-fg:#e08b6b;--acc-soft:#45332b;--mark:#5d4a27;--scrim:rgba(0,0,0,.5);
   --shadow:0 1px 2px rgba(0,0,0,.2),0 6px 20px -8px rgba(0,0,0,.35);color-scheme:dark;
 }
-
-/* 破折号、省略号、引号用宋体的字形：西文衬线会把「——」排成两截短线 */
-@font-face{font-family:"Zh Punct";font-weight:100 500;unicode-range:U+2014,U+2018-2019,U+201C-201D,U+2026;
-  src:local("Songti SC Regular"),local("STSongti-SC-Regular"),local("Noto Serif CJK SC"),local("NotoSerifCJKsc-Regular"),
-    local("Source Han Serif SC"),local("SourceHanSerifSC-Regular")}
-@font-face{font-family:"Zh Punct";font-weight:600 900;unicode-range:U+2014,U+2018-2019,U+201C-201D,U+2026;
-  src:local("Songti SC Bold"),local("STSongti-SC-Bold"),local("Noto Serif CJK SC Bold"),local("NotoSerifCJKsc-Bold"),
-    local("Source Han Serif SC Bold"),local("SourceHanSerifSC-Bold")}
 
 *{box-sizing:border-box}
 html{background:var(--bg)}
@@ -111,27 +104,28 @@ nav{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;min-wi
 .results .none{padding:8px 10px;color:var(--mut)}
 .bar,.scrim{display:none}
 
-/* 正文：衬线，宋体配 Charter */
-article{font:18px/1.85 var(--serif)}
+/* 正文：无衬线 17px，行距 1.8，比标题浅一档的墨色。标题西文衬线、中文苹方；
+   Charter 没有中等字重，一二级标题用常规体，西文和中文才一样粗 */
+article{font:17px/1.8 var(--sans);color:var(--fg2)}
 h1,h2,h3{font-family:var(--serif);color:var(--fg);text-wrap:balance}
-h1{font-size:38px;line-height:1.28;font-weight:500;letter-spacing:-.012em;margin:0 0 40px}
-h2{font-size:26px;line-height:1.42;font-weight:500;letter-spacing:-.006em;margin:80px 0 18px}
-h3{font-size:20px;line-height:1.55;font-weight:600;margin:44px 0 12px}
+h1{font-size:34px;line-height:1.3;font-weight:400;margin:0 0 40px}
+h2{font-size:24px;line-height:1.45;font-weight:400;margin:72px 0 16px}
+h3{font-size:19px;line-height:1.55;font-weight:600;margin:40px 0 10px}
 h1,h2,h3,.part-intro{scroll-margin-top:40px}
 .no{font-weight:400;color:var(--acc-fg);font-variant-numeric:tabular-nums lining-nums}
 h1 .no{display:block;margin-bottom:14px;font-size:64px;line-height:1;letter-spacing:-.03em;color:var(--acc)}
-h1 .sub{display:block;margin-top:12px;font-size:22px;line-height:1.5;letter-spacing:0;color:var(--mut)}
+h1 .sub{display:block;margin-top:10px;font:400 20px/1.5 var(--sans);color:var(--mut)}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media (min-width:1320px){                       /* 小节号挂在左边距，标题文字和正文对齐；最长的是 26.10 */
   h2{position:relative}
   h2 .no{position:absolute;top:0;right:100%;padding-right:22px;white-space:nowrap}
 }
-p,ul,ol{margin:18px 0}
+p,ul,ol{margin:16px 0}
 ul,ol{padding-left:24px}
-li{margin:8px 0;padding-left:2px}
+li{margin:6px 0;padding-left:2px}
 li::marker{color:var(--mut)}
 ul>li::marker{color:var(--line2)}
-b{font-weight:600}
+b{font-weight:600;color:var(--fg)}
 article a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.22em;
   text-decoration-color:color-mix(in srgb,var(--acc) 55%,transparent);transition:color .15s var(--ease),text-decoration-color .15s var(--ease)}
 article a:hover{color:var(--acc-fg);text-decoration-color:var(--acc)}
@@ -195,7 +189,7 @@ details.qz>summary::before{content:counter(q);color:var(--acc-fg);font-variant-n
 details.qz>summary::after{justify-self:center;margin-top:.6em;transform:rotate(45deg)}
 details.qz[open]>summary::after{transform:translateY(4px) rotate(-135deg)}
 details.qz>summary:hover{color:var(--acc-fg)}
-details.qz .ans{margin:0 0 18px 40px;padding:14px 18px;background:var(--soft);border-radius:12px;font-size:16.5px;line-height:1.8}
+details.qz .ans{margin:0 0 18px 40px;padding:14px 18px;background:var(--soft);border-radius:12px;font-size:16px;line-height:1.8}
 .ans>:first-child{margin-top:0}
 .ans>:last-child{margin-bottom:0}
 
@@ -240,14 +234,14 @@ figure.dg .dg-sample circle{fill:var(--dg-fg);fill-opacity:.35}
 .dg-dot:hover::before{background:var(--mut)}
 .dg-dot.done::before{background:color-mix(in srgb,var(--acc) 45%,transparent)}
 .dg-dot.cur::before{width:18px;background:var(--acc)}
-.dg-say{margin-top:10px;padding-left:14px;border-left:2px solid var(--acc);font:16px/1.75 var(--serif);color:var(--fg2)}
+.dg-say{margin-top:10px;padding-left:14px;border-left:2px solid var(--acc);font:15px/1.75 var(--sans);color:var(--fg2)}
 .dg-tip{position:absolute;z-index:5;padding:5px 9px;border-radius:8px;background:var(--fg);color:var(--bg);
   font-size:12.5px;line-height:1.5;white-space:nowrap;pointer-events:none;box-shadow:var(--shadow)}
 
 /* 翻页 */
 .pager{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:96px}
 .pager a{display:flex;align-items:center;gap:10px;min-width:0;padding:18px 22px;border:1px solid var(--line);border-radius:14px;
-  color:var(--fg);font:500 16px/1.5 var(--serif);text-decoration:none;
+  color:var(--fg);font:500 15px/1.5 var(--sans);text-decoration:none;
   transition:border-color .15s var(--ease),background-color .15s var(--ease),box-shadow .2s var(--ease)}
 .pager a:hover{border-color:var(--line2);background:var(--raise);box-shadow:var(--shadow)}
 .pager .n{font-weight:400;color:var(--acc-fg);font-variant-numeric:tabular-nums lining-nums}
@@ -270,12 +264,12 @@ html:not(.js) .pager{display:none}
 
 /* 手机：顶栏 + 抽屉 */
 @media (max-width:860px){
-  article{font-size:17px;line-height:1.85}
+  article{font-size:16px;line-height:1.8}
   .wrap{display:block}
   .js .bar{display:flex;position:sticky;top:0;z-index:20;height:var(--bar);align-items:center;gap:4px;padding:0 8px;
     background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:saturate(1.4) blur(14px);
     backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--line)}
-  .bar-title{flex:1;min-width:0;padding:0 4px;font:500 16px/1.4 var(--serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bar-title{flex:1;min-width:0;padding:0 4px;font:500 15px/1.4 var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .icon{width:36px;height:36px}
   html:not(.js) nav{display:none}
   .js nav{position:fixed;top:0;bottom:0;left:0;z-index:40;height:auto;width:min(86vw,320px);
@@ -285,10 +279,10 @@ html:not(.js) .pager{display:none}
   .nav-open nav{transform:none;box-shadow:0 0 40px rgba(20,20,19,.18)}
   .nav-open .scrim{display:block;position:fixed;inset:0;z-index:30;background:var(--scrim)}
   main{padding:32px 16px 96px}
-  h1{font-size:28px;margin-bottom:28px}
+  h1{font-size:27px;margin-bottom:28px}
   h1 .no{font-size:48px;margin-bottom:10px}
-  h1 .sub{margin-top:8px;font-size:18px}
-  h2{font-size:22px;margin:56px 0 12px}
+  h1 .sub{margin-top:8px;font-size:17px}
+  h2{font-size:21px;margin:52px 0 12px}
   h3{font-size:18px;margin:36px 0 8px}
   h1,h2,h3,.part-intro{scroll-margin-top:calc(var(--bar) + 16px)}
   .part-intro{margin-bottom:36px;padding-bottom:22px}
@@ -307,9 +301,9 @@ html:not(.js) .pager{display:none}
   details.run pre{font-size:12px}
   details.deep .code,details.deep .tbl{margin-left:-16px;margin-right:-16px}
   details.deep pre{border-left:0;border-right:0}
-  details.qz .ans{margin-left:0;font-size:16px}
+  details.qz .ans{margin-left:0;font-size:15px}
   .pager{gap:10px;margin-top:64px}
-  .pager a{padding:14px 16px;font-size:15px}
+  .pager a{padding:14px 16px;font-size:14.5px}
 }
 
 @media (prefers-reduced-motion:reduce){
