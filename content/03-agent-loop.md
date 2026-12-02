@@ -105,6 +105,14 @@ Workflow 在 S1、S2、S3 上全对，S4 一次都没对：5 遍都推荐了周�
 
 真实系统常常是混合的。比如出行助手可以分阶段：问清需求、查询、给方案、下单四个阶段由程序把关，阶段之内查什么、查几次由模型决定。这种“程序管边界、模型管决策”的结构是下一单元的主题。
 
+还有一种更新的混合：让模型当场给手头的任务写一个 Workflow。Anthropic（2026-06）在 Claude Code 里加了动态 workflow，模型先写一段脚本，规定派哪些子 Agent、哪些并行、哪些串起来，再由程序照着脚本执行。它针对的是一个上下文里干太久会出的三种毛病：
+
+- **做到一半就说做完了**，比如 50 项的安全审查只做了 35 项；
+- **偏爱自己的结果**，让它检查自己做的东西时尤其明显；
+- **忘了最初的目标**，压缩几次以后，“不要做 X”这类约束最容易丢。
+
+代价是 token 多得多，只适合复杂、值钱的任务。
+
 ## 3.4 停止条件
 
 一个循环可能因为这些原因停下来：
@@ -186,3 +194,4 @@ Agent 是模型在循环里自己决定调什么工具、根据结果决定下�
 - Anthropic，《Building effective agents》，2024 年 12 月：Workflow 和 Agent 的区分、五种常见 Workflow，以及“先用最简单的方案”。
 - Yao 等，《ReAct: Synergizing Reasoning and Acting in Language Models》，2022。
 - learn-claude-code 的 s01（Agent 循环）和 s02（工具分发）；pi 的 `packages/agent/src/agent-loop.ts`，看一个生产级循环在这十几行外面加了什么。
+- Anthropic，《A harness for every task: dynamic workflows in Claude Code》，2026 年 6 月：模型当场写 Workflow，以及它要对付的三种毛病。

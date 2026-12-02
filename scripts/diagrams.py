@@ -4,7 +4,7 @@
 
 每张图是一个函数，坐标手写。SVG 里自带一份浅色 / 深色样式，在 GitHub 上单独看也能读；
 scripts/build.py 把它们内联进网页时去掉这份样式，换成跟着网页主题走的变量（见 site_css）。
-数据图（单元十三、十四、十七、十九）从录下的运行结果或例子的输出里取数，不手抄数字。
+数据图（单元十四、十五、十八、二十）从录下的运行结果或例子的输出里取数，不手抄数字。
 
 网页版的图能动。画的时候给元素一个或几个键（k="call e1"），再用 step() 写每一步亮哪些键（on）、
 从这一步起才出现哪些键（show）、这一步藏起哪些键（off）、图下面说什么（say）；path() 把步骤分成
@@ -258,8 +258,8 @@ def pct(s):
     return float(re.search(r"[\d.]+", s).group())
 
 
-def u13_cases():
-    return json.loads((ROOT / "examples/output/u13_run.json").read_text(encoding="utf-8"))["cases"]
+def u14_cases():
+    return json.loads((ROOT / "examples/output/u14_run.json").read_text(encoding="utf-8"))["cases"]
 
 
 # ---------------------------------------------------------------- 单元一
@@ -509,10 +509,10 @@ def u07_mcp():
     return f
 
 
-# ---------------------------------------------------------------- 单元九
+# ---------------------------------------------------------------- 单元八
 
-def u09_compaction():
-    f = Fig("u09-compaction", 680, 222)
+def u08_compaction():
+    f = Fig("u08-compaction", 680, 222)
     f.text(596, 14, "交接写对几个", "m", 12, "start")
     x0, old_w, recent_w = 118, 200, 258
     rows = [("A 完整历史", "full", "6 · 6 · 6"), ("B 截断", "cut", "2 · 1 · 2"),
@@ -546,10 +546,10 @@ def u09_compaction():
     return f
 
 
-# ---------------------------------------------------------------- 单元十
+# ---------------------------------------------------------------- 单元九
 
-def u10_rag():
-    f = Fig("u10-rag", 680, 200)
+def u09_rag():
+    f = Fig("u09-rag", 680, 200)
     f.text(16, 50, "事先做好", "m", 12.5, "start", k="docs chunk index store")
     f.text(16, 150, "每次提问", "m", 12.5, "start", k="q ret rr gen ans")
     docs = f.box(80, 30, 80, 40, "文档", k="docs")
@@ -574,10 +574,10 @@ def u10_rag():
     return f
 
 
-# ---------------------------------------------------------------- 单元十一
+# ---------------------------------------------------------------- 单元十二
 
-def u11_trifecta():
-    f = Fig("u11-trifecta", 680, 274)
+def u12_trifecta():
+    f = Fig("u12-trifecta", 680, 274)
     data = f.box(40, 26, 190, 54, "能接触私密数据", "证件号、手机号、订单", k="data")
     untrusted = f.box(450, 26, 190, 54, "会读到不可信内容", "查询结果、转发的消息", k="untr")
     agent = f.box(290, 112, 100, 44, "Agent", cls="p", k="agent")
@@ -596,10 +596,10 @@ def u11_trifecta():
     return f
 
 
-# ---------------------------------------------------------------- 单元十二
+# ---------------------------------------------------------------- 单元十三
 
-def u12_gap():
-    f = Fig("u12-gap", 680, 196)
+def u13_gap():
+    f = Fig("u13-gap", 680, 196)
     steps = [("模型要调", "book_flight"), ("执行工具", "下单扣款"), ("写事件日志", "结果入账"), ("再调模型", "写回复")]
     boxes = [f.box(16 + i * 170, 30, 140, 48, *s, k=f"s{i + 1}") for i, s in enumerate(steps)]
     for i, (a, b) in enumerate(zip(boxes, boxes[1:])):
@@ -621,12 +621,12 @@ def u12_gap():
     return f
 
 
-# ---------------------------------------------------------------- 单元十三
+# ---------------------------------------------------------------- 单元十四
 
-def u13_passk():
-    cases = u13_cases()
+def u14_passk():
+    cases = u14_cases()
     n = len(cases[0]["runs"])
-    f = Fig("u13-passk", 680, 184)
+    f = Fig("u14-passk", 680, 184)
     x0, step = 132, 25
     col = lambda c: "c" + c["id"][1:]
     f.text(16, 18, "用例", "m", 12, "start")
@@ -665,12 +665,12 @@ def u13_passk():
     return f
 
 
-# ---------------------------------------------------------------- 单元十四
+# ---------------------------------------------------------------- 单元十五
 
-def u14_size():
+def u15_size():
     rows = [(n, f"{lo}% ～ {hi}%", None)
-            for n, lo, hi in example_lines("u14_size", r"^\s+(\d+) 条：([\d.]+)% ～ ([\d.]+)%（宽")]
-    f = Fig("u14-size", 680, 196)
+            for n, lo, hi in example_lines("u15_size", r"^\s+(\d+) 条：([\d.]+)% ～ ([\d.]+)%（宽")]
+    f = Fig("u15-size", 680, 196)
     lo_v, hi_v, x0, x1 = 50, 100, 110, 650
     X = lambda v: x0 + (v - lo_v) / (hi_v - lo_v) * (x1 - x0)
     sample = []
@@ -688,22 +688,22 @@ def u14_size():
     for v in range(50, 101, 10):
         f.line([(X(v), 160), (X(v), 165)], "lg", head=False)
         f.text(X(v), 178, f"{v}%", "m", 11)
-    # 网页里现场抽样：和 examples/u14_size.py 一样，每条用例的“真实答对概率”是它在单元十三里三遍的平均
-    p = [round(sum(r["correct"] for r in c["runs"]) / len(c["runs"]), 4) for c in u13_cases()]
+    # 网页里现场抽样：和 examples/u15_size.py 一样，每条用例的“真实答对概率”是它在单元十四里三遍的平均
+    p = [round(sum(r["correct"] for r in c["runs"]) / len(c["runs"]), 4) for c in u14_cases()]
     f.extra["sample"] = {"p": p, "rows": sample, "x0": x0, "x1": x1, "lo": lo_v, "hi": hi_v}
     return f
 
 
-# ---------------------------------------------------------------- 单元十七
+# ---------------------------------------------------------------- 单元十八
 
-def u17_paired():
-    runs = json.loads((ROOT / "examples/output/u17_run.json").read_text(encoding="utf-8"))["runs"]
+def u18_paired():
+    runs = json.loads((ROOT / "examples/output/u18_run.json").read_text(encoding="utf-8"))["runs"]
     ids = sorted({r["case"] for r in runs})
     cnt = {c: {"A": 0, "B": 0} for c in ids}
     for r in runs:
         cnt[r["case"]][r["version"]] += r["correct"]
     reps = len(runs) // len(ids) // 2
-    f = Fig("u17-paired", 680, 232)
+    f = Fig("u18-paired", 680, 232)
     x0, step, y0, unit = 92, 29, 192, 15
     Y = lambda v: y0 - v * unit
     for v in (0, 5, 10):
@@ -736,14 +736,14 @@ def u17_paired():
     return f
 
 
-# ---------------------------------------------------------------- 单元十九
+# ---------------------------------------------------------------- 单元二十
 
-def u19_monitor():
-    rows = [(b, f"{acc}%", f"{err}%") for b, acc, err in example_lines("u19_monitor", r"^\s+(\d+)\s+(\d+)%\s+(\d+)%")]
+def u20_monitor():
+    rows = [(b, f"{acc}%", f"{err}%") for b, acc, err in example_lines("u20_monitor", r"^\s+(\d+)\s+(\d+)%\s+(\d+)%")]
     batch = [int(r[0]) for r in rows]
     acc = [pct(r[1]) for r in rows]
     err = [pct(r[2]) for r in rows]
-    f = Fig("u19-monitor", 680, 262)
+    f = Fig("u20-monitor", 680, 262)
     x0, step = 110, 46
     X = lambda i: x0 + i * step
     panels = [("工具报错率", err, 0, 35, 28, 104, "la", "kf", "err"), ("真实答对率", acc, 40, 100, 150, 226, "l", "mf", "acc")]
@@ -769,10 +769,10 @@ def u19_monitor():
     return f
 
 
-# ---------------------------------------------------------------- 单元二十一
+# ---------------------------------------------------------------- 单元二十二
 
-def u21_skeleton():
-    f = Fig("u21-skeleton", 680, 336)
+def u22_skeleton():
+    f = Fig("u22-skeleton", 680, 336)
     sub = f.box(16, 24, 100, 44, "提交任务", k="sub")
     table = f.box(146, 24, 120, 44, "任务表", "排队中", k="table")
     worker = f.box(296, 24, 130, 44, "worker 领取", "租约 8 秒", k="worker")
@@ -798,10 +798,10 @@ def u21_skeleton():
     return f
 
 
-# ---------------------------------------------------------------- 单元二十二
+# ---------------------------------------------------------------- 单元二十三
 
-def u22_release():
-    f = Fig("u22-release", 680, 272)
+def u23_release():
+    f = Fig("u23-release", 680, 272)
     change = f.box(16, 30, 100, 44, "一处改动", k="change")
     d1 = f.diamond(205, 52, 130, 64, "指纹变了？", k="d1")
     gate = f.box(300, 28, 170, 48, "门禁", "底线 · 回归题 · 配对比较", cls="k", k="gate")
@@ -845,10 +845,10 @@ def u22_release():
     return f
 
 
-# ---------------------------------------------------------------- 单元二十三
+# ---------------------------------------------------------------- 单元二十四
 
-def u23_loop():
-    f = Fig("u23-loop", 680, 300)
+def u24_loop():
+    f = Fig("u24-loop", 680, 300)
     nodes = [("发现", "信号 + 随机抽样", 340, 40, "find"), ("分诊", "按机制分类", 560, 100, "triage"),
              ("入库", "变成评测题", 560, 206, "store"), ("修复", "程序规则优先", 340, 262, "fix"),
              ("门禁", "和线上配对比", 120, 206, "gate"), ("验证", "下一周按类型看", 120, 100, "verify")]
@@ -862,15 +862,15 @@ def u23_loop():
            on="triage")
     f.step("入库：这一类失败变成评测题，评测集从 20 条扩到 40 条。", on="store")
     f.step("修复：程序规则优先。修之前先看大头在哪：这一圈修了超时那一类，没碰到大头。", on="fix")
-    f.step("门禁：新旧两个版本在新评测集上各跑 3 遍，用单元二十二的门禁判。", on="gate")
+    f.step("门禁：新旧两个版本在新评测集上各跑 3 遍，用单元二十三的门禁判。", on="gate")
     f.step("验证：下一周按类型看这一类少了没有。修好一类，信号也可能瞎掉一块，随机抽样不能停。", on="verify")
     f.step("再回到发现，开始下一圈。", on="find")
     return f
 
 
 FIGS = [u01_resend, u01_latency, u02_sequence, u03_loop, u03_workflow_agent, u04_hooks, u05_subagent,
-        u06_cache, u07_mcp, u09_compaction, u10_rag, u11_trifecta, u12_gap, u13_passk, u14_size,
-        u17_paired, u19_monitor, u21_skeleton, u22_release, u23_loop]
+        u06_cache, u07_mcp, u08_compaction, u09_rag, u12_trifecta, u13_gap, u14_passk, u15_size,
+        u18_paired, u20_monitor, u22_skeleton, u23_release, u24_loop]
 BY_NAME = {fn.__name__.replace("_", "-"): fn for fn in FIGS}
 
 

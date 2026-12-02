@@ -16,8 +16,10 @@ from _llm import chat
 
 
 def run_agent(question, system, tools, execute, max_turns=10,
-              before_tool=None, after_tool=None, stop_after_tool=None, on_finish=None, **params):
-    messages = [{"role": "system", "content": system}, {"role": "user", "content": question}]
+              before_tool=None, after_tool=None, stop_after_tool=None, on_finish=None, messages=None, **params):
+    """传 messages 就接着这段对话往下跑（单元十：方案被退回后接着改），这时 question 和 system 不用。"""
+    if messages is None:
+        messages = [{"role": "system", "content": system}, {"role": "user", "content": question}]
     trace = []                                                   # 只用来记录，不影响循环
     t0 = time.time()
 

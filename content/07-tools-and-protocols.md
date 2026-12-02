@@ -78,6 +78,13 @@
 
 Claude 的接口里这叫工具搜索：不常用的工具标成延迟加载，模型一开始只看到搜索工具和常用的几个。
 
+工具多到多少会出问题？Anthropic 后来给过两个参考：
+
+- **超过 30 到 50 个，选工具就开始变差**（2026-10）。他们建议按用户的意图归并工具，不要一个接口一个工具。
+- **加工具的门槛要高**（2026-04）。Claude Code 自己只有二十个左右的工具，每多一个，模型每一步就多一个要考虑的选项。能用技能或者一个专门的子 Agent 按需带进来的功能，就不加工具。
+
+工具集还要跟着模型变。Claude Code 早期给了一个待办清单工具，防止模型做着做着忘了目标；模型变强以后，清单反而把它绑住了，发现要改计划也不敢改，后来换成了能增删、能在几个 Agent 之间共享的任务工具。
+
 ### 深入一层（可跳过）：用代码调工具
 
 工具多了还有两个问题：中间结果很大，每调一次工具就要多一次模型调用。Anthropic（2025-11）给了两种做法：
@@ -217,3 +224,5 @@ MCP 是 Agent 用工具，输入输出确定、马上返回。A2A 是把任务�
 - Anthropic，《Writing effective tools for agents — with agents》，2025 年 9 月；《Code execution with MCP》，2025 年 11 月；《Introducing advanced tool use on the Claude Developer Platform》，2025 年 11 月（工具搜索、程序化工具调用、工具例子）。
 - Invariant Labs 关于工具投毒的公开说明（2025 年 4 月）；OWASP MCP Top 10。
 - A2A 协议规范（a2a-protocol.org）。
+- Anthropic，《Seeing like an agent: how we design tools in Claude Code》，2026 年 4 月：加工具的门槛、工具随模型更替、按需加载。
+- Anthropic，《Building agents: When to fold subagents into your main agent loop》，2026 年 10 月：工具超过 30 到 50 个时选择变差，按用户意图归并工具。
