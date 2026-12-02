@@ -1,0 +1,545 @@
+{
+ "posts": 1390,
+ "agent_posts": 545,
+ "dated": {
+  "H1": 108,
+  "H2": 232
+ },
+ "rows": [
+  {
+   "section": "工具和协议",
+   "question": "Skill 是什么、怎么加载执行、和 MCP 的边界",
+   "posts": 185,
+   "share": 0.339,
+   "H1": 0.287,
+   "H2": 0.358
+  },
+  {
+   "section": "项目和经历",
+   "question": "你怎么用 AI 编程工具、代码有多少是 AI 写的",
+   "posts": 125,
+   "share": 0.229,
+   "H1": 0.278,
+   "H2": 0.233
+  },
+  {
+   "section": "上下文和记忆",
+   "question": "长短期记忆怎么设计、存什么、怎么取",
+   "posts": 122,
+   "share": 0.224,
+   "H1": 0.148,
+   "H2": 0.211
+  },
+  {
+   "section": "上下文和记忆",
+   "question": "上下文越来越长 / 超出窗口怎么办，压缩怎么做",
+   "posts": 113,
+   "share": 0.207,
+   "H1": 0.167,
+   "H2": 0.228
+  },
+  {
+   "section": "循环和架构",
+   "question": "ReAct 的原理和运行过程",
+   "posts": 98,
+   "share": 0.18,
+   "H1": 0.12,
+   "H2": 0.181
+  },
+  {
+   "section": "循环和架构",
+   "question": "LangChain / LangGraph 等框架",
+   "posts": 96,
+   "share": 0.176,
+   "H1": 0.194,
+   "H2": 0.172
+  },
+  {
+   "section": "评测",
+   "question": "怎么评估一个 Agent 的效果",
+   "posts": 93,
+   "share": 0.171,
+   "H1": 0.13,
+   "H2": 0.168
+  },
+  {
+   "section": "RAG",
+   "question": "文档分块（chunk）策略",
+   "posts": 86,
+   "share": 0.158,
+   "H1": 0.157,
+   "H2": 0.155
+  },
+  {
+   "section": "RAG",
+   "question": "RAG 的完整流程",
+   "posts": 79,
+   "share": 0.145,
+   "H1": 0.185,
+   "H2": 0.134
+  },
+  {
+   "section": "循环和架构",
+   "question": "Harness 是什么、包含哪些部分",
+   "posts": 75,
+   "share": 0.138,
+   "H1": 0.056,
+   "H2": 0.155
+  },
+  {
+   "section": "模型侧",
+   "question": "微调（SFT/LoRA）以及什么时候微调而不是 RAG/Prompt",
+   "posts": 75,
+   "share": 0.138,
+   "H1": 0.185,
+   "H2": 0.091
+  },
+  {
+   "section": "调用、安全和生产",
+   "question": "Token 成本怎么控制",
+   "posts": 73,
+   "share": 0.134,
+   "H1": 0.102,
+   "H2": 0.168
+  },
+  {
+   "section": "多 Agent 和验证",
+   "question": "多 Agent 怎么通信、共享或隔离上下文、谁来编排",
+   "posts": 72,
+   "share": 0.132,
+   "H1": 0.093,
+   "H2": 0.155
+  },
+  {
+   "section": "工具和协议",
+   "question": "Function Calling 的原理和完整流程（模型怎么知道调哪个工具）",
+   "posts": 70,
+   "share": 0.128,
+   "H1": 0.157,
+   "H2": 0.091
+  },
+  {
+   "section": "RAG",
+   "question": "向量库和向量相似度",
+   "posts": 68,
+   "share": 0.125,
+   "H1": 0.157,
+   "H2": 0.103
+  },
+  {
+   "section": "调用、安全和生产",
+   "question": "幻觉怎么发现、怎么降低",
+   "posts": 66,
+   "share": 0.121,
+   "H1": 0.139,
+   "H2": 0.116
+  },
+  {
+   "section": "模型侧",
+   "question": "Transformer / Attention / KV Cache 八股",
+   "posts": 61,
+   "share": 0.112,
+   "H1": 0.139,
+   "H2": 0.091
+  },
+  {
+   "section": "调用、安全和生产",
+   "question": "Prompt 怎么写、怎么优化和管理",
+   "posts": 60,
+   "share": 0.11,
+   "H1": 0.176,
+   "H2": 0.073
+  },
+  {
+   "section": "调用、安全和生产",
+   "question": "权限、沙箱、高风险操作的人工确认",
+   "posts": 58,
+   "share": 0.106,
+   "H1": 0.037,
+   "H2": 0.121
+  },
+  {
+   "section": "循环和架构",
+   "question": "意图识别和路由（分到哪个 Agent / 流程）",
+   "posts": 56,
+   "share": 0.103,
+   "H1": 0.065,
+   "H2": 0.091
+  },
+  {
+   "section": "循环和架构",
+   "question": "Agent 是什么、由哪些部分组成",
+   "posts": 53,
+   "share": 0.097,
+   "H1": 0.074,
+   "H2": 0.099
+  },
+  {
+   "section": "RAG",
+   "question": "混合检索、BM25 和向量检索的配合",
+   "posts": 53,
+   "share": 0.097,
+   "H1": 0.056,
+   "H2": 0.112
+  },
+  {
+   "section": "RAG",
+   "question": "召回不准 / RAG 效果怎么优化",
+   "posts": 52,
+   "share": 0.095,
+   "H1": 0.12,
+   "H2": 0.056
+  },
+  {
+   "section": "调用、安全和生产",
+   "question": "高并发下的限流、超时、重试、降级",
+   "posts": 51,
+   "share": 0.094,
+   "H1": 0.093,
+   "H2": 0.086
+  },
+  {
+   "section": "RAG",
+   "question": "RAG 和检索怎么评测",
+   "posts": 48,
+   "share": 0.088,
+   "H1": 0.111,
+   "H2": 0.047
+  },
+  {
+   "section": "多 Agent 和验证",
+   "question": "为什么要用多 Agent、和单 Agent 比的利弊",
+   "posts": 48,
+   "share": 0.088,
+   "H1": 0.056,
+   "H2": 0.065
+  },
+  {
+   "section": "工具和协议",
+   "question": "MCP 和 Function Calling 的区别、MCP 解决什么问题",
+   "posts": 47,
+   "share": 0.086,
+   "H1": 0.12,
+   "H2": 0.052
+  },
+  {
+   "section": "项目和经历",
+   "question": "最近关注哪些 Agent 前沿（OpenClaw、Manus 等）",
+   "posts": 46,
+   "share": 0.084,
+   "H1": 0.157,
+   "H2": 0.052
+  },
+  {
+   "section": "项目和经历",
+   "question": "场景设计题：让你设计一个某某 Agent",
+   "posts": 46,
+   "share": 0.084,
+   "H1": 0.093,
+   "H2": 0.069
+  },
+  {
+   "section": "评测",
+   "question": "评测集从哪来、怎么标注",
+   "posts": 45,
+   "share": 0.083,
+   "H1": 0.056,
+   "H2": 0.078
+  },
+  {
+   "section": "模型侧",
+   "question": "强化学习（PPO/DPO/GRPO、奖励设计）",
+   "posts": 42,
+   "share": 0.077,
+   "H1": 0.111,
+   "H2": 0.065
+  },
+  {
+   "section": "循环和架构",
+   "question": "ReAct 和 Plan-and-Execute 的区别、各自适用场景",
+   "posts": 41,
+   "share": 0.075,
+   "H1": 0.028,
+   "H2": 0.073
+  },
+  {
+   "section": "工具和协议",
+   "question": "工具参数填错、不调工具、调用失败或超时怎么办",
+   "posts": 40,
+   "share": 0.073,
+   "H1": 0.037,
+   "H2": 0.078
+  },
+  {
+   "section": "项目和经历",
+   "question": "Claude Code / Codex 等编程 Agent 的架构和机制",
+   "posts": 40,
+   "share": 0.073,
+   "H1": 0.046,
+   "H2": 0.086
+  },
+  {
+   "section": "工具和协议",
+   "question": "Skill 和 MCP、工具、Workflow 的边界",
+   "posts": 38,
+   "share": 0.07,
+   "H1": 0.065,
+   "H2": 0.073
+  },
+  {
+   "section": "循环和架构",
+   "question": "Agent Loop 怎么实现、什么时候停",
+   "posts": 37,
+   "share": 0.068,
+   "H1": 0.056,
+   "H2": 0.091
+  },
+  {
+   "section": "调用、安全和生产",
+   "question": "可观测：日志、Trace、监控记什么",
+   "posts": 37,
+   "share": 0.068,
+   "H1": 0.074,
+   "H2": 0.052
+  },
+  {
+   "section": "工具和协议",
+   "question": "Skill 怎么被选中、怎么加载",
+   "posts": 36,
+   "share": 0.066,
+   "H1": 0.028,
+   "H2": 0.073
+  },
+  {
+   "section": "模型侧",
+   "question": "模型选型、换模型的影响",
+   "posts": 36,
+   "share": 0.066,
+   "H1": 0.028,
+   "H2": 0.073
+  },
+  {
+   "section": "工具和协议",
+   "question": "工具（描述、粒度、返回值）怎么设计",
+   "posts": 35,
+   "share": 0.064,
+   "H1": 0.037,
+   "H2": 0.06
+  },
+  {
+   "section": "RAG",
+   "question": "Rerank 的作用和原理",
+   "posts": 35,
+   "share": 0.064,
+   "H1": 0.046,
+   "H2": 0.06
+  },
+  {
+   "section": "多 Agent 和验证",
+   "question": "怎么验证 Agent 做对了（校验、反思、验收）",
+   "posts": 35,
+   "share": 0.064,
+   "H1": 0.028,
+   "H2": 0.073
+  },
+  {
+   "section": "循环和架构",
+   "question": "长任务的取消、中断、断点恢复",
+   "posts": 32,
+   "share": 0.059,
+   "H1": 0.037,
+   "H2": 0.06
+  },
+  {
+   "section": "项目和经历",
+   "question": "项目完整链路：从用户输入到输出经过什么",
+   "posts": 32,
+   "share": 0.059,
+   "H1": 0.009,
+   "H2": 0.052
+  },
+  {
+   "section": "工具和协议",
+   "question": "工具很多时怎么选、怎么检索、怎么不撑爆上下文",
+   "posts": 31,
+   "share": 0.057,
+   "H1": 0.037,
+   "H2": 0.073
+  },
+  {
+   "section": "循环和架构",
+   "question": "死循环、反复调同一个工具、无限推理怎么防",
+   "posts": 31,
+   "share": 0.057,
+   "H1": 0.056,
+   "H2": 0.056
+  },
+  {
+   "section": "工具和协议",
+   "question": "MCP 是什么、协议和通信方式",
+   "posts": 28,
+   "share": 0.051,
+   "H1": 0.037,
+   "H2": 0.056
+  },
+  {
+   "section": "评测",
+   "question": "Bad case 怎么分析和修",
+   "posts": 28,
+   "share": 0.051,
+   "H1": 0.056,
+   "H2": 0.03
+  },
+  {
+   "section": "调用、安全和生产",
+   "question": "流式输出：SSE 还是 WebSocket",
+   "posts": 28,
+   "share": 0.051,
+   "H1": 0.028,
+   "H2": 0.065
+  },
+  {
+   "section": "项目和经历",
+   "question": "为什么这个项目要用 Agent（而不是固定流程）",
+   "posts": 28,
+   "share": 0.051,
+   "H1": 0.009,
+   "H2": 0.073
+  },
+  {
+   "section": "上下文和记忆",
+   "question": "上下文工程是什么",
+   "posts": 25,
+   "share": 0.046,
+   "H1": 0.037,
+   "H2": 0.03
+  },
+  {
+   "section": "上下文和记忆",
+   "question": "记忆和当前指令冲突、记忆的更新和遗忘",
+   "posts": 23,
+   "share": 0.042,
+   "H1": 0.028,
+   "H2": 0.034
+  },
+  {
+   "section": "评测",
+   "question": "改动以后怎么证明真的变好了（A/B、显著性、回归）",
+   "posts": 18,
+   "share": 0.033,
+   "H1": 0.019,
+   "H2": 0.034
+  },
+  {
+   "section": "调用、安全和生产",
+   "question": "Agent 太慢：耗时怎么排查和优化",
+   "posts": 18,
+   "share": 0.033,
+   "H1": 0.028,
+   "H2": 0.034
+  },
+  {
+   "section": "循环和架构",
+   "question": "Agent 和 Workflow（或普通问答/Chatbot）的区别、何时用哪个",
+   "posts": 17,
+   "share": 0.031,
+   "H1": 0.009,
+   "H2": 0.043
+  },
+  {
+   "section": "工具和协议",
+   "question": "一个 Skill 好不好怎么评",
+   "posts": 17,
+   "share": 0.031,
+   "H1": 0.0,
+   "H2": 0.06
+  },
+  {
+   "section": "RAG",
+   "question": "Agentic RAG、GraphRAG",
+   "posts": 15,
+   "share": 0.028,
+   "H1": 0.019,
+   "H2": 0.022
+  },
+  {
+   "section": "多 Agent 和验证",
+   "question": "多个 Agent 并发操作同一资源、重复领取任务",
+   "posts": 12,
+   "share": 0.022,
+   "H1": 0.0,
+   "H2": 0.026
+  },
+  {
+   "section": "评测",
+   "question": "用大模型当评委、和人工的一致性",
+   "posts": 12,
+   "share": 0.022,
+   "H1": 0.009,
+   "H2": 0.026
+  },
+  {
+   "section": "调用、安全和生产",
+   "question": "结构化输出、JSON 格式不稳定",
+   "posts": 11,
+   "share": 0.02,
+   "H1": 0.009,
+   "H2": 0.017
+  },
+  {
+   "section": "调用、安全和生产",
+   "question": "Prompt 注入怎么防",
+   "posts": 10,
+   "share": 0.018,
+   "H1": 0.019,
+   "H2": 0.026
+  }
+ ],
+ "sections": [
+  {
+   "section": "循环和架构",
+   "posts": 305,
+   "share": 0.56
+  },
+  {
+   "section": "工具和协议",
+   "posts": 269,
+   "share": 0.494
+  },
+  {
+   "section": "调用、安全和生产",
+   "posts": 254,
+   "share": 0.466
+  },
+  {
+   "section": "项目和经历",
+   "posts": 223,
+   "share": 0.409
+  },
+  {
+   "section": "上下文和记忆",
+   "posts": 213,
+   "share": 0.391
+  },
+  {
+   "section": "RAG",
+   "posts": 203,
+   "share": 0.372
+  },
+  {
+   "section": "评测",
+   "posts": 142,
+   "share": 0.261
+  },
+  {
+   "section": "模型侧",
+   "posts": 142,
+   "share": 0.261
+  },
+  {
+   "section": "多 Agent 和验证",
+   "posts": 135,
+   "share": 0.248
+  }
+ ]
+}

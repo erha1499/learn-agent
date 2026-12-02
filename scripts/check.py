@@ -24,6 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CONTENT, EXAMPLES, ALLOW = ROOT / "content", ROOT / "examples", ROOT / "scripts" / "check_allow.txt"
 SKIP_SECTIONS = ("自测", "延伸阅读")
+OWN_ONLY = ("u28_survey.py",)                       # 面经统计不是实验结果，几百个比例只给本单元对，不进全书的池子
 APPROX = ("约", "近", "大约", "接近", "超过", "不到")       # 数字前面有这些字，按有效数字比
 MODEL = re.compile(r"(Opus|Sonnet|Haiku|Claude|GPT|Gemini|Linux|Python|Terminal-Bench|CursorBench|OSWorld|Verified)[- ]?$")
 
@@ -126,7 +127,7 @@ def main():
     for p, _, out, _ in results:
         outputs[p.name[:3]].append(out)
     own_pool = {k: numbers("\n".join(v)) for k, v in outputs.items()}
-    all_pool = set().union(*own_pool.values())
+    all_pool = numbers("\n".join(out for p, _, out, _ in results if p.name not in OWN_ONLY))
 
     units = sorted(CONTENT.glob("[0-9][0-9]-*.md"))
     sections = set(SECTION.findall("\n".join(u.read_text(encoding="utf-8") for u in units)))
