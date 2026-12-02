@@ -27,3 +27,4 @@
 25 | 算术：预算 1000 减去栈桥有房的最便宜酒店 560 | 440
 09 | 引用：Anthropic《Introducing Contextual Retrieval》，2024 年 9 月，前 20 块检索失败率和知识库大小 | 5.7 500
 10 | 引用：Anthropic《Which Claude model should you build with?》，2026 年 11 月，SWE-bench Pro 子集上 Opus 5.5 的通过率和每题花费 | 95.3 0.29
+07 | 引用：Claude 文档《Skill authoring best practices》，SKILL.md 正文控制在 500 行以内 | 500
