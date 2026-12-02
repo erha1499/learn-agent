@@ -4,7 +4,7 @@
 
 每张图是一个函数，坐标手写。SVG 里自带一份浅色 / 深色样式，在 GitHub 上单独看也能读；
 scripts/build.py 把它们内联进网页时去掉这份样式，换成跟着网页主题走的变量（见 site_css）。
-数据图（单元十三、十四、十七、十九）从录下的运行结果或正文的表格里取数，不手抄数字。
+数据图（单元十三、十四、十七、十九）从录下的运行结果或例子的输出里取数，不手抄数字。
 
 网页版的图能动。画的时候给元素一个或几个键（k="call e1"），再用 step() 写每一步亮哪些键（on）、
 从这一步起才出现哪些键（show）、这一步藏起哪些键（off）、图下面说什么（say）；path() 把步骤分成
@@ -14,6 +14,8 @@ sample（现场抽样）。这些只在网页里起作用（scripts/site/figures
 import html
 import json
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -240,18 +242,16 @@ class Fig:
         return self.warn
 
 
-def md_table(unit_file, header_start):
-    """从正文里取一张表：第一列以 header_start 开头的那张。返回去掉表头的各行。"""
-    lines = (ROOT / "content" / unit_file).read_text(encoding="utf-8").split("\n")
-    for i, line in enumerate(lines):
-        if line.startswith("| " + header_start):
-            rows = []
-            for row in lines[i + 2:]:
-                if not row.startswith("|"):
-                    break
-                rows.append([c.strip() for c in row.strip().strip("|").split("|")])
-            return rows
-    raise SystemExit(f"{unit_file} 里没找到以 {header_start} 开头的表")
+def example_lines(stem, pattern):
+    """跑一个例子（调模型的加 --replay，和 check.py 一样），返回打印出来的行里匹配 pattern 的各组。
+    图里的数字从录下的运行里取，不从正文里抄，正文怎么改写都不影响图。"""
+    path = ROOT / "examples" / f"{stem}.py"
+    args = [sys.executable, str(path)] + (["--replay"] if "--replay" in path.read_text(encoding="utf-8") else [])
+    out = subprocess.run(args, capture_output=True, text=True, cwd=ROOT, check=True).stdout
+    rows = [m.groups() for m in map(re.compile(pattern).match, out.split("\n")) if m]
+    if not rows:
+        raise SystemExit(f"examples/{stem}.py 的输出里没有匹配 {pattern} 的行")
+    return rows
 
 
 def pct(s):
@@ -288,8 +288,8 @@ def u01_resend():
 
 def u01_latency():
     f = Fig("u01-latency", 680, 172)
-    x0, s, first = 122, 41, 0.55       # 横轴：每秒 41 像素；首字约 0.55 秒
-    rows = [("短回答", "约 50 token", 1.7, 50), ("长回答", "约 560 token", 12.8, 560)]
+    x0, s, first = 122, 38, 0.55       # 横轴：每秒 38 像素；首字约 0.55 秒
+    rows = [("短回答", "约 50 token", 1.7, 50), ("长回答", "约 600 token", 13.7, 600)]
     f.text(x0 - 2, 16, "首字约 0.5 秒", "ka", 12, "start", data={"t": first})
     for i, (name, sub, total, _) in enumerate(rows):
         y = 32 + i * 54
@@ -300,13 +300,13 @@ def u01_latency():
         while x < x0 + total * s:
             f.rect(x, y + 6, 2.2, 18, "mf", 1, data={"t": round((x + 2.2 - x0) / s, 2)})
             x += 5
-        label = "1.7 秒" if total < 5 else "约 13 秒"
+        label = "1.7 秒" if total < 5 else "约 14 秒"
         if total < 5:
             f.text(x + 6, y + 15, label, "t", 12.5, "start", data={"t": total})
         else:
             f.text(x0 + total * s, y - 8, label, "t", 12.5, "end", data={"t": total})
-    f.line([(x0, 140), (x0 + 13 * s, 140)], "lg", head=False)
-    for sec in range(0, 14, 2):
+    f.line([(x0, 140), (x0 + 14 * s, 140)], "lg", head=False)
+    for sec in range(0, 15, 2):
         f.line([(x0 + sec * s, 140), (x0 + sec * s, 145)], "lg", head=False)
         f.text(x0 + sec * s, 156, f"{sec}" if sec < 12 else "12 秒", "m", 11)
     f.extra["clock"] = {
@@ -324,23 +324,23 @@ def u02_sequence():
     M, C, D = 120, 370, 592
     f.box(40, 14, 160, 46, "模型", "屋里的专家")
     f.box(290, 14, 160, 46, "你的代码", "门外的跑腿")
-    f.box(532, 14, 120, 46, "数据库", "迷你值班现场")
+    f.box(532, 14, 120, 46, "航班系统", "迷你出行现场")
     for x in (M, C, D):
         f.line([(x, 62), (x, 316)], "lg", head=False, dash=True)
     msgs = [(C, M, 96, "① messages + 3 个工具定义", False, "m1"),
-            (M, C, 140, "② tool_calls：get_metrics", False, "m2"),
+            (M, C, 140, "② tool_calls：search_flights", False, "m2"),
             (C, D, 184, "③ 解析、校验、执行", False, "m3"),
-            (D, C, 214, "监控指标", True, "m3"),
+            (D, C, 214, "航班表", True, "m3"),
             (C, M, 258, "④ 全部消息再发一遍", False, "m4"),
-            (M, C, 302, "⑤ tool_calls：query_slow_log", False, "m5")]
+            (M, C, 302, "⑤ 推荐 MU5401", False, "m5")]
     for a, b, y, s, ret, k in msgs:
         f.line([(a, y), (b, y)], "l", dash=ret, k=k)
         f.text((a + b) / 2, y - 10, s, "m" if ret else "t", 12.5, k=k)
     for k, say in [("m1", "① 你的代码把 messages 和 3 个工具的定义发给模型。"),
-                   ("m2", "② 模型不执行任何东西，只回一段 tool_calls：要调 get_metrics，参数是它写的 JSON。"),
-                   ("m3", "③ 你的代码解析、校验参数，去数据库执行，拿回监控指标。"),
+                   ("m2", "② 模型不执行任何东西，只回一段 tool_calls：要调 search_flights，参数是它写的 JSON。"),
+                   ("m3", "③ 你的代码解析、校验参数，去航班系统查，拿回航班表。"),
                    ("m4", "④ 模型那条 tool_calls 和工具结果都追加进去，全部消息再发一遍。"),
-                   ("m5", "⑤ 模型读到连接数打满，又要查慢查询日志：同样的过程再来一遍。")]:
+                   ("m5", "⑤ 模型读到真实的航班表，推荐 MU5401。还想查别的，就再来一轮。")]:
         f.step(say, on=k, show=k)
     return f
 
@@ -362,11 +362,11 @@ def u03_loop():
     f.line([run.l, add.r], k="e6")
     f.line([add.t, call.b], k="back"), f.text(216, 112, "最多 max_turns 轮", "m", 12, "start", k="back")
     loop = "call e2 keep e3 dia yes run e6 add back"
-    f.step("S4 磁盘写满。① 第 1 轮：把 system 和 user 发给模型，输入 447 token。", on="start e1 call")
-    f.step("模型要查指标：② 回复追加进历史；③ 有工具调用；④ 执行 get_metrics。", on="e2 keep e3 dia yes run")
-    f.step("⑤ 结果追加进历史，回到 ①。第 2 轮的输入涨到 580 token：前面的全部重发。", on="e6 add back call")
-    f.step("第 2、3 轮各转一圈：查慢日志，再查错误日志，看到 No space left on device。第 4 轮输入 1,050 token。", on=loop)
-    f.step("第 4 轮模型不再要工具，③ 走“否”，结束，答对磁盘写满。4 轮累计输入 2,807 token。", on="call e2 keep e3 dia no end")
+    f.step("S4 看天气去厦门。① 第 1 轮：把 system 和 user 发给模型，输入 563 token。", on="start e1 call")
+    f.step("模型要查天气：② 回复追加进历史；③ 有工具调用；④ 执行两个 get_weather：周六和周日。", on="e2 keep e3 dia yes run")
+    f.step("⑤ 结果追加进历史，回到 ①。第 2 轮的输入涨到 746 token：前面的全部重发。", on="e6 add back call")
+    f.step("第 2 轮再转一圈：周六有雨，改查周日的航班。第 3 轮输入 999 token。", on=loop)
+    f.step("第 3 轮模型不再要工具，③ 走“否”，结束，推荐周日上午到的 MF8504。3 轮累计输入 2,308 token。", on="call e2 keep e3 dia no end")
     return f
 
 
@@ -375,20 +375,19 @@ def u03_workflow_agent():
     f.text(175, 20, "Workflow：写死三步", "t", 14, bold=True)
     f.text(520, 20, "Agent：S4 的一次运行", "t", 14, bold=True)
     f.line([(352, 12), (352, 310)], "lg", head=False)
-    left = [f.box(65, 44, 170, 38, "查指标", k="w1"), f.box(65, 96, 170, 38, "查慢日志", k="w2"),
-            f.box(65, 148, 170, 38, "让模型下结论", k="w3"), f.box(65, 200, 170, 38, "答成锁等待 ✗", cls="w", k="w4")]
-    f.box(248, 96, 92, 38, "查错误日志", cls="g", tcls="m", size=12.5, k="w3")
-    right = [f.box(435, 44, 170, 38, "查指标", k="a1"), f.box(435, 96, 170, 38, "查慢日志", k="a2"),
-             f.box(435, 148, 170, 50, "查错误日志", "No space left on device", cls="k", k="a3"),
-             f.box(435, 214, 170, 38, "下结论", k="a4"), f.box(435, 266, 170, 38, "磁盘写满 ✓", cls="k", k="a4")]
-    for col, keys in ((left, ["w2", "w3", "w4"]), (right, ["a2", "a3", "a4", "a4"])):
+    left = [f.box(65, 44, 170, 38, "查周六的航班", k="w1"), f.box(65, 96, 170, 38, "查周六的酒店", k="w2"),
+            f.box(65, 148, 170, 38, "让模型推荐", k="w3"), f.box(65, 200, 170, 38, "周六的 MF8502 ✗", cls="w", k="w4")]
+    f.box(248, 96, 92, 38, "查天气", cls="g", tcls="m", size=12.5, k="w3")
+    right = [f.box(435, 44, 170, 50, "查周六、周日的天气", "周六中到大雨", cls="k", k="a1"),
+             f.box(435, 110, 170, 38, "改查周日的航班", k="a2"),
+             f.box(435, 164, 170, 38, "推荐", k="a3"), f.box(435, 218, 170, 38, "周日的 MF8504 ✓", cls="k", k="a4")]
+    for col, keys in ((left, ["w2", "w3", "w4"]), (right, ["a2", "a3", "a4"])):
         for (a, b), k in zip(zip(col, col[1:]), keys):
             f.line([a.b, b.t], k=k)
-    for k, say in [("w1 a1", "S4 磁盘写满。两边都先查指标：看不出问题。"),
-                   ("w2 a2", "再查慢日志：有一条执行了 30 秒的 INSERT，容易让人往锁等待上想。"),
-                   ("w3 a3", "Workflow 写死的步骤到这里就让模型下结论，错误日志没查（虚线框）；"
-                             "Agent 看前两步说明不了问题，自己去翻错误日志。"),
-                   ("w4 a4", "Workflow 答成锁等待，5 遍错了 4 遍；Agent 5 遍都答对磁盘写满。")]:
+    for k, say in [("w1 a1", "S4：周六下雨就改周日。Workflow 照写死的步骤先查周六的航班；Agent 先查周六、周日的天气，看到周六中到大雨。"),
+                   ("w2 a2", "Workflow 接着查周六的酒店；Agent 决定改到周日，去查周日的航班。"),
+                   ("w3 a3", "Workflow 写死的步骤到这里就让模型推荐，天气没查（虚线框）；Agent 拿着周日的航班表推荐。"),
+                   ("w4 a4", "Workflow 推荐了周六上午到的 MF8502，5 遍全错；Agent 5 遍都推荐周日上午到的 MF8504。")]:
         f.step(say, on=k, show=k)
     return f
 
@@ -401,7 +400,7 @@ def u04_hooks():
     ctx = f.box(20, 40 + dy, 156, 40, "① 组装上下文", cls="k", k="ctx")
     call = f.box(206, 40 + dy, 94, 40, "调模型", k="call")
     dia = f.diamond(390, 60 + dy, 140, 64, "有工具调用？", k="dia")
-    fin = f.box(488, 36 + dy, 176, 48, "④ 想结束时", "结论合格吗？", cls="k", k="fin")
+    fin = f.box(488, 36 + dy, 176, 48, "④ 想结束时", "推荐合格吗？", cls="k", k="fin")
     done = f.box(530, 130 + dy, 92, 40, "结束", k="done")
     pre = f.box(316, 124 + dy, 148, 44, "② 执行前", "这个调用能执行吗？", cls="k", k="pre")
     run = f.box(330, 206 + dy, 120, 40, "执行工具", k="run")
@@ -419,11 +418,11 @@ def u04_hooks():
     f.line([(130, post.y), (130, add.y + add.h)], k="r2")
     f.line([(98, add.y), (98, ctx.y + ctx.h)], k="next")
     f.step("① 组装上下文：每轮调模型之前，决定这一轮给它看什么。", on="ctx c1 call")
-    f.step("模型要调工具。② 执行前：参数守卫检查这个调用能不能执行，比如实例名在用户说过的话里出现过没有。",
+    f.step("模型要调工具。② 执行前：参数守卫检查这个调用能不能执行，比如目的地是不是用户说过的城市。",
            on="c2 dia yt pre")
     f.step("不能执行：不去执行，把原因当成工具结果交回模型，下一轮它会改。", on="cannot add next ctx")
     f.step("能执行：执行工具。③ 执行后，刷屏的结果先压缩，再追加进历史。", on="can run r1 post r2 add next")
-    f.step("模型不再调工具，想结束。④ 提交门检查结论：根因合法吗，引用的证据在账本里吗。", on="c2 dia nt fin")
+    f.step("模型不再调工具，想结束。④ 提交门检查推荐：引用的证据在账本里吗，推荐的编号在证据里吗。", on="c2 dia nt fin")
     f.step("不合格：退回，补一句话说明缺什么，再来一轮。", on="redo ctx")
     f.step("合格才结束。四个位置都是插进去的程序，循环本身一行没改。", on="ok done")
     return f
@@ -436,25 +435,25 @@ def u05_subagent():
     f.text(150, 18, "主 Agent 的 messages", "t", 13, bold=True)
     f.text(530, 18, "子 Agent 的 messages", "t", 13, bold=True)
     f.box(50, 36, 200, 28, "system", size=12.5)
-    f.box(50, 68, 200, 28, "user：这 4 台库逐台查一下", size=12.5)
-    call = f.box(50, 100, 200, 28, "task：查 order-mysql-01", size=12.5, k="call")
-    back = f.box(50, 132, 200, 28, "tool：结论，连接数打满", cls="k", size=12.5, k="back")
+    f.box(50, 68, 200, 28, "user：这 4 个订票请求逐个办", size=12.5)
+    call = f.box(50, 100, 200, 28, "plan_trip：厦门那个请求", size=12.5, k="call")
+    back = f.box(50, 132, 200, 28, "tool：推荐 MF8504", cls="k", size=12.5, k="back")
     f.text(150, 176, "……", "m", 13, k="back")
     f.box(410, 36, 240, 28, "system", size=12.5, k="sub")
     brief = f.box(410, 68, 240, 28, "user：任务说明", size=12.5, k="sub")
-    f.box(410, 100, 240, 28, "tool：监控指标", size=12.5, k="tools")
-    f.box(410, 132, 240, 84, "tool：错误日志", "300 行刷屏的告警……", size=12.5, k="tools")
-    f.box(410, 220, 240, 40, "tool：慢查询日志", size=12.5, k="tools")
-    concl = f.box(410, 264, 240, 28, "assistant：结论，连接数打满", cls="k", size=12.5, k="concl")
+    f.box(410, 100, 240, 28, "tool：周六、周日的天气", size=12.5, k="tools")
+    f.box(410, 132, 240, 84, "tool：航班", "未来 30 天约 300 行……", size=12.5, k="tools")
+    f.box(410, 220, 240, 40, "tool：酒店", size=12.5, k="tools")
+    concl = f.box(410, 264, 240, 28, "assistant：推荐 MF8504", cls="k", size=12.5, k="concl")
     f.text(530, 308, "做完就丢掉", "m", 12, k="drop")
     f.line([call.r, brief.l], "l", k="spawn"), f.text(330, 82, "另起一个循环", "m", 12, k="spawn")
     f.line([concl.l, back.r], "la", k="ret"), f.text(316, 236, "只交回结论", "ka", 12, k="ret")
-    for k, say in [("call", "主 Agent 要逐台查 4 台库，对第一台调 task。"),
+    for k, say in [("call", "主 Agent 要逐个办 4 个订票请求，对厦门那个调 plan_trip。"),
                    ("spawn sub", "task 另起一个全新的循环：子 Agent 的 messages 从一份任务说明开始，看不到主 Agent 的历史。"),
-                   ("tools", "子 Agent 查指标、翻刷屏的错误日志、看慢查询，结果都堆在它自己的 messages 里。"),
-                   ("concl", "查完，子 Agent 写出结论。"),
-                   ("ret back drop", "交回主 Agent 的只有这一行结论，子 Agent 的 messages 做完就丢。"
-                                     "嘈杂现场里，主 Agent 的上下文峰值是 1,596 token；单个 Agent 自己查是 79,014。")]:
+                   ("tools", "子 Agent 查天气、翻刷屏的航班列表、看酒店，结果都堆在它自己的 messages 里。"),
+                   ("concl", "查完，子 Agent 写出推荐。"),
+                   ("ret back drop", "交回主 Agent 的只有这一行推荐，子 Agent 的 messages 做完就丢。"
+                                     "结果刷屏时，主 Agent 的上下文峰值是 1,437 token；单个 Agent 自己查是 46,621。")]:
         f.step(say, on=k, show=k)
     return f
 
@@ -494,17 +493,17 @@ def u07_mcp():
     loop = f.box(36, 140, 116, 40, "Agent 循环", k="loop")
     ca = f.box(206, 76, 116, 40, "客户端 A", k="a")
     cb = f.box(206, 156, 116, 40, "客户端 B", k="b")
-    sa = f.box(440, 66, 220, 56, "服务器 A：数据库查询", "本地，作为子进程启动", k="a")
-    sb = f.box(440, 150, 220, 56, "服务器 B：Jira", "远程", k="b")
+    sa = f.box(440, 66, 220, 56, "服务器 A：航班查询", "本地，作为子进程启动", k="a")
+    sb = f.box(440, 150, 220, 56, "服务器 B：地图", "远程", k="b")
     f.line([model.b, loop.t], both=True, k="ml")
     f.connect(loop, ca, both=True, k="la"), f.connect(loop, cb, both=True, k="lb")
     f.line([ca.r, sa.l], both=True, k="a"), f.text(381, 86, "stdio", "m", 12, k="a")
     f.line([cb.r, sb.l], both=True, k="b"), f.text(381, 166, "HTTP", "m", 12, k="b")
     f.text(550, 236, "initialize → tools/list → tools/call", "m", 12, k="rpc")
     f.step("宿主是你的 Agent 程序，模型和单元三的循环都在里面。", on="host model loop ml")
-    f.step("每接一个服务器，宿主里就开一个客户端。数据库服务器在本地：客户端把它当子进程启动，走 stdio，一行一条消息。",
+    f.step("每接一个服务器，宿主里就开一个客户端。航班查询服务器在本地：客户端把它当子进程启动，走 stdio，一行一条消息。",
            on="la a")
-    f.step("Jira 服务器在远程，走 Streamable HTTP。", on="lb b")
+    f.step("地图服务器在远程，走 Streamable HTTP。", on="lb b")
     f.step("连上先 initialize 握手，再 tools/list 拿到工具清单交给模型；模型要调时，客户端发一条 tools/call。", on="a rpc")
     f.step("循环一行没改：execute 从本地函数换成了“发一条 tools/call”。", on="loop la a")
     return f
@@ -516,8 +515,8 @@ def u09_compaction():
     f = Fig("u09-compaction", 680, 222)
     f.text(596, 14, "交接写对几个", "m", 12, "start")
     x0, old_w, recent_w = 118, 200, 258
-    rows = [("A 完整历史", "full", "6 · 6 · 6"), ("B 截断", "cut", "2 · 2 · 3"),
-            ("C 朴素摘要", "free", "6 · 5 · 5"), ("D 结构化摘要", "fields", "6 · 6 · 6")]
+    rows = [("A 完整历史", "full", "6 · 6 · 6"), ("B 截断", "cut", "2 · 1 · 2"),
+            ("C 朴素摘要", "free", "5 · 6 · 6"), ("D 结构化摘要", "fields", "6 · 6 · 6")]
     for i, (label, kind, score) in enumerate(rows):
         k = "ABCD"[i]
         y = 30 + i * 48
@@ -579,8 +578,8 @@ def u10_rag():
 
 def u11_trifecta():
     f = Fig("u11-trifecta", 680, 274)
-    data = f.box(40, 26, 190, 54, "能接触私密数据", "监控、日志、会话里的 SQL", k="data")
-    untrusted = f.box(450, 26, 190, 54, "会读到不可信内容", "转发的消息、错误日志", k="untr")
+    data = f.box(40, 26, 190, 54, "能接触私密数据", "证件号、手机号、订单", k="data")
+    untrusted = f.box(450, 26, 190, 54, "会读到不可信内容", "查询结果、转发的消息", k="untr")
     agent = f.box(290, 112, 100, 44, "Agent", cls="p", k="agent")
     out = f.box(245, 206, 190, 54, "能往外发消息", "IM、邮件、任意网址", k="out")
     f.connect(data, agent, k="data"), f.text(250, 108, "读到", "m", 12, k="data")
@@ -590,8 +589,8 @@ def u11_trifecta():
     f.text(360, 181, "砍掉这条腿：只放行白名单", "wa", 12.5, "start", k="cut")
     f.line([agent.b, out.t], "lw", k="leak", only=True)
     f.text(360, 181, "把数据发出去", "wa", 12.5, "start", k="leak", only=True)
-    f.step("Agent 读到一段不可信内容，比如用户转发的消息，里面藏着指令。", on="untr agent")
-    f.step("它照着指令去读私密数据：监控、日志、会话里的 SQL。", on="data agent")
+    f.step("Agent 读到一段不可信内容，比如航班查询结果里夹着的一行“平台公告”，里面藏着指令。", on="untr agent")
+    f.step("它照着指令去读私密数据：用户的证件号、手机号、订单。", on="data agent")
     f.step("再把读到的发出去。三样都在，一段注入就能把数据偷走。", on="agent leak out", off="cut")
     f.step("砍掉往外发这条腿，只放行白名单：被骗了，也发不出去。", on="cut out")
     return f
@@ -601,24 +600,24 @@ def u11_trifecta():
 
 def u12_gap():
     f = Fig("u12-gap", 680, 196)
-    steps = [("模型要调", "create_ticket"), ("执行工具", "工单建好"), ("写事件日志", "结果入账"), ("再调模型", "写回复")]
+    steps = [("模型要调", "book_flight"), ("执行工具", "下单扣款"), ("写事件日志", "结果入账"), ("再调模型", "写回复")]
     boxes = [f.box(16 + i * 170, 30, 140, 48, *s, k=f"s{i + 1}") for i, s in enumerate(steps)]
     for i, (a, b) in enumerate(zip(boxes, boxes[1:])):
         f.line([a.r, b.l], k=f"s{i + 2}")
     for x, cls, tcls, title, lines, k in [
-            (341, "lw", "wa", "R5 崩在这里", ["日志里看不出做没做，只能补执行", "不去重就建了第二张工单"], "r5"),
+            (341, "lw", "wa", "R5 崩在这里", ["日志里看不出做没做，只能补执行", "不去重就下了第二张订单"], "r5"),
             (511, "l", "t", "R4 崩在这里", ["日志里有结果", "接着写回复就行"], "r4")]:
         f.line([(x, 20), (x, 112)], cls, head=False, dash=True, k=k)
         f.text(x, 128, title, tcls, 13, bold=True, k=k)
         for j, s in enumerate(lines):
             f.text(x, 150 + j * 20, s, "m", 12.5, k=k)
-    f.step("模型要调 create_ticket；程序去执行，工单建好了。", on="s1 s2")
+    f.step("模型要调 book_flight；程序去执行，订单下好、钱扣了。", on="s1 s2")
     f.step("把结果写进事件日志：这一步入账了。", on="s3")
     f.step("再调模型，写回复。", on="s4")
-    f.step("如果崩在执行之后、记账之前（R5）：恢复时日志里看不出这一步做没做，只能补执行，不去重就建了第二张工单。",
+    f.step("如果崩在执行之后、记账之前（R5）：恢复时日志里看不出这一步做没做，只能补执行，不去重就下了第二张订单。",
            on="r5 s2")
     f.step("崩在记账之后（R4）：日志里有结果，恢复后接着写回复，只要 1 次模型调用。", on="r4 s3")
-    f.step("这道缝日志补不上，要靠幂等键兜住：按“任务 ID + 动作”去重（R6），只建一张。", on="r5")
+    f.step("这道缝日志补不上，要靠幂等键兜住：按“任务 ID + 动作”去重（R6），只下一张。", on="r5")
     return f
 
 
@@ -669,7 +668,8 @@ def u13_passk():
 # ---------------------------------------------------------------- 单元十四
 
 def u14_size():
-    rows = md_table("14-eval-sets.md", "用例数 | 90% 的结果落在")
+    rows = [(n, f"{lo}% ～ {hi}%", None)
+            for n, lo, hi in example_lines("u14_size", r"^\s+(\d+) 条：([\d.]+)% ～ ([\d.]+)%（宽")]
     f = Fig("u14-size", 680, 196)
     lo_v, hi_v, x0, x1 = 50, 100, 110, 650
     X = lambda v: x0 + (v - lo_v) / (hi_v - lo_v) * (x1 - x0)
@@ -730,15 +730,16 @@ def u17_paired():
     f.step(f"灰点是 A 原版：每条用例跑 {reps} 遍，答对几次。", on="a", show="a")
     f.step(f"橙点是 B，加了一句提示词。合计 A {tot['A']:.1f}%，B {tot['B']:.1f}%；{len(ids) - len(diff)} 条两个点重合。",
            on="b", show="b")
-    f.step(f"差别只在 {len(diff)} 条上，几乎全在 {top}：{cnt[top]['A']} 次变 {cnt[top]['B']} 次。"
-           f"B 净多答对的 {gain} 次里，{cnt[top]['B'] - cnt[top]['A']} 次来自它。", on="d", show="d")
+    f.step(f"差别在 {len(diff)} 条上，多数是 B 更好，最多的一条 {top} 从 {cnt[top]['A']} 次变成 {cnt[top]['B']} 次。"
+           f"B 一共净多答对 {gain} 次；另外 {len(ids) - len(diff)} 条两个版本一模一样，这就是配对比较能把噪声去掉的原因。",
+           on="d", show="d")
     return f
 
 
 # ---------------------------------------------------------------- 单元十九
 
 def u19_monitor():
-    rows = md_table("19-online-eval.md", "批 | 真实答对")
+    rows = [(b, f"{acc}%", f"{err}%") for b, acc, err in example_lines("u19_monitor", r"^\s+(\d+)\s+(\d+)%\s+(\d+)%")]
     batch = [int(r[0]) for r in rows]
     acc = [pct(r[1]) for r in rows]
     err = [pct(r[2]) for r in rows]
@@ -758,13 +759,13 @@ def u19_monitor():
             f.circle(x, y, 3.6, dcls, k=k)
     xc = (X(5) + X(6)) / 2
     f.line([(xc, 18), (xc, 232)], "lw", head=False, dash=True, k="mark")
-    f.text(xc + 6, 14, "错误日志服务开始超时", "wa", 12, "start", k="mark")
+    f.text(xc + 6, 14, "酒店查询服务开始超时", "wa", 12, "start", k="mark")
     for i, b in enumerate(batch):
         f.text(X(i), 246, str(b), "m", 11)
         f.hit(X(i) - step / 2, 20, step, 236, f"第 {b} 批：报错率 {err[i]:g}% · 答对率 {acc[i]:g}%")
     f.step(f"工具报错率：第 {batch[6]} 批一下跳到 {min(err[6:]):g}% 以上，之后一直在高位。", on="err")
     f.step(f"真实答对率本来就上下晃，从 {min(acc):g}% 到 {max(acc):g}%，看不出是从哪一批变的。", on="acc")
-    f.step("红线是错误日志服务开始超时的时刻：工具报错率当批就跳上去，答对率看不出来。", on="mark err")
+    f.step("红线是酒店查询服务开始超时的时刻：工具报错率当批就跳上去，答对率看不出来。", on="mark err")
     return f
 
 
@@ -856,11 +857,11 @@ def u23_loop():
     for i, (a, b) in enumerate(zip(boxes, boxes[1:] + boxes[:1])):
         f.connect(a, b, gap=5, k=nodes[(i + 1) % len(nodes)][4])
     f.text(340, 152, "一周一圈", "m", 13)
-    f.step("发现：代码信号标出可疑的会话，再随机抽一批核对。第一周两样合起来找到 12 个答错，只占全部答错的 60%。", on="find")
-    f.step("分诊：按“错在哪一步”分类。最大的一类有 8 个：某个数据源报错后再没成功过，Agent 拿剩下的证据下了结论。",
+    f.step("发现：代码信号标出可疑的会话，再随机抽一批核对。第一周两样合起来找到 10 个答错，只占全部答错的一半。", on="find")
+    f.step("分诊：按“错在哪一步”分类。最大的一类有 9 个：工具都查到了，推理出错，多半是预算题算错；超时没重试成功的只有 1 个。",
            on="triage")
     f.step("入库：这一类失败变成评测题，评测集从 20 条扩到 40 条。", on="store")
-    f.step("修复：程序规则优先。", on="fix")
+    f.step("修复：程序规则优先。修之前先看大头在哪：这一圈修了超时那一类，没碰到大头。", on="fix")
     f.step("门禁：新旧两个版本在新评测集上各跑 3 遍，用单元二十二的门禁判。", on="gate")
     f.step("验证：下一周按类型看这一类少了没有。修好一类，信号也可能瞎掉一块，随机抽样不能停。", on="verify")
     f.step("再回到发现，开始下一圈。", on="find")

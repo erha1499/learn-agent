@@ -3,23 +3,23 @@
  "rows": [
   {
    "name": "中文",
-   "chars": 46,
-   "tokens": 18
+   "chars": 39,
+   "tokens": 28
   },
   {
    "name": "英文",
-   "chars": 105,
-   "tokens": 20
+   "chars": 121,
+   "tokens": 25
   },
   {
    "name": "JSON",
-   "chars": 87,
-   "tokens": 32
+   "chars": 84,
+   "tokens": 46
   },
   {
    "name": "日志",
-   "chars": 104,
-   "tokens": 46
+   "chars": 99,
+   "tokens": 57
   },
   {
    "name": "数字",
@@ -29,7 +29,7 @@
  ],
  "_meta": {
   "model": "qwen-plus",
-  "date": "2026-11-23",
+  "date": "2026-12-02",
   "base_url": "maas.aliyuncs.com"
  }
 }

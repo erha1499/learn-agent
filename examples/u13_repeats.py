@@ -22,7 +22,7 @@ print(f"\n{len(cases)} 条用例：{n} 遍都对 {len(always)} 条，{n} 遍都�
 for c in flaky + never:
     marks = "".join("✓" if x["correct"] else "✗" for x in c["runs"])
     wrong = [x["pred"] for x in c["runs"] if not x["correct"]]
-    print(f"  {c['id']} {c['level']:<9}{marks}  真实根因 {c['cause']:<16} 答错时选了 {wrong}")
+    print(f"  {c['id']} {c['kind']:<8}{c['level']:<9}{marks}  标准答案 {c['gold']:<8} 答错时选了 {wrong}")
 
 print("\n按难度：")
 for level in ("plain", "distract", "mislead", "flaky"):

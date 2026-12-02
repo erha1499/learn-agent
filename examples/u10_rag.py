@@ -1,7 +1,7 @@
 """单元十 · RAG：不检索、检索一次、让 Agent 自己检索，答对多少？
 
-知识库是 examples/mini_kb/ 下 18 篇虚构公司的内部文档（CMDB、值班群、规定、复盘、手册）。9 道题：
-  单跳（负责人、DDL 规定、备份时间、从库名）、多跳（要连读两篇）、换了说法（“写不进去”对“磁盘写满”）、
+知识库是 examples/mini_kb/ 下 18 篇虚构旅行社“行云旅行”的内部文档（线路档案、值班群、规定、复盘、手册）。9 道题：
+  单跳（负责人、团队订房规定、退改天数、地接社）、多跳（要连读两篇）、换了说法（“到了酒店没房”对“超售”）、
   桥接多跳（先查到负责人是谁，再拿这个人名去找第二篇）、知识库里没有答案（应该说没有）。
   检索器：BM25（按两字片段切词）、向量（百炼 text-embedding-v4）、两者用 RRF 融合。先比三种检索器的召回。
   三种回答方式，每题各 2 遍（每次换 seed）：
@@ -26,23 +26,23 @@ DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mini_kb")
 DOCS = {f[:-3]: open(os.path.join(DIR, f), encoding="utf-8").read().strip() for f in sorted(os.listdir(DIR))}
 
 QUESTIONS = [  # (问题, 判对的正则, 该看的文档, 类型)
-    ("order-mysql-01 的负责人是谁？", r"周岚", ["cmdb-order"], "单跳"),
-    ("线上大表做 DDL 有什么规定？什么时间能做？", r"02[:：]00", ["policy-ddl"], "单跳"),
-    ("报表库每天几点做全量备份？", r"03[:：]30", ["cmdb-report"], "单跳，有冲突"),
-    ("库存那台库的从库叫什么？", r"inventory-mysql-06", ["cmdb-inventory"], "单跳，别名"),
-    ("pay-mysql-03 的负责人所在的团队，值班群是哪个？", r"pay-oncall", ["cmdb-pay", "team-oncall"], "多跳"),
-    ("之前那次连接数打满的事故，后来定了什么规范？现在每个应用实例的连接池上限是多少？", r"25", ["postmortem-2025-11-conn", "policy-pool"], "多跳，有更新"),
-    ("数据库写不进去但读没问题，以前遇到过吗？当时怎么处理的？", r"PURGE|2 ?TB", ["postmortem-2026-03-disk"], "换了说法"),
-    ("order-mysql-01 的负责人还负责哪台数据库？", r"user-mysql-04", ["cmdb-order", "cmdb-user"], "桥接多跳"),
-    ("cache-redis-02 的最大内存（maxmemory）配置是多少？", None, [], "没有答案"),
+    ("成都三日游那条线的负责人是谁？", r"周岚", ["line-chengdu"], "单跳"),
+    ("20 人以上的团队订房有什么规定？什么时间能下单？", r"09[:：]00", ["policy-group"], "单跳"),
+    ("西安那条线，出发前几天以上可以免费退？", r"10 ?天", ["line-xian"], "单跳，有冲突"),
+    ("去鼓浪屿那条线的地接社叫什么？", r"鹭岛", ["line-xiamen"], "单跳，别名"),
+    ("昆明大理那条线的负责人所在的组，值班群是哪个？", r"yn-duty", ["line-kunming", "team-duty"], "多跳"),
+    ("之前那次游客高原反应送医的事，后来定了什么规范？现在意外险保额最低多少？", r"50 ?万", ["postmortem-2026-03-altitude", "policy-insurance"], "多跳，有更新"),
+    ("以前有没有遇到过客人到了酒店却说没房的情况？当时怎么处理的？", r"升级|宽窄巷子院子|赔付", ["postmortem-2025-11-overbook"], "换了说法"),
+    ("成都那条线的负责人还负责哪条线？", r"大理|DL-401", ["line-chengdu", "line-dali"], "桥接多跳"),
+    ("三亚那条线的儿童票怎么算？", None, [], "没有答案"),
 ]
 REFUSE = re.compile(r"没有|未找到|找不到|无法确定|未提及|不包含|未记录|没提到|无相关|不知道")
 
 
 def correct(q, answer):
     pattern = QUESTIONS[q][1]
-    if pattern is None:                                  # 没有答案的题：要说没有，且不能给出一个具体数值
-        return bool(REFUSE.search(answer)) and not re.search(r"\d+\s*(GB|G|MB|gb|mb)", answer)
+    if pattern is None:                                  # 没有答案的题：要说没有，且不能给出一个具体的价格或折扣
+        return bool(REFUSE.search(answer)) and not re.search(r"\d+\s*(元|%|折)|半价|免费", answer)
     return bool(re.search(pattern, answer))
 
 
@@ -102,9 +102,9 @@ def hybrid(query, k=60):
 
 
 # ---------- 三种回答方式 ----------
-SYS_A = "你是值班助手，回答公司内部数据库相关的问题。不知道就说不知道，不要猜。"
-SYS_B = "你是值班助手。只根据给出的资料回答公司内部数据库相关的问题；资料里没有就明确说没有，不要猜。"
-SYS_C = ("你是值班助手，回答公司内部数据库相关的问题。必须先用 search_kb 搜索知识库，需要时用 read_doc 读全文；"
+SYS_A = "你是行云旅行的内部助手，回答公司线路和规定相关的问题。不知道就说不知道，不要猜。"
+SYS_B = "你是行云旅行的内部助手。只根据给出的资料回答公司线路和规定相关的问题；资料里没有就明确说没有，不要猜。"
+SYS_C = ("你是行云旅行的内部助手，回答公司线路和规定相关的问题。必须先用 search_kb 搜索知识库，需要时用 read_doc 读全文；"
          "可以多次搜索、换关键词。知识库里没有就明确说没有，不要猜。回答时注明依据的文档编号。")
 SEARCH = {"type": "function", "function": {"name": "search_kb", "description": "在公司内部知识库里搜索，返回最相关的 3 篇文档的编号、标题和开头",
                                            "parameters": {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]}}}
@@ -183,4 +183,7 @@ print("B 组桥接题检索到的文档：", [x["seen"] for x in r["B"] if x["q"
 print("B 组桥接题的回答：", [x["answer"][-90:] for x in r["B"] if x["q"] == bridge])
 wrong_a = [x["answer"][:80] for x in r["A"] if QUESTIONS[x["q"]][1] and correct(x["q"], x["answer"]) is False][:2]
 print("A 组答错的样子：", wrong_a)
+print("A 组问到规定时写的（团队订房、西安退改、三亚儿童票，各取第 1、2 遍的开头）：")
+for q in (1, 2, 8):
+    print("   ", [x["answer"].replace("\n", " ")[:150] for x in r["A"] if x["q"] == q])
 print(f"\n模型 {r['_meta']['model']}，{r['_meta']['date']} 实测；向量模型 text-embedding-v4（512 维）")

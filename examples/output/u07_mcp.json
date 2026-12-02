@@ -29,7 +29,7 @@
       }
      },
      "serverInfo": {
-      "name": "mini-oncall",
+      "name": "mini-trip",
       "version": "0.1.0"
      }
     }
@@ -58,56 +58,67 @@
     "result": {
      "tools": [
       {
-       "name": "get_metrics",
-       "description": "查询一个 MySQL 实例当前的监控指标：连接数、最大连接数、CPU、QPS、每分钟慢查询数、每分钟行锁等待数",
+       "name": "search_flights",
+       "description": "查询某天从上海出发、飞往一个城市的航班：航班号、起飞和到达时间、价格、余票",
        "inputSchema": {
         "type": "object",
         "properties": {
-         "instance": {
+         "destination": {
           "type": "string",
-          "description": "实例名，例如 order-mysql-01"
+          "description": "目的地城市，例如 成都"
+         },
+         "date": {
+          "type": "string",
+          "description": "出发日期，YYYY-MM-DD"
          }
         },
         "required": [
-         "instance"
+         "destination",
+         "date"
         ]
        }
       },
       {
-       "name": "query_slow_log",
-       "description": "查询一个 MySQL 实例最近的慢查询日志",
+       "name": "search_hotels",
+       "description": "查询某个城市某天入住一晚的酒店：编号、名字、区域、价格、评分、剩余房间，按价格从低到高",
        "inputSchema": {
         "type": "object",
         "properties": {
-         "instance": {
+         "city": {
           "type": "string"
+         },
+         "date": {
+          "type": "string",
+          "description": "入住日期，YYYY-MM-DD"
          },
          "limit": {
           "type": "integer",
-          "description": "最多返回几条，默认 5"
+          "description": "最多返回几家，默认 10"
          }
         },
         "required": [
-         "instance"
+         "city",
+         "date"
         ]
        }
       },
       {
-       "name": "query_error_log",
-       "description": "查询一个 MySQL 实例最近的错误日志",
+       "name": "get_weather",
+       "description": "查询某个城市某天的天气预报",
        "inputSchema": {
         "type": "object",
         "properties": {
-         "instance": {
+         "city": {
           "type": "string"
          },
-         "limit": {
-          "type": "integer",
-          "description": "最多返回几行，默认 20"
+         "date": {
+          "type": "string",
+          "description": "日期，YYYY-MM-DD"
          }
         },
         "required": [
-         "instance"
+         "city",
+         "date"
         ]
        }
       }
@@ -122,9 +133,10 @@
     "id": 3,
     "method": "tools/call",
     "params": {
-     "name": "get_metrics",
+     "name": "get_weather",
      "arguments": {
-      "instance": "user-mysql-04"
+      "city": "厦门",
+      "date": "2026-12-19"
      }
     }
    }
@@ -138,7 +150,7 @@
      "content": [
       {
        "type": "text",
-       "text": "{\"connections\": 300, \"max_connections\": 1000, \"cpu_pct\": 12, \"qps\": 800, \"slow_queries_per_min\": 6, \"row_lock_waits_per_min\": 2}"
+       "text": "2026-12-19 厦门：中到大雨，14～18℃，降水概率 90%"
       }
      ],
      "isError": false
@@ -152,10 +164,10 @@
     "id": 4,
     "method": "tools/call",
     "params": {
-     "name": "query_slow_log",
+     "name": "get_weather",
      "arguments": {
-      "instance": "user-mysql-04",
-      "limit": 5
+      "city": "厦门",
+      "date": "2026-12-20"
      }
     }
    }
@@ -169,7 +181,7 @@
      "content": [
       {
        "type": "text",
-       "text": "# Query_time: 30.00 Lock_time: 0.00 Rows_examined: 0\nINSERT INTO user_login_log (user_id, ip) VALUES (1201, '10.2.3.4');\n# Query_time: 30.00 Lock_time: 0.00 Rows_examined: 0\nINSERT INTO user_login_log (user_id, ip) VALUES (1201, '10.2.3.4');"
+       "text": "2026-12-20 厦门：晴，13～21℃，降水概率 10%"
       }
      ],
      "isError": false
@@ -183,10 +195,10 @@
     "id": 5,
     "method": "tools/call",
     "params": {
-     "name": "query_error_log",
+     "name": "search_flights",
      "arguments": {
-      "instance": "user-mysql-04",
-      "limit": 20
+      "destination": "厦门",
+      "date": "2026-12-20"
      }
     }
    }
@@ -200,7 +212,7 @@
      "content": [
       {
        "type": "text",
-       "text": "2026-11-24 11:20:00 [ERROR] InnoDB: Write to file ./user/user_login_log.ibd failed at offset 0. Operating system error number 28 (No space left on device)\n2026-11-24 11:21:00 [ERROR] InnoDB: Write to file ./user/user_login_log.ibd failed at offset 0. Operating system error number 28 (No space left on device)\n2026-11-24 11:22:00 [ERROR] InnoDB: Write to file ./user/user_login_log.ibd failed at offset 0. Operating system error number 28 (No space left on device)\n2026-11-24 11:23:00 [ERROR] InnoDB: Write to file ./user/user_login_log.ibd failed at offset 0. Operating system error number 28 (No space left on device)\n2026-11-24 11:24:00 [ERROR] InnoDB: Write to file ./user/user_login_log.ibd failed at offset 0. Operating system error number 28 (No space left on device)"
+       "text": "2026-12-20 上海 → 厦门，共 3 班：\nMF8504  07:40 → 09:30  ¥450  余票 9\nFM9203  12:00 → 13:50  ¥430  已售罄\nMU5573  16:20 → 18:10  ¥390  余票 12"
       }
      ],
      "isError": false
@@ -208,12 +220,12 @@
    }
   }
  ],
- "pred": "DISK_FULL",
- "gold": "DISK_FULL",
- "turns": 4,
+ "pred": "MF8504",
+ "gold": "MF8504",
+ "turns": 3,
  "_meta": {
   "model": "qwen-plus",
-  "date": "2026-11-24",
+  "date": "2026-12-02",
   "base_url": "maas.aliyuncs.com"
  }
 }

@@ -5,12 +5,13 @@
 
 配置里可以打开两条 harness 规则（单元二十三），不打开时行为不变：
     harness.tool_retry      工具返回超时（504），程序自动再调一次，不靠模型想起来重试
-    harness.key_evidence    交卷时检查：结论对应的关键数据源一次都没成功返回过，就把结论改成 UNKNOWN、转人工
+    harness.key_evidence    交卷时检查：用户的话里出现某个关键词（比如“不下雨”），对应的工具（get_weather）
+                            一次都没成功返回过，就把推荐改成 UNKNOWN、转人工
 """
 import json
 
 from mini_agent import assistant_message
-from mini_world import verdict
+from mini_trip import verdict
 
 
 class Crash(Exception):
@@ -38,14 +39,15 @@ def is_timeout(result):
     return result.startswith('{"error"') and "504" in result
 
 
-def check_evidence(cfg, pred, events):
-    keys = (cfg.get("harness") or {}).get("key_evidence")
-    if not keys or pred in (None, "UNKNOWN"):
+def check_evidence(cfg, question, pred, events):
+    rule = (cfg.get("harness") or {}).get("key_evidence")       # {关键词: [必须成功调用过的工具]}
+    if not rule or pred in (None, "UNKNOWN"):
         return pred, None
+    need = sorted({t for word, tools in rule.items() if word in question for t in tools})
     ok = {e["payload"]["name"] for e in events if e["type"] == "tool" and e["payload"]["ok"]}
-    if set(keys.get(pred, [])) & ok:
+    if not need or set(need) <= ok:
         return pred, None
-    return "UNKNOWN", f"结论 {pred} 的关键数据（{'、'.join(keys.get(pred, []))}）没有成功拿到，转人工"
+    return "UNKNOWN", f"这类问题要先查到 {'、'.join(need)}，没有成功拿到，转人工"
 
 
 def run_job(job, cfg, cid, gateway, store, execute, lease_s, fault=None):
@@ -87,7 +89,7 @@ def run_job(job, cfg, cid, gateway, store, execute, lease_s, fault=None):
         tokens += r["usage"].get("prompt_tokens", 0) + r["usage"].get("completion_tokens", 0)
         pending = msg.get("tool_calls") or []
         if not pending:
-            pred, blocked = check_evidence(cfg, verdict(r["text"]), store.events(jid))
+            pred, blocked = check_evidence(cfg, job["question"], verdict(r["text"]), store.events(jid))
             result = {"answer": r["text"] + (f"\n\n（程序检查：{blocked}）" if blocked else ""), "pred": pred,
                       "model_pred": verdict(r["text"]), "stop": "done", "turns": turns, "tokens": tokens}
             store.append(jid, "final", result)

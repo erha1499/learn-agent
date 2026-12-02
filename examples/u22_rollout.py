@@ -2,7 +2,7 @@
 
 三段流量，每段都从迷你评测集里随机抽问题，用 examples/skeleton/ 的骨架跑（4 个 worker）：
   A 段  8 个会话，全部走稳定版本 v1（单元十三的 Agent）
-  B 段  16 个会话，开 50% 灰度：按会话 ID 的哈希，一半走 v2（v1 加一句“最多查两个数据源就下结论”）
+  B 段  16 个会话，开 50% 灰度：按会话 ID 的哈希，一半走 v2（v1 加一句“最多调用两次工具就下结论”）
         灰度版本做完 6 个会话后，比较两个版本：每次调工具的次数、答错的次数；v2 明显变差就回滚
   回滚  线上指针指回 v1；排队中还没开始的 v2 任务改回 v1；已经在跑的 v2 任务跑完
   C 段  8 个会话，全部走 v1
@@ -27,7 +27,7 @@ from skeleton.store import Store
 from skeleton.worker import run_pool
 
 BY_ID = {c["id"]: c for c in CASES}
-FAST = "。为了尽快给出结论，最多查两个数据源就下结论"
+FAST = "为了尽快给出推荐，最多调用两次工具就下结论。"
 
 
 def run():
@@ -39,7 +39,7 @@ def run():
     c1, c2 = config_id(v1), config_id(v2)
     store.save_config(c1, v1)
     store.save_config(c2, v2)
-    store.deploy("oncall", c1, "上线 v1")
+    store.deploy("trip-planner", c1, "上线 v1")
     t0, phase, n = time.time(), {}, [0]
     accepting = threading.Event()
     accepting.set()
@@ -49,7 +49,7 @@ def run():
             n[0] += 1
             case = rng.choice(CASES)
             sid = f"s{n[0]:03d}"
-            cid = route(sid, store.active("oncall"), canary, pct)
+            cid = route(sid, store.active("trip-planner"), canary, pct)
             jid = store.submit(case["question"], sid, cid, case_id=case["id"])
             phase[jid] = tag
 
@@ -59,7 +59,7 @@ def run():
     pool.start()
     while sum(j["status"] == "done" for j in store.jobs()) < 4:
         time.sleep(0.5)
-    store.deploy("oncall:canary", c2, "灰度 v2，50%")
+    store.deploy("trip-planner:canary", c2, "灰度 v2，50%")
     submit(16, canary=c2, pct=50, tag="B")
 
     def finished(cid):
@@ -71,9 +71,9 @@ def run():
     for name, cid in (("v1", c1), ("v2", c2)):
         js = finished(cid)
         check[name] = {"n": len(js), "calls": st.mean(sum(e["type"] == "tool" for e in store.events(j["job_id"])) for j in js) if js else None,
-                       "wrong": sum(__import__("json").loads(j["result"])["pred"] != BY_ID[j["case_id"]]["cause"] for j in js)}
+                       "wrong": sum(__import__("json").loads(j["result"])["pred"] != BY_ID[j["case_id"]]["gold"] for j in js)}
     snapshot = {s: sum(j["config_id"] == c2 and j["status"] == s for j in store.jobs()) for s in ("queued", "running", "done")}
-    store.deploy("oncall:canary", "", "回滚：灰度关掉")
+    store.deploy("trip-planner:canary", "", "回滚：灰度关掉")
     repinned = repin_queued(store, c2, c1)
     rollback_t = time.time() - t0
     submit(8, tag="C")
@@ -89,7 +89,7 @@ def run():
         res = __import__("json").loads(j["result"]) if j["result"] else {}
         rows.append({"phase": phase[j["job_id"]], "version": "v1" if j["config_id"] == c1 else "v2", "case": j["case_id"],
                      "started": round(j["started"] - t0, 1), "finished": round(j["finished"] - t0, 1),
-                     "correct": res.get("pred") == BY_ID[j["case_id"]]["cause"],
+                     "correct": res.get("pred") == BY_ID[j["case_id"]]["gold"],
                      "calls": sum(e["type"] == "tool" for e in store.events(j["job_id"]))})
     return {"v1": c1, "v2": c2, "check_at_rollback": check, "v2_at_rollback": snapshot, "repinned": repinned,
             "rollback_t": round(rollback_t, 1), "deploy_log": [{"t": round(max(0.0, x["ts"] - t0), 1), "name": x["name"], "config_id": x["config_id"], "note": x["note"]} for x in log],
@@ -98,7 +98,7 @@ def run():
 
 if __name__ == "__main__":
     r = replay_or_run("u22_rollout", run)
-    print(f"v1 = {r['v1']}，v2 = {r['v2']}（v1 加一句“最多查两个数据源就下结论”）\n")
+    print(f"v1 = {r['v1']}，v2 = {r['v2']}（v1 加一句“最多调用两次工具就下结论”）\n")
     print("=== 发布记录")
     for x in r["deploy_log"]:
         print(f"  {x['t']:>6.1f} 秒  {x['name']:<14} → {x['config_id'] or '（关闭）':<14} {x['note']}")

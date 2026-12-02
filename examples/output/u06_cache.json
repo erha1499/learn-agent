@@ -2,65 +2,65 @@
  "A": [
   [
    {
-    "prompt": 3069,
+    "prompt": 2904,
     "cached": 0,
     "created": 0
    },
    {
-    "prompt": 3115,
+    "prompt": 2962,
     "cached": 0,
     "created": 0
    },
    {
-    "prompt": 3151,
+    "prompt": 3013,
     "cached": 0,
     "created": 0
    },
    {
-    "prompt": 3196,
-    "cached": 2944,
+    "prompt": 3058,
+    "cached": 2816,
     "created": 0
    },
    {
-    "prompt": 3236,
+    "prompt": 3104,
     "cached": 0,
     "created": 0
    },
    {
-    "prompt": 3279,
+    "prompt": 3152,
     "cached": 2944,
     "created": 0
    }
   ],
   [
    {
-    "prompt": 3071,
+    "prompt": 2903,
     "cached": 0,
     "created": 0
    },
    {
-    "prompt": 3117,
+    "prompt": 2961,
+    "cached": 2688,
+    "created": 0
+   },
+   {
+    "prompt": 3012,
     "cached": 0,
     "created": 0
    },
    {
-    "prompt": 3153,
-    "cached": 2944,
+    "prompt": 3057,
+    "cached": 2816,
     "created": 0
    },
    {
-    "prompt": 3198,
+    "prompt": 3103,
     "cached": 0,
     "created": 0
    },
    {
-    "prompt": 3238,
-    "cached": 2944,
-    "created": 0
-   },
-   {
-    "prompt": 3281,
-    "cached": 3072,
+    "prompt": 3151,
+    "cached": 0,
     "created": 0
    }
   ]
@@ -68,64 +68,64 @@
  "B": [
   [
    {
-    "prompt": 3069,
+    "prompt": 2904,
     "cached": 0,
     "created": 0
    },
    {
-    "prompt": 3115,
+    "prompt": 2962,
     "cached": 0,
     "created": 0
    },
    {
-    "prompt": 3151,
+    "prompt": 3013,
     "cached": 0,
     "created": 0
    },
    {
-    "prompt": 3196,
+    "prompt": 3058,
     "cached": 0,
     "created": 0
    },
    {
-    "prompt": 3236,
+    "prompt": 3104,
     "cached": 0,
     "created": 0
    },
    {
-    "prompt": 3279,
+    "prompt": 3152,
     "cached": 0,
     "created": 0
    }
   ],
   [
    {
-    "prompt": 3071,
+    "prompt": 2903,
     "cached": 0,
     "created": 0
    },
    {
-    "prompt": 3117,
+    "prompt": 2961,
     "cached": 0,
     "created": 0
    },
    {
-    "prompt": 3153,
+    "prompt": 3012,
     "cached": 0,
     "created": 0
    },
    {
-    "prompt": 3198,
+    "prompt": 3057,
     "cached": 0,
     "created": 0
    },
    {
-    "prompt": 3238,
+    "prompt": 3103,
     "cached": 0,
     "created": 0
    },
    {
-    "prompt": 3281,
+    "prompt": 3151,
     "cached": 0,
     "created": 0
    }
@@ -134,72 +134,72 @@
  "C": [
   [
    {
-    "prompt": 3070,
+    "prompt": 2901,
     "cached": 0,
-    "created": 2954
+    "created": 2754
    },
    {
-    "prompt": 3116,
-    "cached": 2954,
+    "prompt": 2959,
+    "cached": 2754,
     "created": 0
    },
    {
-    "prompt": 3152,
-    "cached": 2954,
+    "prompt": 3010,
+    "cached": 2754,
     "created": 0
    },
    {
-    "prompt": 3197,
-    "cached": 2954,
+    "prompt": 3055,
+    "cached": 2754,
     "created": 0
    },
    {
-    "prompt": 3237,
-    "cached": 2954,
+    "prompt": 3101,
+    "cached": 2754,
     "created": 0
    },
    {
-    "prompt": 3280,
-    "cached": 2954,
+    "prompt": 3149,
+    "cached": 2754,
     "created": 0
    }
   ],
   [
    {
-    "prompt": 3070,
+    "prompt": 2901,
     "cached": 0,
-    "created": 2954
+    "created": 2754
    },
    {
-    "prompt": 3116,
-    "cached": 2954,
+    "prompt": 2959,
+    "cached": 2754,
     "created": 0
    },
    {
-    "prompt": 3152,
-    "cached": 2954,
+    "prompt": 3010,
+    "cached": 2754,
     "created": 0
    },
    {
-    "prompt": 3197,
-    "cached": 2954,
+    "prompt": 3055,
+    "cached": 2754,
     "created": 0
    },
    {
-    "prompt": 3237,
-    "cached": 2954,
+    "prompt": 3101,
+    "cached": 2754,
     "created": 0
    },
    {
-    "prompt": 3280,
-    "cached": 2954,
+    "prompt": 3149,
+    "cached": 2754,
     "created": 0
    }
   ]
  ],
  "_meta": {
   "model": "qwen-plus",
-  "date": "2026-11-24",
+  "date": "2026-12-02",
   "base_url": "maas.aliyuncs.com"
  }
 }

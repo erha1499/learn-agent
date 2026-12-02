@@ -7,7 +7,7 @@ from collections import Counter
 
 from _llm import chat, replay_or_run
 
-PROMPT = "用两句话解释 Redis 为什么会偶尔超时，并给出第一步该查什么。"
+PROMPT = "用两句话说明周末从上海去成都玩要注意什么，并给出第一步该做什么。"
 
 
 def run():

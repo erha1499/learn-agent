@@ -1,6 +1,6 @@
 """单元二 · 一次回复里能要求调几个工具？
 
-问题需要查两台实例。每种设置问 5 遍，数模型第一次回复里有几个 tool_calls：
+问题需要查两个城市的航班。每种设置问 5 遍，数模型第一次回复里有几个 tool_calls：
   - 默认（不传 parallel_tool_calls）
   - parallel_tool_calls=True
 
@@ -8,9 +8,9 @@
     python examples/u02_parallel.py --replay
 """
 from _llm import chat, replay_or_run
-from mini_world import SYSTEM, TOOLS
+from mini_trip import SYSTEM, TOOLS
 
-Q = "对比一下 order-mysql-01 和 pay-mysql-03 的连接数，哪个更危险？"
+Q = "这周六去成都和去西安，哪边的机票便宜？"
 
 
 def run():

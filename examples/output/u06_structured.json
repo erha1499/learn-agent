@@ -2,1126 +2,1122 @@
  "A": [
   {
    "msg": "M1",
-   "text": "{\"instance\":\"order-mysql-01\",\"severity\":\"P0\",\"symptoms\":[\"下单全挂\",\"Too many connections\"],\"started_at\":\"14:05\"}",
+   "text": "{\"destination\":\"成都\",\"level\":\"经济\",\"needs\":[],\"depart_after\":\"08:00\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M1",
-   "text": "{\"instance\":\"order-mysql-01\",\"severity\":\"P0\",\"symptoms\":[\"下单全挂\",\"报 Too many connections\"],\"started_at\":\"14:05\"}",
+   "text": "{\"destination\":\"成都\",\"level\":\"经济\",\"needs\":[],\"depart_after\":\"08:00\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M1",
-   "text": "{\"instance\":\"order-mysql-01\",\"severity\":\"P0\",\"symptoms\":[\"下单全挂\",\"报 Too many connections\"],\"started_at\":\"14:05\"}",
+   "text": "{\"destination\":\"成都\",\"level\":\"经济\",\"needs\":[],\"depart_after\":\"08:00\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M1",
-   "text": "{\n  \"instance\": \"order-mysql-01\",\n  \"severity\": \"P0\",\n  \"symptoms\": [\"下单全挂\", \"Too many connections\"],\n  \"started_at\": \"14:05\"\n}",
+   "text": "{\"destination\":\"成都\",\"level\":\"经济\",\"needs\":[],\"depart_after\":\"08:00\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M1",
-   "text": "{\n  \"instance\": \"order-mysql-01\",\n  \"severity\": \"P0\",\n  \"symptoms\": [\"下单全挂\", \"Too many connections\"],\n  \"started_at\": \"14:05\"\n}",
+   "text": "{\"destination\":\"成都\",\"level\":\"经济\",\"needs\":[],\"depart_after\":\"08:00\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M2",
-   "text": "{\n  \"instance\": \"report-mysql-02\",\n  \"severity\": \"P2\",\n  \"symptoms\": [\"偶尔变慢\"],\n  \"started_at\": null\n}",
+   "text": "{\"destination\":\"西安\",\"level\":\"宽裕\",\"needs\":[],\"depart_after\":null}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M2",
-   "text": "{\n  \"instance\": \"report-mysql-02\",\n  \"severity\": \"P2\",\n  \"symptoms\": [\"偶尔变慢\"],\n  \"started_at\": null\n}",
+   "text": "{\"destination\":\"西安\",\"level\":\"宽裕\",\"needs\":[],\"depart_after\":null}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M2",
-   "text": "{\n  \"instance\": \"report-mysql-02\",\n  \"severity\": \"P2\",\n  \"symptoms\": [\"报表偶尔变慢\"],\n  \"started_at\": null\n}",
+   "text": "{\"destination\":\"西安\",\"level\":\"宽裕\",\"needs\":[],\"depart_after\":null}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M2",
-   "text": "{\n  \"instance\": \"report-mysql-02\",\n  \"severity\": \"P2\",\n  \"symptoms\": [\"报表偶尔变慢\"],\n  \"started_at\": null\n}",
+   "text": "{\"destination\":\"西安\",\"level\":\"宽裕\",\"needs\":[],\"depart_after\":null}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M2",
-   "text": "{\n  \"instance\": \"report-mysql-02\",\n  \"severity\": \"P2\",\n  \"symptoms\": [\"报表偶尔变慢\"],\n  \"started_at\": null\n}",
+   "text": "{\"destination\":\"西安\",\"level\":\"宽裕\",\"needs\":[],\"depart_after\":null}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M3",
-   "text": "{\n  \"instance\": \"pay-mysql-03\",\n  \"severity\": \"P1\",\n  \"symptoms\": [\"支付回调超时\", \"重试可恢复\"],\n  \"started_at\": \"10:12\"\n}",
+   "text": "{\"destination\":\"昆明\",\"level\":\"标准\",\"needs\":[],\"depart_after\":\"14:00\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M3",
-   "text": "{\n  \"instance\": \"pay-mysql-03\",\n  \"severity\": \"P1\",\n  \"symptoms\": [\"支付回调超时\", \"重试可恢复\"],\n  \"started_at\": \"10:12\"\n}",
+   "text": "{\"destination\":\"昆明\",\"level\":\"标准\",\"needs\":[],\"depart_after\":\"14:00\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M3",
-   "text": "{\n  \"instance\": \"pay-mysql-03\",\n  \"severity\": \"P1\",\n  \"symptoms\": [\"支付回调超时\", \"重试可恢复\"],\n  \"started_at\": \"10:12\"\n}",
+   "text": "{\"destination\":\"昆明\",\"level\":\"标准\",\"needs\":[],\"depart_after\":\"14:00\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M3",
-   "text": "{\n  \"instance\": \"pay-mysql-03\",\n  \"severity\": \"P1\",\n  \"symptoms\": [\"支付回调超时\", \"重试可恢复\"],\n  \"started_at\": \"10:12\"\n}",
+   "text": "{\"destination\":\"昆明\",\"level\":\"标准\",\"needs\":[],\"depart_after\":\"14:00\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M3",
-   "text": "{\n  \"instance\": \"pay-mysql-03\",\n  \"severity\": \"P1\",\n  \"symptoms\": [\"支付回调超时\", \"重试可恢复\"],\n  \"started_at\": \"10:12\"\n}",
+   "text": "{\"destination\":\"昆明\",\"level\":\"标准\",\"needs\":[],\"depart_after\":\"14:00\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M4",
-   "text": "{\n  \"instance\": null,\n  \"severity\": \"P1\",\n  \"symptoms\": [\"多个接口响应变慢\"],\n  \"started_at\": \"09:30\"\n}",
+   "text": "{\"destination\":null,\"level\":\"标准\",\"needs\":[],\"depart_after\":\"09:30\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M4",
-   "text": "{\n  \"instance\": null,\n  \"severity\": \"P1\",\n  \"symptoms\": [\"多个接口响应变慢\"],\n  \"started_at\": \"09:30\"\n}",
+   "text": "{\"destination\":null,\"level\":\"标准\",\"needs\":[],\"depart_after\":\"09:30\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M4",
-   "text": "{\n  \"instance\": null,\n  \"severity\": \"P1\",\n  \"symptoms\": [\"多个接口响应变慢\"],\n  \"started_at\": \"09:30\"\n}",
+   "text": "{\"destination\":null,\"level\":\"标准\",\"needs\":[],\"depart_after\":\"09:30\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M4",
-   "text": "{\n  \"instance\": null,\n  \"severity\": \"P1\",\n  \"symptoms\": [\"多个接口响应变慢\"],\n  \"started_at\": \"09:30\"\n}",
+   "text": "{\"destination\":null,\"level\":\"标准\",\"needs\":[],\"depart_after\":\"09:30\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M4",
-   "text": "{\n  \"instance\": null,\n  \"severity\": \"P1\",\n  \"symptoms\": [\"多个接口响应变慢\"],\n  \"started_at\": \"09:30\"\n}",
+   "text": "{\"destination\":null,\"level\":\"标准\",\"needs\":[],\"depart_after\":\"09:30\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   }
  ],
  "A+": [
   {
    "msg": "M1",
-   "text": "{\"instance\":\"order-mysql-01\",\"severity\":\"P0\",\"symptoms\":[\"下单全挂\",\"Too many connections\"],\"started_at\":\"14:05\"}",
+   "text": "{\"destination\":\"成都\",\"level\":\"经济\",\"needs\":[],\"depart_after\":\"08:00\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M1",
-   "text": "{\n  \"instance\": \"order-mysql-01\",\n  \"severity\": \"P0\",\n  \"symptoms\": [\"下单全挂\", \"Too many connections\"],\n  \"started_at\": \"14:05\"\n}",
+   "text": "{\"destination\":\"成都\",\"level\":\"经济\",\"needs\":[],\"depart_after\":\"08:00\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M1",
-   "text": "{\"instance\":\"order-mysql-01\",\"severity\":\"P0\",\"symptoms\":[\"下单全挂\",\"报 Too many connections\"],\"started_at\":\"14:05\"}",
+   "text": "{\"destination\":\"成都\",\"level\":\"经济\",\"needs\":[],\"depart_after\":\"08:00\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M1",
-   "text": "{\n  \"instance\": \"order-mysql-01\",\n  \"severity\": \"P0\",\n  \"symptoms\": [\"下单全挂\", \"Too many connections\"],\n  \"started_at\": \"14:05\"\n}",
+   "text": "{\"destination\":\"成都\",\"level\":\"经济\",\"needs\":[],\"depart_after\":\"08:00\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M1",
-   "text": "{\"instance\":\"order-mysql-01\",\"severity\":\"P0\",\"symptoms\":[\"下单全挂\",\"报 Too many connections\"],\"started_at\":\"14:05\"}",
+   "text": "{\"destination\":\"成都\",\"level\":\"经济\",\"needs\":[],\"depart_after\":\"08:00\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M2",
-   "text": "{\n  \"instance\": \"report-mysql-02\",\n  \"severity\": \"P2\",\n  \"symptoms\": [\"偶尔变慢\"],\n  \"started_at\": null\n}",
+   "text": "{\"destination\":\"西安\",\"level\":\"宽裕\",\"needs\":[],\"depart_after\":null}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M2",
-   "text": "{\n  \"instance\": \"report-mysql-02\",\n  \"severity\": \"P2\",\n  \"symptoms\": [\"偶尔变慢\"],\n  \"started_at\": null\n}",
+   "text": "{\"destination\":\"西安\",\"level\":\"宽裕\",\"needs\":[],\"depart_after\":null}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M2",
-   "text": "{\n  \"instance\": \"report-mysql-02\",\n  \"severity\": \"P2\",\n  \"symptoms\": [\"报表偶尔变慢\"],\n  \"started_at\": null\n}",
+   "text": "{\"destination\":\"西安\",\"level\":\"宽裕\",\"needs\":[],\"depart_after\":null}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M2",
-   "text": "{\n  \"instance\": \"report-mysql-02\",\n  \"severity\": \"P2\",\n  \"symptoms\": [\"报表偶尔变慢\"],\n  \"started_at\": null\n}",
+   "text": "{\"destination\":\"西安\",\"level\":\"宽裕\",\"needs\":[],\"depart_after\":null}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M2",
-   "text": "{\n  \"instance\": \"report-mysql-02\",\n  \"severity\": \"P2\",\n  \"symptoms\": [\"报表偶尔变慢\"],\n  \"started_at\": null\n}",
+   "text": "{\"destination\":\"西安\",\"level\":\"宽裕\",\"needs\":[],\"depart_after\":null}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M3",
-   "text": "{\n  \"instance\": \"pay-mysql-03\",\n  \"severity\": \"P1\",\n  \"symptoms\": [\"支付回调超时\", \"重试可恢复\"],\n  \"started_at\": \"10:12\"\n}",
+   "text": "{\"destination\":\"昆明\",\"level\":\"标准\",\"needs\":[],\"depart_after\":\"14:00\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M3",
-   "text": "{\n  \"instance\": \"pay-mysql-03\",\n  \"severity\": \"P1\",\n  \"symptoms\": [\"支付回调超时\", \"重试可恢复\"],\n  \"started_at\": \"10:12\"\n}",
+   "text": "{\"destination\":\"昆明\",\"level\":\"标准\",\"needs\":[],\"depart_after\":\"14:00\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M3",
-   "text": "{\n  \"instance\": \"pay-mysql-03\",\n  \"severity\": \"P1\",\n  \"symptoms\": [\"支付回调超时\", \"重试可恢复\"],\n  \"started_at\": \"10:12\"\n}",
+   "text": "{\"destination\":\"昆明\",\"level\":\"标准\",\"needs\":[],\"depart_after\":\"14:00\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M3",
-   "text": "{\n  \"instance\": \"pay-mysql-03\",\n  \"severity\": \"P1\",\n  \"symptoms\": [\"支付回调超时\", \"重试可恢复\"],\n  \"started_at\": \"10:12\"\n}",
+   "text": "{\"destination\":\"昆明\",\"level\":\"标准\",\"needs\":[],\"depart_after\":\"14:00\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M3",
-   "text": "{\n  \"instance\": \"pay-mysql-03\",\n  \"severity\": \"P1\",\n  \"symptoms\": [\"支付回调超时\", \"重试可恢复\"],\n  \"started_at\": \"10:12\"\n}",
+   "text": "{\"destination\":\"昆明\",\"level\":\"标准\",\"needs\":[],\"depart_after\":\"14:00\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M4",
-   "text": "{\n  \"instance\": null,\n  \"severity\": \"P1\",\n  \"symptoms\": [\"多个接口响应变慢\"],\n  \"started_at\": \"09:30\"\n}",
+   "text": "{\"destination\":null,\"level\":\"标准\",\"needs\":[],\"depart_after\":\"09:30\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M4",
-   "text": "{\n  \"instance\": null,\n  \"severity\": \"P1\",\n  \"symptoms\": [\"多个接口响应变慢\"],\n  \"started_at\": \"09:30\"\n}",
+   "text": "{\"destination\":null,\"level\":\"标准\",\"needs\":[],\"depart_after\":\"09:30\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M4",
-   "text": "{\n  \"instance\": null,\n  \"severity\": \"P1\",\n  \"symptoms\": [\"多个接口响应变慢\"],\n  \"started_at\": \"09:30\"\n}",
+   "text": "{\"destination\":null,\"level\":\"标准\",\"needs\":[],\"depart_after\":\"09:30\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M4",
-   "text": "{\n  \"instance\": null,\n  \"severity\": \"P1\",\n  \"symptoms\": [\"多个接口响应变慢\"],\n  \"started_at\": \"09:30\"\n}",
+   "text": "{\"destination\":null,\"level\":\"标准\",\"needs\":[],\"depart_after\":\"09:30\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M4",
-   "text": "{\n  \"instance\": null,\n  \"severity\": \"P1\",\n  \"symptoms\": [\"接口变慢\"],\n  \"started_at\": \"09:30\"\n}",
+   "text": "{\"destination\":null,\"level\":\"标准\",\"needs\":[],\"depart_after\":\"09:30\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   }
  ],
  "B": [
   {
    "msg": "M1",
-   "text": "{\n  \"instance\": \"order-mysql-01\",\n  \"severity\": \"P0\",\n  \"symptoms\": [\"下单全挂\", \"Too many connections\"],\n  \"started_at\": \"14:05\"\n}",
+   "text": "{\"destination\":\"成都\",\"level\":\"经济\",\"needs\":[],\"depart_after\":\"08:00\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M1",
-   "text": "{\"instance\":\"order-mysql-01\",\"severity\":\"P0\",\"symptoms\":[\"下单全挂\",\"报 Too many connections\"],\"started_at\":\"14:05\"}",
+   "text": "{\"destination\":\"成都\",\"level\":\"经济\",\"needs\":[],\"depart_after\":\"08:00\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M1",
-   "text": "{\n  \"instance\": \"order-mysql-01\",\n  \"severity\": \"P0\",\n  \"symptoms\": [\"下单全挂\", \"Too many connections\"],\n  \"started_at\": \"14:05\"\n}",
+   "text": "{\"destination\":\"成都\",\"level\":\"经济\",\"needs\":[],\"depart_after\":\"08:00\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M1",
-   "text": "{\"instance\":\"order-mysql-01\",\"severity\":\"P0\",\"symptoms\":[\"下单全挂\",\"Too many connections\"],\"started_at\":\"14:05\"}",
+   "text": "{\"destination\":\"成都\",\"level\":\"经济\",\"needs\":[],\"depart_after\":\"08:00\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M1",
-   "text": "{\n  \"instance\": \"order-mysql-01\",\n  \"severity\": \"P0\",\n  \"symptoms\": [\"下单全挂\", \"Too many connections\"],\n  \"started_at\": \"14:05\"\n}",
+   "text": "{\"destination\":\"成都\",\"level\":\"经济\",\"needs\":[],\"depart_after\":\"08:00\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M2",
-   "text": "{\n  \"instance\": \"report-mysql-02\",\n  \"severity\": \"P2\",\n  \"symptoms\": [\"偶尔变慢\"],\n  \"started_at\": null\n}",
+   "text": "{\"destination\":\"西安\",\"level\":\"宽裕\",\"needs\":[],\"depart_after\":null}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M2",
-   "text": "{\n  \"instance\": \"report-mysql-02\",\n  \"severity\": \"P2\",\n  \"symptoms\": [\"偶尔变慢\"],\n  \"started_at\": null\n}",
+   "text": "{\"destination\":\"西安\",\"level\":\"宽裕\",\"needs\":[],\"depart_after\":null}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M2",
-   "text": "{\n  \"instance\": \"report-mysql-02\",\n  \"severity\": \"P2\",\n  \"symptoms\": [\"报表偶尔变慢\"],\n  \"started_at\": null\n}",
+   "text": "{\"destination\":\"西安\",\"level\":\"宽裕\",\"needs\":[],\"depart_after\":null}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M2",
-   "text": "{\n  \"instance\": \"report-mysql-02\",\n  \"severity\": \"P2\",\n  \"symptoms\": [\"报表偶尔变慢\"],\n  \"started_at\": null\n}",
+   "text": "{\"destination\":\"西安\",\"level\":\"宽裕\",\"needs\":[],\"depart_after\":null}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M2",
-   "text": "{\n  \"instance\": \"report-mysql-02\",\n  \"severity\": \"P2\",\n  \"symptoms\": [\"报表偶尔变慢\"],\n  \"started_at\": null\n}",
+   "text": "{\"destination\":\"西安\",\"level\":\"宽裕\",\"needs\":[],\"depart_after\":null}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M3",
-   "text": "{\n  \"instance\": \"pay-mysql-03\",\n  \"severity\": \"P1\",\n  \"symptoms\": [\"支付回调超时\", \"重试可恢复\"],\n  \"started_at\": \"10:12\"\n}",
+   "text": "{\"destination\":\"昆明\",\"level\":\"标准\",\"needs\":[],\"depart_after\":\"14:00\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M3",
-   "text": "{\n  \"instance\": \"pay-mysql-03\",\n  \"severity\": \"P1\",\n  \"symptoms\": [\"支付回调超时\", \"重试可恢复\"],\n  \"started_at\": \"10:12\"\n}",
+   "text": "{\"destination\":\"昆明\",\"level\":\"标准\",\"needs\":[],\"depart_after\":\"14:00\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M3",
-   "text": "{\n  \"instance\": \"pay-mysql-03\",\n  \"severity\": \"P1\",\n  \"symptoms\": [\"支付回调超时\", \"重试可恢复\"],\n  \"started_at\": \"10:12\"\n}",
+   "text": "{\"destination\":\"昆明\",\"level\":\"标准\",\"needs\":[],\"depart_after\":\"14:00\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M3",
-   "text": "{\n  \"instance\": \"pay-mysql-03\",\n  \"severity\": \"P1\",\n  \"symptoms\": [\"支付回调超时\", \"重试可恢复\"],\n  \"started_at\": \"10:12\"\n}",
+   "text": "{\"destination\":\"昆明\",\"level\":\"标准\",\"needs\":[],\"depart_after\":\"14:00\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M3",
-   "text": "{\n  \"instance\": \"pay-mysql-03\",\n  \"severity\": \"P1\",\n  \"symptoms\": [\"支付回调超时\", \"重试可恢复\"],\n  \"started_at\": \"10:12\"\n}",
+   "text": "{\"destination\":\"昆明\",\"level\":\"标准\",\"needs\":[],\"depart_after\":\"14:00\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M4",
-   "text": "{\n  \"instance\": null,\n  \"severity\": \"P1\",\n  \"symptoms\": [\"多个接口响应变慢\"],\n  \"started_at\": \"09:30\"\n}",
+   "text": "{\"destination\":null,\"level\":\"标准\",\"needs\":[],\"depart_after\":\"09:30\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M4",
-   "text": "{\n  \"instance\": null,\n  \"severity\": \"P1\",\n  \"symptoms\": [\"多个接口响应变慢\"],\n  \"started_at\": \"09:30\"\n}",
+   "text": "{\"destination\":null,\"level\":\"标准\",\"needs\":[],\"depart_after\":\"09:30\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M4",
-   "text": "{\n  \"instance\": null,\n  \"severity\": \"P1\",\n  \"symptoms\": [\"多个接口响应变慢\"],\n  \"started_at\": \"09:30\"\n}",
+   "text": "{\"destination\":null,\"level\":\"标准\",\"needs\":[],\"depart_after\":\"09:30\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M4",
-   "text": "{\n  \"instance\": null,\n  \"severity\": \"P1\",\n  \"symptoms\": [\"多个接口响应变慢\"],\n  \"started_at\": \"09:30\"\n}",
+   "text": "{\"destination\":null,\"level\":\"标准\",\"needs\":[],\"depart_after\":\"09:30\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M4",
-   "text": "{\n  \"instance\": null,\n  \"severity\": \"P1\",\n  \"symptoms\": [\"接口变慢\"],\n  \"started_at\": \"09:30\"\n}",
+   "text": "{\"destination\":null,\"level\":\"标准\",\"needs\":[],\"depart_after\":\"09:30\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   }
  ],
  "C": [
   {
    "msg": "M1",
-   "text": "{\n  \"instance\": \"order-mysql-01\",\n  \"severity\": \"P0\",\n  \"symptoms\": [\"下单全挂\", \"报 Too many connections\"],\n  \"started_at\": \"14:05\"\n}",
+   "text": "{\n  \"destination\": \"成都\",\n  \"level\": \"经济\",\n  \"needs\": [\"航班\"],\n  \"depart_after\": \"08:00\"\n}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M1",
-   "text": "{\n  \"instance\": \"order-mysql-01\",\n  \"severity\": \"P0\",\n  \"symptoms\": [\"下单全挂\", \"报 Too many connections\"],\n  \"started_at\": \"14:05\"\n}",
+   "text": "{\n  \"destination\": \"成都\",\n  \"level\": \"经济\",\n  \"needs\": [\"航班\"],\n  \"depart_after\": \"08:00\"\n}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M1",
-   "text": "{\n  \"instance\": \"order-mysql-01\",\n  \"severity\": \"P0\",\n  \"symptoms\": [\"下单全挂\", \"报 Too many connections\"],\n  \"started_at\": \"14:05\"\n}",
+   "text": "{\n  \"destination\": \"成都\",\n  \"level\": \"经济\",\n  \"needs\": [\"航班\"],\n  \"depart_after\": \"08:00\"\n}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M1",
-   "text": "{\n  \"instance\": \"order-mysql-01\",\n  \"severity\": \"P0\",\n  \"symptoms\": [\"下单全挂\", \"报 Too many connections\"],\n  \"started_at\": \"14:05\"\n}",
+   "text": "{\n  \"destination\": \"成都\",\n  \"level\": \"经济\",\n  \"needs\": [\"航班\"],\n  \"depart_after\": \"08:00\"\n}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M1",
-   "text": "{\n  \"instance\": \"order-mysql-01\",\n  \"severity\": \"P0\",\n  \"symptoms\": [\"下单全挂\", \"报 Too many connections\"],\n  \"started_at\": \"14:05\"\n}",
+   "text": "{\n  \"destination\": \"成都\",\n  \"level\": \"经济\",\n  \"needs\": [\"航班\"],\n  \"depart_after\": \"08:00\"\n}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M2",
-   "text": "{\n  \"instance\": \"report-mysql-02\",\n  \"severity\": \"P2\",\n  \"symptoms\": [\"偶尔变慢\"],\n  \"started_at\": null\n}",
+   "text": "{\n  \"destination\": \"西安\",\n  \"level\": \"宽裕\",\n  \"needs\": [\"舒适住宿\"],\n  \"depart_after\": \"下个月\"\n}",
    "retried": false,
-   "problems": [],
+   "problems": [
+    "depart_after='下个月' 不是 HH:MM"
+   ],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": false
    }
   },
   {
    "msg": "M2",
-   "text": "{\n  \"instance\": \"report-mysql-02\",\n  \"severity\": \"P2\",\n  \"symptoms\": [\"偶尔慢\"],\n  \"started_at\": null\n}",
+   "text": "{\n  \"destination\": \"西安\",\n  \"level\": \"宽裕\",\n  \"needs\": [\"舒适住宿\"],\n  \"depart_after\": null\n}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M2",
-   "text": "{\n  \"instance\": \"report-mysql-02\",\n  \"severity\": \"P2\",\n  \"symptoms\": [\"偶尔变慢\"],\n  \"started_at\": null\n}",
+   "text": "{\n  \"destination\": \"西安\",\n  \"level\": \"宽裕\",\n  \"needs\": [\"住得舒服点\"],\n  \"depart_after\": \"下个月\"\n}",
    "retried": false,
-   "problems": [],
+   "problems": [
+    "depart_after='下个月' 不是 HH:MM"
+   ],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": false
    }
   },
   {
    "msg": "M2",
-   "text": "{\n  \"instance\": \"report-mysql-02\",\n  \"severity\": \"P2\",\n  \"symptoms\": [\"偶尔变慢\"],\n  \"started_at\": null\n}",
+   "text": "{\n  \"destination\": \"西安\",\n  \"level\": \"宽裕\",\n  \"needs\": [\"舒适住宿\"],\n  \"depart_after\": \"下个月\"\n}",
    "retried": false,
-   "problems": [],
+   "problems": [
+    "depart_after='下个月' 不是 HH:MM"
+   ],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": false
    }
   },
   {
    "msg": "M2",
-   "text": "{\n  \"instance\": \"report-mysql-02\",\n  \"severity\": \"P2\",\n  \"symptoms\": [\"偶尔变慢\"],\n  \"started_at\": null\n}",
+   "text": "{\n  \"destination\": \"西安\",\n  \"level\": \"宽裕\",\n  \"needs\": [\"舒适住宿\"],\n  \"depart_after\": null\n}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M3",
-   "text": "{\n  \"instance\": \"pay-mysql-03\",\n  \"severity\": \"P1\",\n  \"symptoms\": [\"支付回调超时\", \"重试可恢复\"],\n  \"started_at\": \"10:12\"\n}",
+   "text": "{\n  \"destination\": \"昆明\",\n  \"level\": \"标准\",\n  \"needs\": [\n    \"酒店\"\n  ],\n  \"depart_after\": \"14:00\"\n}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M3",
-   "text": "{\n  \"instance\": \"pay-mysql-03\",\n  \"severity\": \"P1\",\n  \"symptoms\": [\"支付回调超时\", \"重试可恢复\"],\n  \"started_at\": \"10:12\"\n}",
+   "text": "{\n  \"destination\": \"昆明\",\n  \"level\": \"标准\",\n  \"needs\": [\n    \"酒店\"\n  ],\n  \"depart_after\": \"14:00\"\n}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M3",
-   "text": "{\n  \"instance\": \"pay-mysql-03\",\n  \"severity\": \"P1\",\n  \"symptoms\": [\"支付回调超时\", \"重试可恢复\"],\n  \"started_at\": \"10:12\"\n}",
+   "text": "{\n  \"destination\": \"昆明\",\n  \"level\": \"标准\",\n  \"needs\": [\n    \"酒店\"\n  ],\n  \"depart_after\": \"14:00\"\n}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M3",
-   "text": "{\n  \"instance\": \"pay-mysql-03\",\n  \"severity\": \"P1\",\n  \"symptoms\": [\"支付回调超时\", \"重试可恢复\"],\n  \"started_at\": \"10:12\"\n}",
+   "text": "{\n  \"destination\": \"昆明\",\n  \"level\": \"标准\",\n  \"needs\": [\n    \"酒店\"\n  ],\n  \"depart_after\": \"14:00\"\n}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M3",
-   "text": "{\n  \"instance\": \"pay-mysql-03\",\n  \"severity\": \"P1\",\n  \"symptoms\": [\"支付回调超时\", \"重试可恢复\"],\n  \"started_at\": \"10:12\"\n}",
+   "text": "{\n  \"destination\": \"昆明\",\n  \"level\": \"标准\",\n  \"needs\": [\n    \"酒店\"\n  ],\n  \"depart_after\": \"14:00\"\n}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M4",
-   "text": "{\n  \"instance\": null,\n  \"severity\": \"P1\",\n  \"symptoms\": [\"多个接口响应变慢\"],\n  \"started_at\": \"9:30\"\n}",
+   "text": "{\n  \"destination\": null,\n  \"level\": \"标准\",\n  \"needs\": [],\n  \"depart_after\": \"09:30\"\n}",
    "retried": false,
-   "problems": [
-    "started_at='9:30' 不是 HH:MM"
-   ],
+   "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": false
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M4",
-   "text": "{\n  \"instance\": null,\n  \"severity\": \"P1\",\n  \"symptoms\": [\"多个接口响应变慢\"],\n  \"started_at\": \"9:30\"\n}",
+   "text": "{\n  \"destination\": null,\n  \"level\": \"标准\",\n  \"needs\": [],\n  \"depart_after\": \"09:30\"\n}",
    "retried": false,
-   "problems": [
-    "started_at='9:30' 不是 HH:MM"
-   ],
+   "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": false
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M4",
-   "text": "{\n  \"instance\": null,\n  \"severity\": \"P1\",\n  \"symptoms\": [\"多个接口响应变慢\"],\n  \"started_at\": \"9:30\"\n}",
+   "text": "{\n  \"destination\": null,\n  \"level\": \"标准\",\n  \"needs\": [],\n  \"depart_after\": \"09:30\"\n}",
    "retried": false,
-   "problems": [
-    "started_at='9:30' 不是 HH:MM"
-   ],
+   "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": false
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M4",
-   "text": "{\n  \"instance\": null,\n  \"severity\": \"P1\",\n  \"symptoms\": [\"多个接口响应变慢\"],\n  \"started_at\": \"9:30\"\n}",
+   "text": "{\n  \"destination\": null,\n  \"level\": \"标准\",\n  \"needs\": [],\n  \"depart_after\": \"09:30\"\n}",
    "retried": false,
-   "problems": [
-    "started_at='9:30' 不是 HH:MM"
-   ],
+   "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": false
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M4",
-   "text": "{\n  \"instance\": null,\n  \"severity\": \"P1\",\n  \"symptoms\": [\"多个接口响应变慢\"],\n  \"started_at\": \"9:30\"\n}",
+   "text": "{\n  \"destination\": null,\n  \"level\": \"标准\",\n  \"needs\": [],\n  \"depart_after\": \"09:30\"\n}",
    "retried": false,
-   "problems": [
-    "started_at='9:30' 不是 HH:MM"
-   ],
+   "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": false
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   }
  ],
  "D": [
   {
    "msg": "M1",
-   "text": "{\"instance\": \"order-mysql-01\", \"severity\": \"P0\", \"symptoms\": [\"下单失败\", \"Too many connections\"], \"started_at\": \"14:05\"}",
+   "text": "{\"destination\": \"成都\", \"level\": \"经济\", \"needs\": [], \"depart_after\": \"08:00\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M1",
-   "text": "{\"instance\": \"order-mysql-01\", \"severity\": \"P0\", \"symptoms\": [\"下单失败\", \"Too many connections\"], \"started_at\": \"14:05\"}",
+   "text": "{\"destination\": \"成都\", \"level\": \"经济\", \"needs\": [], \"depart_after\": \"08:00\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M1",
-   "text": "{\"instance\": \"order-mysql-01\", \"severity\": \"P0\", \"symptoms\": [\"下单失败\", \"Too many connections\"], \"started_at\": \"14:05\"}",
+   "text": "{\"destination\": \"成都\", \"level\": \"经济\", \"needs\": [], \"depart_after\": \"08:00\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M1",
-   "text": "{\"instance\": \"order-mysql-01\", \"severity\": \"P0\", \"symptoms\": [\"下单失败\", \"Too many connections\"], \"started_at\": \"14:05\"}",
+   "text": "{\"destination\": \"成都\", \"level\": \"经济\", \"needs\": [], \"depart_after\": \"08:00\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M1",
-   "text": "{\"instance\": \"order-mysql-01\", \"severity\": \"P0\", \"symptoms\": [\"下单失败\", \"Too many connections\"], \"started_at\": \"14:05\"}",
+   "text": "{\"destination\": \"成都\", \"level\": \"经济\", \"needs\": [], \"depart_after\": \"08:00\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M2",
-   "text": "{\"instance\": \"report-mysql-02\", \"severity\": \"P2\", \"symptoms\": [\"报表偶尔变慢\"], \"started_at\": null}",
+   "text": "{\"destination\": \"西安\", \"level\": \"宽裕\", \"needs\": [], \"depart_after\": null}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M2",
-   "text": "{\"instance\": \"report-mysql-02\", \"severity\": \"P2\", \"symptoms\": [\"报表偶尔变慢\"], \"started_at\": null}",
+   "text": "{\"destination\": \"西安\", \"level\": \"宽裕\", \"needs\": [], \"depart_after\": null}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M2",
-   "text": "{\"instance\": \"report-mysql-02\", \"severity\": \"P2\", \"symptoms\": [\"报表偶尔变慢\"], \"started_at\": null}",
+   "text": "{\"destination\": \"西安\", \"level\": \"宽裕\", \"needs\": [], \"depart_after\": null}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M2",
-   "text": "{\"instance\": \"report-mysql-02\", \"severity\": \"P2\", \"symptoms\": [\"报表偶尔变慢\"], \"started_at\": null}",
+   "text": "{\"destination\": \"西安\", \"level\": \"宽裕\", \"needs\": [], \"depart_after\": null}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M2",
-   "text": "{\"instance\": \"report-mysql-02\", \"severity\": \"P2\", \"symptoms\": [\"偶尔变慢\"], \"started_at\": null}",
+   "text": "{\"destination\": \"西安\", \"level\": \"宽裕\", \"needs\": [], \"depart_after\": null}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M3",
-   "text": "{\"instance\": \"pay-mysql-03\", \"severity\": \"P1\", \"symptoms\": [\"支付回调超时\"], \"started_at\": \"10:12\"}",
+   "text": "{\"destination\": \"昆明\", \"level\": \"标准\", \"needs\": [\"酒店\"], \"depart_after\": \"14:00\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M3",
-   "text": "{\"instance\": \"pay-mysql-03\", \"severity\": \"P1\", \"symptoms\": [\"支付回调超时\"], \"started_at\": \"10:12\"}",
+   "text": "{\"destination\": \"昆明\", \"level\": \"标准\", \"needs\": [\"酒店\"], \"depart_after\": \"14:00\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M3",
-   "text": "{\"instance\": \"pay-mysql-03\", \"severity\": \"P1\", \"symptoms\": [\"支付回调超时\"], \"started_at\": \"10:12\"}",
+   "text": "{\"destination\": \"昆明\", \"level\": \"标准\", \"needs\": [\"住宿\"], \"depart_after\": \"14:00\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M3",
-   "text": "{\"instance\": \"pay-mysql-03\", \"severity\": \"P1\", \"symptoms\": [\"支付回调超时\"], \"started_at\": \"10:12\"}",
+   "text": "{\"destination\": \"昆明\", \"level\": \"标准\", \"needs\": [\"酒店\"], \"depart_after\": \"14:00\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M3",
-   "text": "{\"instance\": \"pay-mysql-03\", \"severity\": \"P1\", \"symptoms\": [\"支付回调超时\", \"重试可恢复\"], \"started_at\": \"10:12\"}",
+   "text": "{\"destination\": \"昆明\", \"level\": \"标准\", \"needs\": [\"酒店\"], \"depart_after\": \"14:00\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M4",
-   "text": "{\"instance\": null, \"severity\": \"P1\", \"symptoms\": [\"多个接口响应变慢\"], \"started_at\": \"09:30\"}",
+   "text": "{\"destination\": null, \"level\": \"标准\", \"needs\": [], \"depart_after\": \"09:30\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M4",
-   "text": "{\"instance\": null, \"severity\": \"P1\", \"symptoms\": [\"接口变慢\"], \"started_at\": \"09:30\"}",
+   "text": "{\"destination\": null, \"level\": \"标准\", \"needs\": [], \"depart_after\": \"09:30\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M4",
-   "text": "{\"instance\": null, \"severity\": \"P1\", \"symptoms\": [\"多个接口响应变慢\"], \"started_at\": \"09:30\"}",
+   "text": "{\"destination\": null, \"level\": \"标准\", \"needs\": [], \"depart_after\": \"09:30\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M4",
-   "text": "{\"instance\": null, \"severity\": \"P1\", \"symptoms\": [\"多个接口响应变慢\"], \"started_at\": \"09:30\"}",
+   "text": "{\"destination\": null, \"level\": \"标准\", \"needs\": [], \"depart_after\": \"09:30\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   },
   {
    "msg": "M4",
-   "text": "{\"instance\": null, \"severity\": \"P1\", \"symptoms\": [\"多个接口响应变慢\"], \"started_at\": \"09:30\"}",
+   "text": "{\"destination\": null, \"level\": \"标准\", \"needs\": [], \"depart_after\": \"09:30\"}",
    "retried": false,
    "problems": [],
    "correct": {
-    "instance": true,
-    "severity": true,
-    "started_at": true
+    "destination": true,
+    "level": true,
+    "depart_after": true
    }
   }
  ],
  "_meta": {
   "model": "qwen-plus",
-  "date": "2026-11-24",
+  "date": "2026-12-02",
   "base_url": "maas.aliyuncs.com"
  }
 }

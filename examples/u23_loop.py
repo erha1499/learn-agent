@@ -2,12 +2,13 @@
 
 全部用 examples/skeleton/ 的骨架跑。
   线上流量  每周 100 个会话，问题从 30 道里随机抽：迷你评测集的 20 条，加单元二十“换说法”的 10 条；
-            30% 的会话碰上错误日志服务抖动，第一次调用超时（504）
+            30% 的会话碰上酒店查询服务抖动，第一次调用超时（504）
   第一周    v1：单元十三的 Agent
   分诊      不用标准答案的代码信号（单元十九）标出可疑会话，再随机抽 25 个；两批合起来人工核对（这里用真实标签模拟）。
-            答错的按机制分类：一次工具没调就下结论 / 某个数据源报错后没再成功过 / 其他
-  入库      评测集从 20 条扩成 40 条：原来的 20 条，换说法的 10 条，再加 10 条“错误日志第一次超时”的版本
-  修        v2 = v1 打开两条 harness 规则：工具超时自动重试一次；交卷时检查结论的关键证据，没拿到就转人工
+            答错的按机制分类：一次工具没调就下结论 / 某个工具报错后没再成功过 / 其他
+  入库      评测集从 20 条扩成 40 条：原来的 20 条，换说法的 10 条，再加 10 条“酒店查询第一次超时”的版本
+            （预算、指定酒店两类里 plain / distract / mislead 的 6 条，加上这两类换说法的 4 条）
+  修        v2 = v1 打开两条 harness 规则：工具超时自动重试一次；交卷时检查这类问题的关键工具成功返回过，没有就转人工
   门禁      v1 和 v2 在新评测集上各跑 3 遍，用 skeleton/gate.py 判（单元二十二）
   第二周    v2，换一批随机会话
 
@@ -23,7 +24,8 @@ import statistics as st
 import tempfile
 
 from _llm import replay_or_run
-from mini_eval import CASES, KEY_TOOLS, make_execute
+from mini_eval import CASES, KEY_TOOLS, KEY_WORDS, make_execute
+from mini_trip import city_of
 from skeleton.config import behavior_config, config_id
 from skeleton.gate import gate, summarize
 from skeleton.gateway import Gateway
@@ -41,7 +43,7 @@ def env(case, flaky):
     base, n = make_execute(case), {"err": 0}
 
     def ex(name, args):
-        if flaky and name == "query_error_log" and args.get("instance") == case["instance"]:
+        if flaky and name == "search_hotels" and city_of(args.get("city") or "") == case["city"]:
             n["err"] += 1
             if n["err"] == 1:
                 return TIMEOUT
@@ -52,7 +54,7 @@ def env(case, flaky):
 def configs():
     v1 = behavior_config()
     v2 = copy.deepcopy(v1)
-    v2["harness"] = {"tool_retry": True, "key_evidence": {k: sorted(v) for k, v in KEY_TOOLS.items()}}
+    v2["harness"] = {"tool_retry": True, "key_evidence": {KEY_WORDS[k]: sorted(v) for k, v in KEY_TOOLS.items()}}
     return v1, v2
 
 
@@ -74,7 +76,7 @@ def run_batch(cfg, items, tag):
         pred = fin.get("pred")
         rows.append({"session": j["session_id"], "case": j["case_id"], "flaky": cond[j["session_id"]], "status": j["status"],
                      "pred": pred, "model_pred": fin.get("model_pred"),
-                     "outcome": "unknown" if pred in (None, "UNKNOWN") else ("right" if pred == BY_ID[j["case_id"]]["cause"] else "wrong"),
+                     "outcome": "unknown" if pred in (None, "UNKNOWN") else ("right" if pred == BY_ID[j["case_id"]]["gold"] else "wrong"),
                      "calls": [{"name": e["payload"]["name"], "ok": e["payload"]["ok"], "retried": e["payload"].get("retried", False)}
                                for e in ev if e["type"] == "tool"],
                      "tokens": fin.get("tokens", 0), "seconds": round((j["finished"] or j["started"]) - j["started"], 2)})
@@ -92,8 +94,8 @@ def eval_items(k):
         items.append((f"e{k}-{c['id']}", c["id"], False))
     for v in VARIANTS:
         items.append((f"e{k}-{v['id']}", v["id"], False))
-    for c in CASES:
-        if c["level"] in ("plain", "distract"):
+    for c in POOL:
+        if c["kind"] in ("BUDGET", "HOTEL") and c["level"] != "flaky":
             items.append((f"e{k}-T{c['id']}", c["id"], True))
     return items
 
@@ -115,7 +117,7 @@ def signals(r):
     unrecovered = any(not c["ok"] and not any(d["ok"] and d["name"] == c["name"] for d in r["calls"][i + 1:])
                       for i, c in enumerate(r["calls"]))
     return {"没给结论": p is None, "工具调得太少": len(r["calls"]) < 2,
-            "结论缺关键证据": p not in (None, "UNKNOWN") and not (KEY_TOOLS.get(p, set()) & ok),
+            "结论缺关键证据": p not in (None, "UNKNOWN") and not (KEY_TOOLS[BY_ID[r["case"]]["kind"]] & ok),
             "报错没重试成功": unrecovered}
 
 
@@ -123,7 +125,7 @@ def cluster(r):
     if not r["calls"]:
         return "一次工具没调就下结论"
     if any(not c["ok"] and not any(d["ok"] and d["name"] == c["name"] for d in r["calls"][i + 1:]) for i, c in enumerate(r["calls"])):
-        return "某个数据源报错后没再成功过"
+        return "某个工具报错后没再成功过"
     return "其他（推理出错）"
 
 
@@ -157,7 +159,7 @@ def week_report(name, w, rng):
 if __name__ == "__main__":
     r = replay_or_run("u23_loop", run)
     rng = random.Random(0)
-    print(f"v1 = {r['v1']}；v2 = {r['v2']}（打开工具超时重试、交卷检查关键证据）\n")
+    print(f"v1 = {r['v1']}；v2 = {r['v2']}（打开工具超时重试、交卷检查关键工具）\n")
     print("=== 一、第一周（v1）")
     flagged, sample = week_report("第一周", r["week1"], rng)
     review = {x["session"]: x for x in flagged + sample}
@@ -165,7 +167,7 @@ if __name__ == "__main__":
     all_wrong = [x for x in r["week1"]["rows"] if x["outcome"] == "wrong"]
     print(f"  人工核对 {len(review)} 个会话（标记的加随机抽的），找到答错 {len(wrong)} 个，占这一周全部答错（{len(all_wrong)} 个）的 {len(wrong) / len(all_wrong):.0%}")
     print("  按机制分类（核对出来的答错）：")
-    for k in ("一次工具没调就下结论", "某个数据源报错后没再成功过", "其他（推理出错）"):
+    for k in ("一次工具没调就下结论", "某个工具报错后没再成功过", "其他（推理出错）"):
         xs = [x for x in wrong if cluster(x) == k]
         labels = sorted({x["case"] + ("（超时）" if x["flaky"] else "") + "→" + str(x["pred"]) for x in xs})
         print(f"    {k}：{len(xs)} 个  " + "，".join(labels))
@@ -177,7 +179,7 @@ if __name__ == "__main__":
         print(f"  {'v1' if tag == 'gate_v1' else 'v2'}：答对 {s['right']:.0%}  答错 {s['wrong']:.0%}  转人工 {s['unknown']:.0%}  "
               f"每次 {s['tokens']:,.0f} token  耗时 p90 {s['p90_seconds']:.1f} 秒")
     for part, pick in (("原来的 20 条", lambda x: x["case"].startswith("C") and not x["flaky"]),
-                       ("换说法的 10 条", lambda x: x["case"].startswith("V")), ("超时版本的 10 条", lambda x: x["flaky"])):
+                       ("换说法的 10 条", lambda x: x["case"].startswith("V") and not x["flaky"]), ("超时版本的 10 条", lambda x: x["flaky"])):
         cells = []
         for tag in ("gate_v1", "gate_v2"):
             xs = [x for x in r[tag]["rows"] if pick(x)]

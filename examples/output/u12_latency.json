@@ -2,311 +2,311 @@
  "sequential": [
   {
    "ok": true,
-   "seconds": 1.662,
-   "out": 54
+   "seconds": 1.989,
+   "out": 47
   },
   {
    "ok": true,
-   "seconds": 1.789,
-   "out": 54
+   "seconds": 1.74,
+   "out": 47
   },
   {
    "ok": true,
-   "seconds": 1.738,
-   "out": 54
-  },
-  {
-   "ok": true,
-   "seconds": 1.553,
-   "out": 51
+   "seconds": 1.842,
+   "out": 55
   },
   {
    "ok": true,
    "seconds": 1.589,
-   "out": 51
+   "out": 47
   },
   {
    "ok": true,
-   "seconds": 1.632,
-   "out": 54
+   "seconds": 1.688,
+   "out": 47
   },
   {
    "ok": true,
-   "seconds": 1.613,
-   "out": 54
+   "seconds": 1.741,
+   "out": 47
   },
   {
    "ok": true,
-   "seconds": 1.707,
-   "out": 54
+   "seconds": 1.843,
+   "out": 47
   },
   {
    "ok": true,
-   "seconds": 1.638,
-   "out": 51
+   "seconds": 1.947,
+   "out": 47
   },
   {
    "ok": true,
-   "seconds": 1.572,
-   "out": 51
+   "seconds": 1.684,
+   "out": 47
   },
   {
    "ok": true,
-   "seconds": 1.644,
-   "out": 54
+   "seconds": 1.742,
+   "out": 47
   },
   {
    "ok": true,
-   "seconds": 1.603,
-   "out": 51
+   "seconds": 1.694,
+   "out": 47
   },
   {
    "ok": true,
-   "seconds": 1.574,
-   "out": 51
+   "seconds": 1.681,
+   "out": 47
   },
   {
    "ok": true,
-   "seconds": 1.645,
-   "out": 54
+   "seconds": 1.902,
+   "out": 55
   },
   {
    "ok": true,
-   "seconds": 1.591,
-   "out": 51
+   "seconds": 1.647,
+   "out": 47
+  },
+  {
+   "ok": true,
+   "seconds": 1.688,
+   "out": 47
+  },
+  {
+   "ok": true,
+   "seconds": 1.713,
+   "out": 47
+  },
+  {
+   "ok": true,
+   "seconds": 1.713,
+   "out": 47
+  },
+  {
+   "ok": true,
+   "seconds": 1.727,
+   "out": 47
+  },
+  {
+   "ok": true,
+   "seconds": 1.759,
+   "out": 47
+  },
+  {
+   "ok": true,
+   "seconds": 1.84,
+   "out": 47
+  },
+  {
+   "ok": true,
+   "seconds": 1.84,
+   "out": 55
   },
   {
    "ok": true,
    "seconds": 1.64,
-   "out": 51
+   "out": 47
   },
   {
    "ok": true,
-   "seconds": 1.716,
-   "out": 54
+   "seconds": 1.637,
+   "out": 47
   },
   {
    "ok": true,
-   "seconds": 1.591,
-   "out": 51
+   "seconds": 1.676,
+   "out": 47
   },
   {
    "ok": true,
-   "seconds": 1.627,
-   "out": 51
+   "seconds": 1.755,
+   "out": 55
   },
   {
    "ok": true,
-   "seconds": 1.721,
-   "out": 54
+   "seconds": 1.689,
+   "out": 47
   },
   {
    "ok": true,
-   "seconds": 1.737,
-   "out": 51
+   "seconds": 1.731,
+   "out": 47
   },
   {
    "ok": true,
-   "seconds": 1.661,
-   "out": 51
+   "seconds": 1.552,
+   "out": 47
   },
   {
    "ok": true,
-   "seconds": 1.665,
-   "out": 54
+   "seconds": 1.837,
+   "out": 47
   },
   {
    "ok": true,
-   "seconds": 1.624,
-   "out": 51
-  },
-  {
-   "ok": true,
-   "seconds": 1.563,
-   "out": 51
-  },
-  {
-   "ok": true,
-   "seconds": 1.576,
-   "out": 51
-  },
-  {
-   "ok": true,
-   "seconds": 1.631,
-   "out": 51
-  },
-  {
-   "ok": true,
-   "seconds": 1.75,
-   "out": 51
-  },
-  {
-   "ok": true,
-   "seconds": 1.557,
-   "out": 51
-  },
-  {
-   "ok": true,
-   "seconds": 1.718,
-   "out": 54
+   "seconds": 1.676,
+   "out": 47
   }
  ],
  "concurrent": [
   {
    "ok": true,
+   "seconds": 1.773,
+   "out": 47
+  },
+  {
+   "ok": true,
+   "seconds": 2.298,
+   "out": 55
+  },
+  {
+   "ok": true,
+   "seconds": 2.239,
+   "out": 47
+  },
+  {
+   "ok": true,
+   "seconds": 2.214,
+   "out": 47
+  },
+  {
+   "ok": true,
+   "seconds": 2.07,
+   "out": 47
+  },
+  {
+   "ok": true,
+   "seconds": 2.133,
+   "out": 47
+  },
+  {
+   "ok": true,
+   "seconds": 2.247,
+   "out": 47
+  },
+  {
+   "ok": true,
+   "seconds": 2.101,
+   "out": 47
+  },
+  {
+   "ok": true,
+   "seconds": 2.203,
+   "out": 55
+  },
+  {
+   "ok": true,
+   "seconds": 1.986,
+   "out": 47
+  },
+  {
+   "ok": true,
+   "seconds": 1.968,
+   "out": 55
+  },
+  {
+   "ok": true,
+   "seconds": 1.786,
+   "out": 47
+  },
+  {
+   "ok": true,
    "seconds": 1.971,
-   "out": 51
+   "out": 47
   },
   {
    "ok": true,
-   "seconds": 1.945,
-   "out": 51
+   "seconds": 2.018,
+   "out": 47
   },
   {
    "ok": true,
-   "seconds": 2.017,
-   "out": 54
+   "seconds": 2.071,
+   "out": 47
   },
   {
    "ok": true,
-   "seconds": 2.043,
-   "out": 54
+   "seconds": 2.103,
+   "out": 55
   },
   {
    "ok": true,
-   "seconds": 1.941,
-   "out": 51
+   "seconds": 2.276,
+   "out": 55
   },
   {
    "ok": true,
-   "seconds": 1.981,
-   "out": 54
+   "seconds": 1.955,
+   "out": 47
   },
   {
    "ok": true,
-   "seconds": 1.97,
-   "out": 51
+   "seconds": 1.898,
+   "out": 47
   },
   {
    "ok": true,
-   "seconds": 1.94,
-   "out": 51
+   "seconds": 2.02,
+   "out": 55
   },
   {
    "ok": true,
-   "seconds": 2.012,
-   "out": 54
+   "seconds": 1.751,
+   "out": 47
   },
   {
    "ok": true,
-   "seconds": 1.969,
-   "out": 54
+   "seconds": 1.623,
+   "out": 47
   },
   {
    "ok": true,
-   "seconds": 1.641,
-   "out": 54
+   "seconds": 1.808,
+   "out": 47
   },
   {
    "ok": true,
-   "seconds": 1.625,
-   "out": 51
+   "seconds": 1.76,
+   "out": 47
   },
   {
    "ok": true,
-   "seconds": 1.616,
-   "out": 51
+   "seconds": 1.79,
+   "out": 47
   },
   {
    "ok": true,
-   "seconds": 1.626,
-   "out": 51
+   "seconds": 1.725,
+   "out": 47
   },
   {
    "ok": true,
-   "seconds": 1.587,
-   "out": 51
+   "seconds": 1.835,
+   "out": 47
   },
   {
    "ok": true,
-   "seconds": 1.586,
-   "out": 51
-  },
-  {
-   "ok": true,
-   "seconds": 1.605,
-   "out": 51
-  },
-  {
-   "ok": true,
-   "seconds": 1.646,
-   "out": 54
-  },
-  {
-   "ok": true,
-   "seconds": 1.661,
-   "out": 51
-  },
-  {
-   "ok": true,
-   "seconds": 1.552,
-   "out": 51
-  },
-  {
-   "ok": true,
-   "seconds": 2.052,
-   "out": 54
-  },
-  {
-   "ok": true,
-   "seconds": 1.983,
-   "out": 51
-  },
-  {
-   "ok": true,
-   "seconds": 2.048,
-   "out": 54
-  },
-  {
-   "ok": true,
-   "seconds": 1.942,
-   "out": 51
-  },
-  {
-   "ok": true,
-   "seconds": 2.048,
-   "out": 54
+   "seconds": 1.87,
+   "out": 47
   },
   {
    "ok": true,
    "seconds": 1.96,
-   "out": 51
+   "out": 47
   },
   {
    "ok": true,
-   "seconds": 1.984,
-   "out": 54
-  },
-  {
-   "ok": true,
-   "seconds": 1.939,
-   "out": 51
-  },
-  {
-   "ok": true,
-   "seconds": 2.016,
-   "out": 51
-  },
-  {
-   "ok": true,
-   "seconds": 1.866,
-   "out": 51
+   "seconds": 1.903,
+   "out": 47
   }
  ],
- "concurrent_wall": 5.68,
+ "concurrent_wall": 6.46,
  "_meta": {
   "model": "qwen-plus",
-  "date": "2026-11-24",
+  "date": "2026-12-02",
   "base_url": "maas.aliyuncs.com"
  }
 }

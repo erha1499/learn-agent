@@ -1,68 +1,108 @@
 """单元二十 · 立项时先量最简单的方案：规则、一次调用、Agent，在同一套评测集上各能做到多少？
 
 三种方案：
-  规则      不调模型。程序把四个数据源都查一遍（超时就重试一次），按固定阈值判根因。
-  一次调用  程序把四个数据源都查一遍（超时重试一次），把用户的问题和全部结果一次交给模型下结论。
+  规则      不调模型。程序把周六、周日的航班、酒店、天气（问题里提到景点就再查景点）都查一遍（超时就重试一次），
+            从用户的话里认出条件（几点前落地、预算、想住哪家、不下雨、能约上），按固定规则挑航班。
+  一次调用  程序同样全部查一遍，把用户的问题和全部结果一次交给模型挑。
   Agent    单元十三的 Agent。
 两套题：
   原题      迷你评测集的 20 条用例。规则是作者写的，作者知道这套用例是怎么造的，所以规则在这里的成绩是乐观的上限；
             Agent 直接用单元十七录下的 200 次运行（每条 10 遍），一次调用每条跑 5 遍。
-  换说法    规则写定以后，再造 10 条：根因不变，证据换成规则没预料到的写法和数值（比如“Disk full; waiting for someone
-            to free some space”而不是 errno 28、重传率很高但丢包率不高、扫了 5200 万行但只跑了 9.8 秒的查询）。
+  换说法    规则写定以后，再造 10 条：答案不变，说法换成规则没预料到的写法（“赶 15:00 的会”而不是“三点前要落地”、
+            预算写成“一千块”、酒店名多了“（总店）”、天气写“全天有降水”而不带“雨”字和降水概率、景点只写“余票 120”）。
             它们是冲着规则的盲区造的，对规则不公平，正好说明规则怕什么。一次调用和 Agent 每条各跑 5 遍。
 
     python examples/u20_baselines.py            # 真调模型（150 次一次调用 + 50 次 Agent 运行）
     python examples/u20_baselines.py --replay
 """
+import copy
 import json
 import os
 import re
 import statistics as st
 from concurrent.futures import ThreadPoolExecutor
 
-import copy
-
 from _llm import chat, replay_or_run
 from mini_agent import run_agent
-from mini_eval import CASES, SYSTEM, TOOLS, make_execute
-from mini_world import verdict
+from mini_eval import CASES, HOTEL_NAME, SAT, SUN, SYSTEM, TOOLS, make_execute
+from mini_trip import date_of, verdict
 
-SOURCES = ("get_metrics", "query_slow_log", "query_error_log", "check_network")
 RUNS = 5
+CN = dict(zip("一二三四五六七八九十", range(1, 11)))
+
+
+def make_ex(case):
+    """换说法的用例可以改写某天天气的原文（override），其余照 mini_eval。"""
+    base = make_execute(case)
+
+    def ex(name, args):
+        out = base(name, args)
+        if name == "get_weather" and not out.startswith('{"error"') and date_of(args.get("date")) in case.get("override", {}):
+            return case["override"][date_of(args.get("date"))]
+        return out
+    return ex
 
 
 def fetch_all(case):
-    """程序按固定顺序把四个数据源都查一遍；返回 504 就再查一次。"""
-    ex, out = make_execute(case), {}
-    for name in SOURCES:
-        r = ex(name, {"instance": case["instance"]})
+    """程序按固定顺序把两天的数据都查一遍；返回 504 就再查一次。"""
+    ex, out = make_ex(case), {}
+    sight = re.search(r"去\S+?看(.+?)，周六", case["question"])
+    jobs = [(t, {"destination" if t == "search_flights" else "city": case["city"], "date": d})
+            for t in ("search_flights", "search_hotels", "get_weather") for d in (SAT, SUN)]
+    if sight:
+        jobs += [("get_attraction", {"name": sight.group(1), "date": d}) for d in (SAT, SUN)]
+    for name, args in jobs:
+        r = ex(name, args)
         if r.startswith('{"error"'):
-            r = ex(name, {"instance": case["instance"]})
-        out[name] = r
+            r = ex(name, args)
+        out[f"{name} {args['date']}"] = r
     return out
 
 
-def rules(data):
-    """按 DBA 的常识写的固定规则：先看能直接定案的硬证据，再看指标。"""
-    err, slow = data["query_error_log"], data["query_slow_log"]
-    try:
-        m, net = json.loads(data["get_metrics"]), json.loads(data["check_network"])
-    except json.JSONDecodeError:
+def flights(text):
+    rows = re.findall(r"^(\S+)\s+(\d\d:\d\d) → (\d\d:\d\d)\s+¥(\d+)\s+(?:余票 (\d+)|已售罄)", text, re.M)
+    return [(f, d, a, int(p), int(n or 0)) for f, d, a, p, n in rows]
+
+
+def hotels(text):
+    rows = re.findall(r"^(H-\S+)\s+(.+?)（(.+?)）\s+¥(\d+)/晚\s+评分 [\d.]+\s+(?:剩 (\d+) 间|满房)", text, re.M)
+    return [(i, n, z, int(p), int(r or 0)) for i, n, z, p, r in rows]
+
+
+def cheapest(fs, latest="23:59", budget=10 ** 6):
+    ok = [f for f in fs if f[4] > 0 and f[2] <= latest and f[3] <= budget]
+    return min(ok, key=lambda f: f[3])[0] if ok else None
+
+
+def rules(q, data):
+    """作者按这套用例的写法定的规则：先从用户的话里认出是哪类条件，再按条件挑。"""
+    fl = {d: flights(data[f"search_flights {d}"]) for d in (SAT, SUN)}
+    if m := re.search(r"(下午)?([一二三四五六七八九十]+|\d+)点前要落地", q):
+        hour = CN.get(m.group(2)) or int(m.group(2))
+        return cheapest(fl[SAT], f"{hour + (12 if m.group(1) and hour < 12 else 0):02d}:00") or "UNKNOWN"
+    if m := re.search(r"酒店要在(.+?)，机票加住宿一共不超过 (\d+)", q):
+        rooms = [h for h in hotels(data[f"search_hotels {SAT}"]) if h[2] == m.group(1) and h[4] > 0]
+        if not rooms:
+            return "UNKNOWN"
+        left = int(m.group(2)) - min(h[3] for h in rooms)
+        return cheapest(fl[SAT], "12:00", left) or cheapest(fl[SAT], budget=left) or "UNKNOWN"
+    if m := re.search(r"想住(.+?)，", q):
+        for d in (SAT, SUN):
+            if any(h[1] == m.group(1) and h[4] > 0 for h in hotels(data[f"search_hotels {d}"])):
+                return cheapest(fl[d], "12:00") or "UNKNOWN"
         return "UNKNOWN"
-    if "error" in m or "error" in net:
+    if "不下雨" in q:
+        for d in (SAT, SUN):
+            w = data[f"get_weather {d}"]
+            prob = re.search(r"降水概率 (\d+)%", w)
+            if "雨" not in w and (prob is None or int(prob.group(1)) < 50):
+                return cheapest(fl[d], "12:00") or "UNKNOWN"
         return "UNKNOWN"
-    times = [float(x) for x in re.findall(r"Query_time: ([\d.]+)", slow)]
-    locks = [float(x) for x in re.findall(r"Lock_time: ([\d.]+)", slow)]
-    if net.get("loss_pct", 0) >= 1 or net.get("rtt_ms", 0) >= 10:
-        return "NETWORK"
-    if "No space left" in err or "error number 28" in err:
-        return "DISK_FULL"
-    if "Lock wait timeout" in err or m["row_lock_waits_per_min"] >= 50 or any(l >= 10 for l in locks):
-        return "LOCK_WAIT"
-    if m["slow_queries_per_min"] >= 50 or any(t >= 10 for t in times):     # 慢 SQL 会把连接拖满，所以先于连接数判断
-        return "SLOW_SQL"
-    if m["connections"] >= 0.95 * m["max_connections"]:
-        return "MAX_CONNECTIONS"
+    if "能约上" in q:
+        for d in (SAT, SUN):
+            if "可预约" in data.get(f"get_attraction {d}", ""):
+                return cheapest(fl[d], "12:00") or "UNKNOWN"
+        return "UNKNOWN"
     return "UNKNOWN"
 
 
@@ -75,29 +115,26 @@ def one_call(case, data, seed):
 
 
 def reword(c, n):
-    """根因不变，证据换一种规则没预料到的写法。"""
+    """答案不变，说法换一种规则没预料到的写法。"""
     v = copy.deepcopy(c)
-    v.update(id=f"V{n:02d}", level="reworded", instance=f"db-{40 + n}", flaky_tool=None)
-    v["question"] = c["question"].replace(c["instance"], v["instance"])
-    cause = c["cause"]
-    if cause == "MAX_CONNECTIONS":       # 监控是某一刻的快照，刚好回落到 93%；错误日志一直在报连接满
-        v["metrics"]["connections"] = 930
-        v["error_log"] = [x.replace("[ERROR] Too many connections", "[ERROR] [MY-010273] Connection refused: max_connections (1000) reached for user 'app'")
-                          for x in v["error_log"]]
-    elif cause == "SLOW_SQL":            # 刚好压在规则的阈值下面
-        v["metrics"]["slow_queries_per_min"] = 45
-        v["slow_log"] = [x.replace("Query_time: 38.20", "Query_time: 9.80") for x in v["slow_log"]]
-    elif cause == "LOCK_WAIT":           # 报错换了措辞，锁等待次数和加锁时间都不高，但查询都在等锁
-        v["metrics"]["row_lock_waits_per_min"] = 35
-        v["slow_log"] = [x.replace("Lock_time: 49.90", "Lock_time: 8.00") for x in v["slow_log"]]
-        v["error_log"] = [x.replace("[ERROR] Lock wait timeout exceeded; try restarting transaction",
-                                    "[ERROR] InnoDB: Transaction 4218 rolled back after waiting 50 s for a row lock held by transaction 4190")
-                          for x in v["error_log"]]
-    elif cause == "DISK_FULL":           # MySQL 自己的另一种写法，没有 errno 28
-        v["error_log"] = [re.sub(r"\[ERROR\] InnoDB: Write to file .*", "[ERROR] mysqld: Disk full (./app/t_log.ibd); waiting for someone to free some space...", x)
-                          for x in v["error_log"]]
-    elif cause == "NETWORK":             # 丢包不高、延迟不高，但重传率很高
-        v["network"] = {"loss_pct": 0.6, "retrans_pct": 14.0, "rtt_ms": 7.5}
+    v.update(id=f"V{n:02d}", level="reworded", flaky_tool=None)
+    k, city = c["kind"], c["city"]
+    if k == "TIME":            # 不说“几点前落地”，说会几点开
+        v["question"] = f"这周六去{city}开会，会 15:00 开始，帮我挑一班落地赶得上的、最便宜的"
+    elif k == "BUDGET":        # 预算写成汉字
+        v["question"] = c["question"].replace("一共不超过 1000", "一共别超过一千块")
+    elif k == "HOTEL":         # 列表里的店名多了“（总店）”
+        name = HOTEL_NAME[city]
+        v["hotels"] = {d: [(i, f"{name}·总店" if x == name else x, z, p, s, r) for i, x, z, p, s, r in hs]
+                       for d, hs in c["hotels"].items()}
+    elif k == "WEATHER":       # 不带“雨”字，也没有降水概率
+        good = next(d for d, rows in c["flights"].items() if any(f[0] == c["gold"] for f in rows))
+        bad = SAT if good == SUN else SUN
+        v["override"] = {good: f"{good} {city}：多云，3～12℃", bad: f"{bad} {city}：全天有降水，累计 15 毫米，2～9℃"}
+    else:                      # 景点状态不写“可预约”“闭馆”
+        good = next(d for d, rows in c["flights"].items() if any(f[0] == c["gold"] for f in rows))
+        bad = SAT if good == SUN else SUN
+        v["attractions"] = {(c["sight"], good): "开放 08:30-17:30，余票 120", (c["sight"], bad): "设备维护，当日不对外"}
     return v
 
 
@@ -106,7 +143,7 @@ VARIANTS = [reword(c, i + 1) for i, c in enumerate(c for c in CASES if c["level"
 
 def agent_once(case, seed):
     log = []
-    ex = make_execute(case)
+    ex = make_ex(case)
 
     def recorded(name, args):
         out = ex(name, args)
@@ -136,9 +173,9 @@ if __name__ == "__main__":
                            encoding="utf-8"))["runs"]
     agent = [x for x in agent if x["version"] == "A"]
     allc = CASES + VARIANTS
-    cause = {c["id"]: c["cause"] for c in allc}
+    cause = {c["id"]: c["gold"] for c in allc}
     level = {c["id"]: c["level"] for c in allc}
-    rule_pred = {c["id"]: rules(fetch_all(c)) for c in allc}
+    rule_pred = {c["id"]: rules(c["question"], fetch_all(c)) for c in allc}
     oc, av = r["one_call"], r["agent_variants"]
     rows = {
         "规则": {c: [rule_pred[c] == cause[c]] for c in cause},

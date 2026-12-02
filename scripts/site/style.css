@@ -160,27 +160,25 @@ blockquote{margin:28px 0;padding:2px 0 2px 22px;border-left:2px solid var(--acc)
 .part-intro .part-name{margin-bottom:8px;font:500 17px/1.5 var(--serif);color:var(--fg)}
 .part-intro p{margin:4px 0}
 
-/* 折叠：深入一层、例子输出、自测题 */
+/* 折叠：深入一层、自测题 */
 details>summary{list-style:none;cursor:pointer}
 details>summary::-webkit-details-marker{display:none}
 details.deep{margin:32px 0;background:var(--raise);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
 details.deep>summary{display:flex;align-items:center;gap:14px;padding:16px 22px;font-weight:500;line-height:1.6}
-details.deep>summary::before,details.run>summary::before,details.qz>summary::after{content:"";flex:none;width:7px;height:7px;
+details.deep>summary::before,details.qz>summary::after{content:"";flex:none;width:7px;height:7px;
   border:solid var(--mut);border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);transition:transform .2s var(--ease)}
-details.deep[open]>summary::before,details.run[open]>summary::before{transform:rotate(45deg)}
+details.deep[open]>summary::before{transform:rotate(45deg)}
 details.deep .kind{flex:none;font:500 12px/1 var(--sans);color:var(--acc-fg)}
 details.deep[open]>summary{border-bottom:1px solid var(--line)}
 details.deep>div{padding:6px 22px 10px}
 details.deep pre{background:var(--bg)}
-/* 例子输出：比「深入一层」轻一档；原样的终端输出，长行折行，太长就在框里滚动 */
-details.run{margin:24px 0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
-details.run>summary{display:flex;align-items:center;gap:12px;padding:9px 18px;font:13.5px/1.6 var(--sans);color:var(--fg2);
-  transition:color .15s var(--ease),background-color .15s var(--ease)}
-details.run>summary:hover{background:var(--hover);color:var(--fg)}
-details.run[open]>summary{border-bottom:1px solid var(--line)}
-details.run .kind{flex:none;font-weight:500}
-details.run>summary code{min-width:0;padding:0;background:none;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-details.run pre{max-height:32rem;border:0;border-radius:0;font-size:12.5px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+/* 标题下第一段是本单元的核心，字大一号 */
+article.unit h1+p{font-size:1.1em;color:var(--fg)}
+/* 实验末尾的源码链接：一行小字，不抢正文 */
+p.src{margin:-6px 0 28px;font:12.5px/1.6 var(--mono)}
+p.src a{color:var(--mut);text-decoration:none;overflow-wrap:anywhere}
+p.src a+a{margin-left:14px}
+p.src a:hover{color:var(--acc-fg);text-decoration:underline}
 ol.quiz{list-style:none;padding:0;counter-reset:q;border-top:1px solid var(--line)}
 ol.quiz>li{counter-increment:q;margin:0;padding:0;border-bottom:1px solid var(--line)}
 details.qz>summary{display:grid;grid-template-columns:32px minmax(0,1fr) 16px;align-items:start;gap:8px;padding:14px 0;
@@ -297,8 +295,6 @@ html:not(.js) .pager{display:none}
   details.deep{border-radius:14px}
   details.deep>summary{padding:14px 16px}
   details.deep>div{padding:4px 16px 8px}
-  details.run>summary{padding:9px 16px}
-  details.run pre{font-size:12px}
   details.deep .code,details.deep .tbl{margin-left:-16px;margin-right:-16px}
   details.deep pre{border-left:0;border-right:0}
   details.qz .ans{margin-left:0;font-size:15px}

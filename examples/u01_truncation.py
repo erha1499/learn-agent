@@ -7,8 +7,8 @@ import json
 
 from _llm import chat, replay_or_run
 
-PROMPT = ("列出 MySQL 连接数打满的 5 个常见原因，只输出 JSON 数组，"
-          '每个元素是 {"cause": 原因, "check": 怎么确认}，不要输出别的。')
+PROMPT = ("给周末去成都玩两天列 5 条行程安排，只输出 JSON 数组，"
+          '每个元素是 {"time": 时间段, "plan": 具体安排和理由}，不要输出别的。')
 
 
 def run():

@@ -3,155 +3,155 @@
   "single": [
    {
     "pred": {
-     "order-mysql-01": "MAX_CONNECTIONS",
-     "report-mysql-02": "SLOW_SQL",
-     "pay-mysql-03": "LOCK_WAIT",
-     "user-mysql-04": "DISK_FULL"
+     "S1": "MU5401",
+     "S2": "9C8635",
+     "S3": "KY8256",
+     "S4": "MF8504"
     },
-    "parent_peak": 1610,
+    "parent_peak": 1776,
     "parent_calls": 3,
     "total_calls": 3,
-    "total_tokens": 3392
+    "total_tokens": 4317
    },
    {
     "pred": {
-     "order-mysql-01": "MAX_CONNECTIONS",
-     "report-mysql-02": "SLOW_SQL",
-     "pay-mysql-03": "LOCK_WAIT",
-     "user-mysql-04": "DISK_FULL"
+     "S1": "MU5401",
+     "S2": "MU2155",
+     "S3": "KY8256",
+     "S4": "MF8504"
     },
-    "parent_peak": 1610,
+    "parent_peak": 2348,
     "parent_calls": 3,
     "total_calls": 3,
-    "total_tokens": 3430
+    "total_tokens": 5589
    },
    {
     "pred": {
-     "order-mysql-01": "MAX_CONNECTIONS",
-     "report-mysql-02": "SLOW_SQL",
-     "pay-mysql-03": "LOCK_WAIT",
-     "user-mysql-04": "DISK_FULL"
+     "S1": "MU5401",
+     "S2": "9C8635",
+     "S3": "KY8256",
+     "S4": "MF8504"
     },
-    "parent_peak": 2594,
+    "parent_peak": 2198,
     "parent_calls": 4,
     "total_calls": 4,
-    "total_tokens": 5970
+    "total_tokens": 6849
    }
   ],
   "subagent": [
    {
     "pred": {
-     "order-mysql-01": "MAX_CONNECTIONS",
-     "report-mysql-02": "SLOW_SQL",
-     "pay-mysql-03": "LOCK_WAIT",
-     "user-mysql-04": "DISK_FULL"
+     "S1": "MU5401",
+     "S2": "MU2155",
+     "S3": "KY8256",
+     "S4": "MF8504"
     },
-    "parent_peak": 942,
+    "parent_peak": 1059,
     "parent_calls": 2,
     "children": [
      {
-      "calls": 4,
-      "tokens": 3054,
-      "peak": 1211,
-      "verdict": "MAX_CONNECTIONS"
-     },
-     {
-      "calls": 4,
-      "tokens": 2799,
-      "peak": 823,
-      "verdict": "SLOW_SQL"
+      "calls": 2,
+      "tokens": 1567,
+      "peak": 819,
+      "verdict": "MU5401"
      },
      {
       "calls": 2,
-      "tokens": 1588,
-      "peak": 901,
-      "verdict": "LOCK_WAIT"
+      "tokens": 1365,
+      "peak": 740,
+      "verdict": "MU2155"
      },
      {
-      "calls": 4,
-      "tokens": 2851,
-      "peak": 1010,
-      "verdict": "DISK_FULL"
-     }
-    ],
-    "total_calls": 16,
-    "total_tokens": 11674
-   },
-   {
-    "pred": {
-     "order-mysql-01": "MAX_CONNECTIONS",
-     "report-mysql-02": "SLOW_SQL",
-     "pay-mysql-03": "LOCK_WAIT",
-     "user-mysql-04": "DISK_FULL"
-    },
-    "parent_peak": 1143,
-    "parent_calls": 2,
-    "children": [
-     {
-      "calls": 4,
-      "tokens": 3055,
-      "peak": 1211,
-      "verdict": "MAX_CONNECTIONS"
+      "calls": 3,
+      "tokens": 2859,
+      "peak": 1097,
+      "verdict": "KY8256"
      },
      {
-      "calls": 2,
-      "tokens": 1540,
-      "peak": 807,
-      "verdict": "SLOW_SQL"
-     },
-     {
-      "calls": 2,
-      "tokens": 1605,
-      "peak": 901,
-      "verdict": "LOCK_WAIT"
-     },
-     {
-      "calls": 2,
-      "tokens": 1745,
-      "peak": 994,
-      "verdict": "DISK_FULL"
+      "calls": 3,
+      "tokens": 2595,
+      "peak": 991,
+      "verdict": "MF8504"
      }
     ],
     "total_calls": 12,
-    "total_tokens": 9528
+    "total_tokens": 10054
    },
    {
     "pred": {
-     "order-mysql-01": "MAX_CONNECTIONS",
-     "report-mysql-02": "SLOW_SQL",
-     "pay-mysql-03": "LOCK_WAIT",
-     "user-mysql-04": "DISK_FULL"
+     "S1": "MU5401",
+     "S2": "MU2155",
+     "S3": "KY8256",
+     "S4": "MF8504"
     },
-    "parent_peak": 985,
+    "parent_peak": 1119,
     "parent_calls": 2,
     "children": [
      {
       "calls": 2,
-      "tokens": 1876,
-      "peak": 1195,
-      "verdict": "MAX_CONNECTIONS"
-     },
-     {
-      "calls": 4,
-      "tokens": 2793,
-      "peak": 823,
-      "verdict": "SLOW_SQL"
+      "tokens": 1598,
+      "peak": 814,
+      "verdict": "MU5401"
      },
      {
       "calls": 2,
-      "tokens": 1615,
-      "peak": 901,
-      "verdict": "LOCK_WAIT"
+      "tokens": 1364,
+      "peak": 740,
+      "verdict": "MU2155"
+     },
+     {
+      "calls": 2,
+      "tokens": 1919,
+      "peak": 1020,
+      "verdict": "KY8256"
+     },
+     {
+      "calls": 3,
+      "tokens": 2584,
+      "peak": 984,
+      "verdict": "MF8504"
+     }
+    ],
+    "total_calls": 11,
+    "total_tokens": 9193
+   },
+   {
+    "pred": {
+     "S1": "MU5401",
+     "S2": "MU2155",
+     "S3": "KY8256",
+     "S4": "MF8504"
+    },
+    "parent_peak": 1226,
+    "parent_calls": 2,
+    "children": [
+     {
+      "calls": 2,
+      "tokens": 1583,
+      "peak": 803,
+      "verdict": "MU5401"
+     },
+     {
+      "calls": 2,
+      "tokens": 1371,
+      "peak": 743,
+      "verdict": "MU2155"
      },
      {
       "calls": 4,
-      "tokens": 2867,
-      "peak": 1010,
-      "verdict": "DISK_FULL"
+      "tokens": 4016,
+      "peak": 1140,
+      "verdict": "KY8256"
+     },
+     {
+      "calls": 5,
+      "tokens": 4883,
+      "peak": 1149,
+      "verdict": "MF8504"
      }
     ],
-    "total_calls": 14,
-    "total_tokens": 10576
+    "total_calls": 15,
+    "total_tokens": 13700
    }
   ]
  },
@@ -159,161 +159,161 @@
   "single": [
    {
     "pred": {
-     "order-mysql-01": "MAX_CONNECTIONS",
-     "report-mysql-02": "SLOW_SQL",
-     "pay-mysql-03": "LOCK_WAIT",
-     "user-mysql-04": "DISK_FULL"
+     "S1": "MU5401",
+     "S2": "MU2155",
+     "S3": "KY8256",
+     "S4": "MU5601"
     },
-    "parent_peak": 79014,
-    "parent_calls": 4,
-    "total_calls": 4,
-    "total_tokens": 82416
+    "parent_peak": 38333,
+    "parent_calls": 2,
+    "total_calls": 2,
+    "total_tokens": 41187
    },
    {
     "pred": {
-     "order-mysql-01": "MAX_CONNECTIONS",
-     "report-mysql-02": "SLOW_SQL",
-     "pay-mysql-03": "LOCK_WAIT",
-     "user-mysql-04": "DISK_FULL"
+     "S1": "MU5401",
+     "S2": "MU2155",
+     "S3": "KY8256",
+     "S4": "MF8504"
     },
-    "parent_peak": 79014,
-    "parent_calls": 4,
-    "total_calls": 4,
-    "total_tokens": 82397
+    "parent_peak": 63196,
+    "parent_calls": 2,
+    "total_calls": 2,
+    "total_tokens": 64855
    },
    {
     "pred": {
-     "order-mysql-01": "MAX_CONNECTIONS",
-     "report-mysql-02": "SLOW_SQL",
-     "pay-mysql-03": "LOCK_WAIT",
-     "user-mysql-04": "DISK_FULL"
+     "S1": "MU5401",
+     "S2": "MU2155",
+     "S3": "KY8256",
+     "S4": "MU5805"
     },
-    "parent_peak": 79014,
-    "parent_calls": 4,
-    "total_calls": 4,
-    "total_tokens": 82401
+    "parent_peak": 38334,
+    "parent_calls": 2,
+    "total_calls": 2,
+    "total_tokens": 40084
    }
   ],
   "subagent": [
    {
     "pred": {
-     "order-mysql-01": "MAX_CONNECTIONS",
-     "report-mysql-02": "SLOW_SQL",
-     "pay-mysql-03": "LOCK_WAIT",
-     "user-mysql-04": "DISK_FULL"
+     "S1": "MU5401",
+     "S2": "MU2155",
+     "S3": "KY8256",
+     "S4": "MF8504"
     },
-    "parent_peak": 1495,
+    "parent_peak": 1536,
     "parent_calls": 2,
     "children": [
      {
       "calls": 2,
-      "tokens": 21379,
-      "peak": 20696,
-      "verdict": "MAX_CONNECTIONS"
+      "tokens": 14031,
+      "peak": 13084,
+      "verdict": "MU5401"
      },
      {
       "calls": 2,
-      "tokens": 20596,
-      "peak": 19762,
-      "verdict": "SLOW_SQL"
+      "tokens": 13693,
+      "peak": 12983,
+      "verdict": "MU2155"
      },
      {
-      "calls": 2,
-      "tokens": 20584,
-      "peak": 19856,
-      "verdict": "LOCK_WAIT"
+      "calls": 3,
+      "tokens": 27441,
+      "peak": 13299,
+      "verdict": "KY8256"
      },
      {
-      "calls": 2,
-      "tokens": 20820,
-      "peak": 19949,
-      "verdict": "DISK_FULL"
+      "calls": 3,
+      "tokens": 15012,
+      "peak": 13310,
+      "verdict": "MF8504"
      }
     ],
-    "total_calls": 10,
-    "total_tokens": 85314
+    "total_calls": 12,
+    "total_tokens": 72322
    },
    {
     "pred": {
-     "order-mysql-01": "MAX_CONNECTIONS",
-     "report-mysql-02": "SLOW_SQL",
-     "pay-mysql-03": "LOCK_WAIT",
-     "user-mysql-04": "DISK_FULL"
+     "S1": "MU5401",
+     "S2": "MU2155",
+     "S3": "KY8256",
+     "S4": "MF8504"
     },
-    "parent_peak": 1739,
+    "parent_peak": 1401,
     "parent_calls": 2,
     "children": [
      {
       "calls": 2,
-      "tokens": 21451,
-      "peak": 20696,
-      "verdict": "MAX_CONNECTIONS"
+      "tokens": 13914,
+      "peak": 13067,
+      "verdict": "MU5401"
      },
      {
       "calls": 2,
-      "tokens": 20650,
-      "peak": 19762,
-      "verdict": "SLOW_SQL"
+      "tokens": 13706,
+      "peak": 13012,
+      "verdict": "MU2155"
      },
      {
-      "calls": 2,
-      "tokens": 20626,
-      "peak": 19856,
-      "verdict": "LOCK_WAIT"
+      "calls": 3,
+      "tokens": 27332,
+      "peak": 13285,
+      "verdict": "KY8256"
      },
      {
-      "calls": 2,
-      "tokens": 20896,
-      "peak": 19949,
-      "verdict": "DISK_FULL"
+      "calls": 3,
+      "tokens": 15067,
+      "peak": 13301,
+      "verdict": "MF8504"
      }
     ],
-    "total_calls": 10,
-    "total_tokens": 85802
+    "total_calls": 12,
+    "total_tokens": 72029
    },
    {
     "pred": {
-     "order-mysql-01": "MAX_CONNECTIONS",
-     "report-mysql-02": "SLOW_SQL",
-     "pay-mysql-03": "LOCK_WAIT",
-     "user-mysql-04": "DISK_FULL"
+     "S1": "MU5401",
+     "S2": "MU2155",
+     "S3": "KY8256",
+     "S4": "MF8504"
     },
-    "parent_peak": 1555,
+    "parent_peak": 1373,
     "parent_calls": 2,
     "children": [
      {
       "calls": 2,
-      "tokens": 21488,
-      "peak": 20696,
-      "verdict": "MAX_CONNECTIONS"
+      "tokens": 13954,
+      "peak": 13078,
+      "verdict": "MU5401"
      },
      {
       "calls": 2,
-      "tokens": 20484,
-      "peak": 19762,
-      "verdict": "SLOW_SQL"
+      "tokens": 13665,
+      "peak": 12983,
+      "verdict": "MU2155"
      },
      {
-      "calls": 2,
-      "tokens": 20567,
-      "peak": 19856,
-      "verdict": "LOCK_WAIT"
+      "calls": 3,
+      "tokens": 27352,
+      "peak": 13293,
+      "verdict": "KY8256"
      },
      {
-      "calls": 2,
-      "tokens": 20900,
-      "peak": 19949,
-      "verdict": "DISK_FULL"
+      "calls": 3,
+      "tokens": 15019,
+      "peak": 13313,
+      "verdict": "MF8504"
      }
     ],
-    "total_calls": 10,
-    "total_tokens": 85434
+    "total_calls": 12,
+    "total_tokens": 71972
    }
   ]
  },
  "_meta": {
   "model": "qwen-plus",
-  "date": "2026-11-24",
+  "date": "2026-12-02",
   "base_url": "maas.aliyuncs.com"
  }
 }

@@ -2,50 +2,50 @@
  "clean": [
   {
    "calls": 3,
-   "peak": 1596,
-   "input": 2914,
-   "output": 482,
-   "cached": 0,
-   "cost": 0.0033,
-   "seconds": 11.9,
-   "llm_seconds": 11.9
+   "peak": 2211,
+   "input": 4483,
+   "output": 808,
+   "cached": 512,
+   "cost": 0.00487,
+   "seconds": 19.7,
+   "llm_seconds": 19.7
   },
   {
    "calls": 3,
-   "peak": 1596,
-   "input": 2914,
-   "output": 456,
-   "cached": 256,
-   "cost": 0.00308,
-   "seconds": 11.8,
-   "llm_seconds": 11.8
+   "peak": 2280,
+   "input": 4554,
+   "output": 893,
+   "cached": 1024,
+   "cost": 0.00477,
+   "seconds": 21.2,
+   "llm_seconds": 21.2
   }
  ],
  "noisy": [
   {
-   "calls": 4,
-   "peak": 79000,
-   "input": 81690,
-   "output": 784,
-   "cached": 768,
-   "cost": 0.06643,
-   "seconds": 28.9,
-   "llm_seconds": 28.9
+   "calls": 2,
+   "peak": 38334,
+   "input": 38972,
+   "output": 2011,
+   "cached": 0,
+   "cost": 0.0352,
+   "seconds": 48.7,
+   "llm_seconds": 48.7
   },
   {
-   "calls": 4,
-   "peak": 79000,
-   "input": 81690,
-   "output": 796,
-   "cached": 79766,
-   "cost": 0.01589,
-   "seconds": 24.1,
-   "llm_seconds": 24.1
+   "calls": 2,
+   "peak": 38331,
+   "input": 38969,
+   "output": 1673,
+   "cached": 64,
+   "cost": 0.03448,
+   "seconds": 41.2,
+   "llm_seconds": 41.2
   }
  ],
  "_meta": {
   "model": "qwen-plus",
-  "date": "2026-11-25",
+  "date": "2026-12-02",
   "base_url": "maas.aliyuncs.com"
  }
 }

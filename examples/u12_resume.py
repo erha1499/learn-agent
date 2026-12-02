@@ -1,16 +1,16 @@
-"""单元十二 · 进程在半路崩了，怎么接着跑？会不会把工单建两遍？
+"""单元十二 · 进程在半路崩了，怎么接着跑？会不会把机票订两遍？
 
-S1（order-mysql-01 下单报错）。Agent 查清根因后要调用 create_ticket 建一张工单，再回复用户。
-在工单建好之后、回复用户之前，进程“崩溃”。六种恢复方式，各跑 3 遍（每次换 seed）：
-  R1 从头重跑，工单系统不去重
-  R2 从头重跑，工单系统按“工具名 + 参数”去重（幂等键来自模型写的参数）
-  R3 从头重跑，工单系统按“任务 ID + 动作”去重（幂等键来自业务身份）
+S1（成都，中午前到，最便宜）。Agent 选好航班后要调用 book_flight 为用户下单，再回复用户。
+在订单下好之后、回复用户之前，进程“崩溃”。六种恢复方式，各跑 3 遍（每次换 seed）：
+  R1 从头重跑，订票系统不去重
+  R2 从头重跑，订票系统按“工具名 + 参数”去重（幂等键来自模型写的参数，其中有一段模型写的订单备注）
+  R3 从头重跑，订票系统按“任务 ID + 动作”去重（幂等键来自业务身份）
   R4 从事件日志恢复：崩在“执行完、已记账”之后
-  R5 从事件日志恢复：崩在“执行完、还没记账”之间，工单系统不去重
-  R6 同 R5，但工单系统按“任务 ID + 动作”去重
+  R5 从事件日志恢复：崩在“执行完、还没记账”之间，订票系统不去重
+  R6 同 R5，但订票系统按“任务 ID + 动作”去重
 事件日志：每条消息、每次模型调用（耗时、token）都追加一条记录。恢复 = 重放日志里的消息，
 发现模型要求的工具调用还没有结果，就补执行，再接着循环。
-记下：最后建了几张工单、崩溃后又调了几次模型、多花了多少 token。顺便把一次运行的日志还原成一条轨迹。
+记下：最后下了几张订单、崩溃后又调了几次模型、多花了多少 token。顺便把一次运行的日志还原成一条轨迹。
 
     python examples/u12_resume.py            # 真调模型（约 100 次）
     python examples/u12_resume.py --replay
@@ -20,13 +20,14 @@ import time
 
 from _llm import chat, replay_or_run
 from mini_agent import assistant_message
-from mini_world import SCENARIOS, SYSTEM, TOOLS, execute, verdict
+from mini_trip import SCENARIOS, SYSTEM, TOOLS, execute, verdict
 
 S = SCENARIOS["S1"]
-SYS = SYSTEM + "。查清根因后，先调用 create_ticket 建一张工单（标题写明实例和根因），再回复用户"
-TICKET = {"type": "function", "function": {"name": "create_ticket", "description": "在工单系统里建一张故障工单",
-          "parameters": {"type": "object", "properties": {"title": {"type": "string"}, "severity": {"type": "string", "enum": ["P0", "P1", "P2"]}},
-                         "required": ["title", "severity"]}}}
+SYS = SYSTEM + "选好航班后，先调用 book_flight 为用户下单（note 里写明为什么选这班），再回复用户。"
+TICKET = {"type": "function", "function": {"name": "book_flight", "description": "为用户预订一张机票并扣款，返回订单号",
+          "parameters": {"type": "object", "properties": {"flight": {"type": "string"}, "date": {"type": "string"},
+                                                          "note": {"type": "string", "description": "订单备注：为什么选这班（给人工客服看）"}},
+                         "required": ["flight", "date", "note"]}}}
 
 
 class Crash(Exception):
@@ -38,19 +39,19 @@ class TicketSystem:
         self.idem, self.tickets, self.keys = idem, [], {}
 
     def create(self, task_id, args):
-        key = {"args": json.dumps(args, sort_keys=True, ensure_ascii=False), "task": f"{task_id}:create_ticket"}.get(self.idem)
+        key = {"args": json.dumps(args, sort_keys=True, ensure_ascii=False), "task": f"{task_id}:book_flight"}.get(self.idem)
         if key and key in self.keys:
-            return f"工单已存在：{self.keys[key]}（幂等键命中，没有重复创建）"
-        tid = f"INC-{len(self.tickets) + 1001}"
+            return f"订单已存在：{self.keys[key]}（幂等键命中，没有重复下单）"
+        tid = f"ORD-{len(self.tickets) + 1001}"
         self.tickets.append({"id": tid, **args})
         if key:
             self.keys[key] = tid
-        return f"已创建工单 {tid}"
+        return f"已下单，订单号 {tid}，已扣款"
 
 
 def make_exec(tickets, task_id):
     def ex(name, args):
-        return tickets.create(task_id, args) if name == "create_ticket" else execute(name, args)
+        return tickets.create(task_id, args) if name == "book_flight" else execute(name, args)
     return ex
 
 
@@ -67,12 +68,12 @@ def loop(messages, events, ex, crash_at=None, seed=None, max_turns=10):
             t0 = time.time()
             result = ex(name, args)
             events.append({"type": "tool", "name": name, "seconds": round(time.time() - t0, 3)})
-            if crash_at == "after_exec" and name == "create_ticket":
+            if crash_at == "after_exec" and name == "book_flight":
                 raise Crash("执行完、还没记账")
             msg = {"role": "tool", "tool_call_id": c["id"], "content": result}
             messages.append(msg)
             events.append({"type": "message", "message": msg})
-            if crash_at == "after_log" and name == "create_ticket":
+            if crash_at == "after_log" and name == "book_flight":
                 raise Crash("执行完、已记账")
 
     run_calls(pending())
@@ -125,14 +126,14 @@ r = replay_or_run("u12_resume", run)
 labels = {"R1": "R1 从头重跑，不去重", "R2": "R2 从头重跑，按参数去重", "R3": "R3 从头重跑，按任务 ID 去重",
           "R4": "R4 日志恢复（崩在已记账后）", "R5": "R5 日志恢复（崩在执行和记账之间），不去重", "R6": "R6 同 R5，按任务 ID 去重"}
 avg = lambda xs: sum(xs) / len(xs)  # noqa: E731
-print(f"{'':<36}{'工单数':>6}{'崩溃前调模型':>10}{'崩溃后调模型':>10}{'崩溃后 token':>12}")
+print(f"{'':<36}{'订单数':>6}{'崩溃前调模型':>10}{'崩溃后调模型':>10}{'崩溃后 token':>12}")
 for s, runs in r.items():
     if s == "_meta":
         continue
     print(f"{labels[s]:<36}{str([len(x['tickets']) for x in runs]):>8}{avg([x['llm_before'] for x in runs]):>10.1f}"
           f"{avg([x['llm_after'] for x in runs]):>10.1f}{avg([x['tokens_after'] for x in runs]):>12,.0f}")
-titles = [[t["title"] for t in x["tickets"]] for x in r["R2"]]
-print("\nR2 每遍建出的工单标题：", titles)
+titles = [[t["note"] for t in x["tickets"]] for x in r["R2"]]
+print("\nR2 每遍下出的订单备注：", titles)
 print("\n一次运行（R4 第 1 遍）的事件日志还原成轨迹：")
 t = 0.0
 for e in r["R4"][0]["events"]:

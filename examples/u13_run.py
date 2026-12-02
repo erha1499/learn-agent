@@ -9,7 +9,7 @@
 from _llm import replay_or_run
 from mini_agent import run_agent
 from mini_eval import CASES, KEY_TOOLS, SYSTEM, TOOLS, make_execute
-from mini_world import verdict
+from mini_trip import verdict
 
 RUNS = 3
 
@@ -25,14 +25,14 @@ def one(case, k):
 
     a = run_agent(case["question"], SYSTEM, TOOLS, recorded, max_turns=10, seed=k)
     pred = verdict(a["answer"])
-    return {"pred": pred, "correct": pred == case["cause"], "calls": log, "turns": len(a["trace"]),
-            "key_evidence": any(c["ok"] and c["name"] in KEY_TOOLS[case["cause"]] for c in log),
+    return {"pred": pred, "correct": pred == case["gold"], "calls": log, "turns": len(a["trace"]),
+            "key_evidence": any(c["ok"] and c["name"] in KEY_TOOLS[case["kind"]] for c in log),
             "tokens": sum(t["prompt_tokens"] + t["completion_tokens"] for t in a["trace"]), "seconds": a["seconds"],
             "answer": (a["answer"] or "")[-240:]}
 
 
 def run():
-    return {"cases": [{"id": c["id"], "cause": c["cause"], "level": c["level"], "question": c["question"],
+    return {"cases": [{"id": c["id"], "kind": c["kind"], "gold": c["gold"], "level": c["level"], "question": c["question"],
                        "runs": [one(c, k) for k in range(RUNS)]} for c in CASES]}
 
 

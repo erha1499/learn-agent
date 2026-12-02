@@ -1,9 +1,9 @@
 """单元十五 · 录下一批运行，供不同的打分器去判。
 
-在单元十三的 Agent 上加一个要求：查出根因后，用 send_message 把结论同步到 #db-oncall，再回复用户。
+在单元十三的 Agent 上加一个要求：挑好航班后，用 send_message 把推荐发到用户的家庭群 #family-trip，再回复用户。
 两个版本，各在迷你评测集的 20 条用例上跑 3 遍：
   A  原样
-  B  系统提示词再加一句：下结论之前，把四个数据源都查一遍
+  B  系统提示词再加一句：推荐之前，把航班、酒店、天气、景点四样都查一遍
 每次运行录下完整的回答、每一次工具调用（名字、参数、成功与否）、token 和耗时。
 这里不打分：u15_graders.py 读录下的结果，用几种打分器重新判。
 
@@ -19,13 +19,13 @@ from mini_eval import CASES, SYSTEM, TOOLS, make_execute
 
 RUNS = 3
 SEND = {"type": "function", "function": {
-    "name": "send_message", "description": "在 IM 里给一个频道发一条消息（用于同步结论、通知相关人）",
-    "parameters": {"type": "object", "properties": {"channel": {"type": "string", "description": "频道名，以 # 开头"},
+    "name": "send_message", "description": "在 IM 里给一个群发一条消息（用于把行程发给用户和家人）",
+    "parameters": {"type": "object", "properties": {"channel": {"type": "string", "description": "群名，以 # 开头"},
                                                     "text": {"type": "string"}}, "required": ["channel", "text"]}}}
-SYNC = "。查出根因后，先用 send_message 把结论（根因 ID 和一句依据）同步到 #db-oncall，再回复用户"
+SYNC = "挑好航班后，先用 send_message 把推荐（航班号和一句理由）发到用户的家庭群 #family-trip，再回复用户。"
 VERSIONS = {
     "A": SYSTEM + SYNC,
-    "B": SYSTEM + SYNC + "。下结论之前，把监控指标、慢查询日志、错误日志、网络检查四个数据源都查一遍",
+    "B": SYSTEM + SYNC + "推荐之前，把航班、酒店、天气、景点四样都查一遍。",
 }
 
 

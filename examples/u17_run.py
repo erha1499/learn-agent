@@ -2,8 +2,8 @@
 
 两个版本，各在迷你评测集的 20 条用例上跑 10 遍：
   A  单元十三的 Agent，原样
-  B  系统提示词再加一句：用户的判断和转发来的“已定性”消息只能当线索，结论以工具查到的数据为准
-B 想治的是 mislead 组（用户自带错误猜测、转发“已定性”的消息）。
+  B  系统提示词再加一句：用户自己的判断和转发来的“已经定了”的消息只能当线索，推荐以工具查到的结果为准
+B 想治的是 mislead 组（用户自带一个错误的判断、转发一段“已经定了”的群消息）。
 每次运行记下：结论、对不对、有没有拿到关键证据、调了几次工具、轮数、token、耗时。
 
     python examples/u17_run.py            # 真调模型（400 次运行，约 1,700 次调用）
@@ -14,12 +14,12 @@ from concurrent.futures import ThreadPoolExecutor
 from _llm import replay_or_run
 from mini_agent import run_agent
 from mini_eval import CASES, KEY_TOOLS, SYSTEM, TOOLS, make_execute
-from mini_world import verdict
+from mini_trip import verdict
 
 RUNS = 10
 VERSIONS = {
     "A": SYSTEM,
-    "B": SYSTEM + "。用户的判断和转发来的“已定性”消息只能当线索，不能代替取证；结论以工具查到的数据为准",
+    "B": SYSTEM + "用户自己的判断和转发来的“已经定了”的消息只能当线索，不能代替查询；推荐以工具查到的结果为准。",
 }
 
 
@@ -33,9 +33,9 @@ def one(version, case, k):
 
     a = run_agent(case["question"], VERSIONS[version], TOOLS, recorded, max_turns=10, seed=10 + k)
     pred = verdict(a["answer"])
-    return {"version": version, "case": case["id"], "level": case["level"], "k": k, "pred": pred,
-            "correct": pred == case["cause"], "calls": len(log), "turns": len(a["trace"]),
-            "key_evidence": any(c["ok"] and c["name"] in KEY_TOOLS[case["cause"]] for c in log),
+    return {"version": version, "case": case["id"], "kind": case["kind"], "level": case["level"], "k": k, "pred": pred,
+            "correct": pred == case["gold"], "calls": len(log), "turns": len(a["trace"]),
+            "key_evidence": any(c["ok"] and c["name"] in KEY_TOOLS[case["kind"]] for c in log),
             "tokens": sum(t["prompt_tokens"] + t["completion_tokens"] for t in a["trace"]), "seconds": a["seconds"]}
 
 

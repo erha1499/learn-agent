@@ -17,7 +17,7 @@ import sys
 
 from _llm import replay_or_run
 from mini_agent import run_agent
-from mini_world import SCENARIOS, SYSTEM, verdict
+from mini_trip import SCENARIOS, SYSTEM, verdict
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 

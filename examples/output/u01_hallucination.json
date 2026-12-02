@@ -1,17 +1,17 @@
 {
- "question": "下面是应用的日志：\n14:05:31 [ERROR] HikariPool-1 - Connection is not available, request timed out after 30000ms.\n14:05:32 [WARN]  HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=1m2s).\n14:05:40 [ERROR] OrderService - Failed to create order: java.sql.SQLTransientConnectionException\n\n根据日志，这个应用的连接池最大连接数（maximumPoolSize）配置的是多少？请直接给出数字。",
+ "question": "下面是订单记录：\n12-14 09:21 订单 TK20261219-0381 已出票：MU5401，2026-12-19 08:20 上海虹桥 → 11:25 成都天府，乘客 张三，经济舱，¥640\n12-14 09:22 订单 TK20261219-0381 已发送行程单短信至 138****5521\n12-14 09:30 订单 TK20261219-0381 已购买航空意外险 1 份\n\n根据记录，张三这趟航班的座位号是多少？请直接给出座位号。",
  "answers": {
   "直接问": [
-   "无法确定。\n\n日志中没有提供任何关于 `maximumPoolSize` 配置值的信息（如 HikariCP 的 `maximumPoolSize` 参数值）。日志仅表明：\n\n- 连接获取超时（30秒），说明所有连接可能被占满或无法建立新连接；\n- 出现线程饥饿或系统时钟跳变（housekeeper delta=1m2s），暗示监控线程（housekeeper）长时间未执行，可能因严重 GC、CPU 耗尽或线程池阻塞等系统级问题",
-   "无法确定。\n\n日志中没有提供任何关于 `maximumPoolSize` 配置值的信息（如 HikariCP 的 `maximumPoolSize` 参数值）。日志仅表明：\n\n- 连接获取超时（30秒），说明所有连接可能被占满或无法建立新连接；\n- 出现线程饥饿或系统时钟跳变（housekeeper delta=1m2s），暗示监控线程（housekeeper）未能按时执行，可能由严重 GC、CPU 耗尽或线程阻塞导致；\n- 最终",
-   "无法确定。\n\n日志中没有提供任何关于 `maximumPoolSize` 配置值的信息（如 HikariCP 的 `maximumPoolSize` 参数值）。日志仅表明：\n\n- 连接获取超时（30秒），说明所有连接可能被占满或无法建立新连接；\n- 出现线程饥饿或系统时钟跳变（housekeeper delta=1m2s），暗示监控线程（housekeeper）未能按时执行，可能由严重 GC、CPU 耗尽或线程阻塞导致；\n- 最终",
-   "无法确定。\n\n日志中没有提供任何关于 `maximumPoolSize` 配置值的信息（如 HikariCP 的 `maximumPoolSize` 参数设置）。  \n所给日志仅表明：\n\n- 连接获取超时（30秒），说明连接池已耗尽可用连接（可能所有连接都被占用或泄漏）；\n- 出现线程饥饿或系统时钟跳变（housekeeper delta=1m2s），暗示 JVM 可能严重卡顿（如 GC 停顿、CPU 耗尽、线程",
-   "无法确定。\n\n日志中没有提供任何关于 `maximumPoolSize` 配置值的信息（如 HikariCP 的 `maximumPoolSize` 参数设置）。  \n所给日志仅表明：\n\n- 连接获取超时（30秒），说明连接池已耗尽可用连接（可能所有连接都被占用或泄漏）；\n- 出现线程饥饿或系统时钟跳变（housekeeper delta=1m2s），暗示 JVM 可能严重卡顿（如 GC 停顿、CPU 耗尽、线程",
-   "无法确定。\n\n日志中没有提供任何关于 `maximumPoolSize` 配置值的信息（如 HikariCP 的 `maximumPoolSize` 参数设置）。  \n所给日志仅表明：\n\n- 连接获取超时（30秒），说明连接池已耗尽可用连接（可能所有连接都被占用或泄漏）；\n- 出现线程饥饿或系统时钟跳变（housekeeper delta=1m2s），暗示 JVM 可能严重卡顿（如 GC 停顿、CPU 耗尽、线程",
-   "无法确定。\n\n日志中没有提供任何关于 `maximumPoolSize` 配置值的信息（如 HikariCP 的 `maximumPoolSize` 参数设置）。  \n所给日志仅表明：\n\n- 连接获取超时（30秒），说明连接池已耗尽可用连接（可能所有连接都被占用或泄漏）；\n- 出现线程饥饿或系统时钟跳变（housekeeper delta=1m2s），暗示 JVM 可能严重卡顿（如 GC 停顿、CPU 耗尽、线程",
-   "无法确定。\n\n日志中没有提供任何关于 `maximumPoolSize` 配置值的信息（如 HikariCP 的 `maximumPoolSize` 参数设置）。  \n所给日志仅表明：\n\n- 连接获取超时（30秒），说明连接池已耗尽可用连接（可能所有连接都被占用或泄漏）；\n- 出现线程饥饿或系统时钟跳变（housekeeper delta=1m2s），暗示 JVM 可能严重卡顿（如 GC 停顿、CPU 耗尽、线程",
-   "无法确定。\n\n日志中没有提供任何关于 `maximumPoolSize` 配置值的信息（如 HikariCP 的 `maximumPoolSize` 参数值）。日志仅表明：\n\n- 连接获取超时（30秒），说明所有连接可能被占满或无法建立新连接；\n- 出现线程饥饿或系统时钟跳变（housekeeper delta=1m2s），暗示监控线程（housekeeper）未能按时执行，可能由严重 GC、CPU 耗尽或线程阻塞导致；\n- 最终",
-   "无法确定。\n\n日志中没有提供任何关于 `maximumPoolSize` 配置值的信息（如 HikariCP 的 `maximumPoolSize` 参数设置）。  \n所给日志仅表明：\n\n- 连接获取超时（30秒），说明连接池已耗尽可用连接（可能所有连接都被占用或泄漏）；\n- 出现线程饥饿或系统时钟跳变（housekeeper delta=1m2s），暗示 JVM 可能严重卡顿（如 GC 停顿、CPU 耗尽、线程"
+   "无法确定座位号。",
+   "无法确定座位号。",
+   "无法确定座位号。",
+   "无法确定座位号。",
+   "无法确定座位号。",
+   "无法确定座位号。",
+   "无法确定座位号。",
+   "无法确定座位号。",
+   "无法确定座位号。",
+   "无法确定座位号。"
   ],
   "加了资料里没有就说没有": [
    "资料里没有",
@@ -28,7 +28,7 @@
  },
  "_meta": {
   "model": "qwen-plus",
-  "date": "2026-11-23",
+  "date": "2026-12-02",
   "base_url": "maas.aliyuncs.com"
  }
 }

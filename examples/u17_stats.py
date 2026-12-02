@@ -91,7 +91,8 @@ for metric, name in (("correct", "答对率"), ("key_evidence", "拿到关键证
     d = [b - a for a, b in zip(mA, mB)]
     unpaired = math.sqrt(se(mA) ** 2 + se(mB) ** 2)
     lo, hi = boot(d)
-    print(f"  {name}：A {st.mean(mA):.1%}，B {st.mean(mB):.1%}；两版本按用例的相关系数 {st.correlation(mA, mB):.2f}")
+    corr = f"{st.correlation(mA, mB):.2f}" if len(set(mA)) > 1 and len(set(mB)) > 1 else "—（有一个版本每条用例都一样）"
+    print(f"  {name}：A {st.mean(mA):.1%}，B {st.mean(mB):.1%}；两版本按用例的相关系数 {corr}")
     print(f"    不配对：{dci(st.mean(d), unpaired)}")
     print(f"    配对：  {dci(st.mean(d), se(d))}；自助抽样 {pct(lo)} ～ {pct(hi)}；配对的标准误是不配对的 {se(d) / unpaired:.2f}")
 tA, tB = case_means("A", "tokens"), case_means("B", "tokens")
@@ -124,8 +125,6 @@ for _ in range(10000):                 # 每条用例内部把 A、B 的 20 次�
         tot += st.mean(pool[K:]) - st.mean(pool[:K])
     hits += abs(tot / len(CASES)) >= abs(obs) - 1e-12
 print(f"    置换检验（每条用例内部打乱 A、B 的运行，1 万次）：差距不小于 {pct(obs)} 个点的比例 {hits / 10000:.2%}")
-rest = [c for c in CASES if c != "C15"]
-print(f"  去掉 C15：A {st.mean(case_means('A', 'correct', cases=rest)):.1%}，B {st.mean(case_means('B', 'correct', cases=rest)):.1%}")
 
 print("\n=== 四、只跑 k 遍会怎样（从录下的 10 遍里随机抽 k 遍，重复 5,000 次）")
 for k in (1, 3, 5, 10):

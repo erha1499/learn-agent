@@ -1,6 +1,6 @@
 """单元三 · 同样 4 个场景，固定流程（Workflow）和 Agent 各跑 5 遍，比准确率、调用次数、token、耗时。
 
-  Workflow：代码写死"查指标 → 查慢日志 → 让模型下结论"，模型只调 1 次、不碰工具。
+  Workflow：代码写死"查航班 → 查酒店 → 让模型推荐"，城市和日期取自场景，模型只调 1 次、不碰工具。
   Agent：  模型自己决定查什么、查几次（mini_agent.run_agent）。
 
     python examples/u03_workflow_vs_agent.py            # 真调模型（约 100 次）
@@ -10,24 +10,24 @@ import time
 
 from _llm import chat, replay_or_run
 from mini_agent import run_agent
-from mini_world import SCENARIOS, SYSTEM, TOOLS, execute, verdict
+from mini_trip import SCENARIOS, SYSTEM, TOOLS, execute, verdict
 
 SEEDS = range(5)
 
 
 def workflow(s, seed):
     t0 = time.time()
-    metrics = execute("get_metrics", {"instance": s["instance"]})          # 步骤是代码定的
-    slow = execute("query_slow_log", {"instance": s["instance"]})
-    prompt = f"{s['question']}\n\n监控指标：{metrics}\n\n慢查询日志：\n{slow}"
+    flights = execute("search_flights", {"destination": s["city"], "date": s["date"]})   # 步骤是代码定的
+    hotels = execute("search_hotels", {"city": s["city"], "date": s["date"]})
+    prompt = f"{s['question']}\n\n航班：\n{flights}\n\n酒店：\n{hotels}"
     r = chat([{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}], seed=seed)
-    return {"pred": verdict(r["text"]), "llm_calls": 1, "tool_calls": 2,
+    return {"pred": verdict(r["text"]), "answer": r["text"][-300:], "llm_calls": 1, "tool_calls": 2,
             "tokens": r["usage"]["prompt_tokens"] + r["usage"]["completion_tokens"], "seconds": round(time.time() - t0, 1)}
 
 
 def agent(s, seed):
     a = run_agent(s["question"], SYSTEM, TOOLS, execute, seed=seed)
-    return {"pred": verdict(a["answer"]), "llm_calls": len(a["trace"]),
+    return {"pred": verdict(a["answer"]), "answer": (a["answer"] or "")[-300:], "llm_calls": len(a["trace"]),
             "tool_calls": sum(len(t["calls"]) for t in a["trace"]),
             "tokens": sum(t["prompt_tokens"] + t["completion_tokens"] for t in a["trace"]),
             "seconds": a["seconds"], "tools_used": sorted({c["name"] for t in a["trace"] for c in t["calls"]})}

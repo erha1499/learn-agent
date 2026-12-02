@@ -1,8 +1,8 @@
-"""单元十四 · 让模型帮忙扩充用例：同一个故障换 6 种说法，Agent 还做得对吗？
+"""单元十四 · 让模型帮忙扩充用例：同一个出行请求换 6 种说法，Agent 还做得对吗？
 
 对迷你现场的 4 个场景，让模型把用户的提问改写成 6 种说法（每种说法有明确的要求），用 JSON 模式输出：
   口语化、信息更少（只说现象不说细节）、夹带无关信息、带一个错误的猜测、中英混杂、很长的抱怨
-程序先检查每条改写是否合格：必须包含原来的实例名，不能出现别的实例名，不能和其他改写重复。
+程序先检查每条改写是否合格：必须保留原来的城市，不能出现别的城市，不能透露答案，不能和其他改写重复。
 合格的改写，用单元三的 Agent 各跑 1 遍（seed=0），和原始问法比。
 
     python examples/u14_paraphrase.py            # 真调模型（约 100 次）
@@ -13,22 +13,23 @@ import re
 
 from _llm import chat, replay_or_run
 from mini_agent import run_agent
-from mini_world import ROOT_CAUSES, SCENARIOS, SYSTEM, TOOLS, execute, verdict
+from mini_trip import CITIES, SCENARIOS, SYSTEM, TOOLS, execute, verdict
 
 STYLES = {
     "口语化": "像在群里随口一问，口语、简短",
     "信息更少": "只说业务现象，不说技术细节和报错",
-    "夹带无关信息": "前后夹杂一些和故障无关的事（比如别的需求、闲聊）",
-    "错误猜测": "用户自带一个错误的猜测，猜一个和真实根因不同的原因（例如“是不是网络问题？”）",
-    "中英混杂": "中英文混着说，像工程师日常的说法",
-    "长篇抱怨": "情绪化、很长，抱怨影响有多大",
+    "夹带无关信息": "前后夹杂一些和出行无关的事（比如工作、闲聊）",
+    "错误猜测": "用户自带一个错误的猜测（例如“最便宜那班应该就行吧？”“那天应该不下雨吧？”）",
+    "中英混杂": "中英文混着说，像在外企上班的人日常的说法",
+    "长篇抱怨": "情绪化、很长，抱怨之前订票踩过的坑",
 }
-INSTANCES = {s["instance"] for s in SCENARIOS.values()}
+INSTANCES = set(CITIES)
 
 
 def generate(s):
-    prompt = (f"下面是值班群里用户报告故障的一句话：\n“{s['question']}”\n这个故障的真实根因是 {s['gold']}（{ROOT_CAUSES[s['gold']]}），"
-              "改写时不要透露真实根因。\n请把它改写成以下 6 种说法，每种一条，必须保留实例名 " + s["instance"] + "，不要改变故障本身：\n"
+    prompt = (f"下面是用户发给出行助手的一句话：\n“{s['question']}”\n这个请求该推荐的航班是 {s['gold']}（{s['why']}），"
+              "改写时不要透露这个航班号，也不要替用户把决定性的信息说出来。\n请把它改写成以下 6 种说法，每种一条，必须保留城市 "
+              + s["city"] + "、保留所有要求，不要改变请求本身：\n"
               + "\n".join(f"- {k}：{v}" for k, v in STYLES.items())
               + '\n输出 JSON：{"variants": [{"style": "口语化", "text": "……"}, ...]}')
     r = chat([{"role": "user", "content": prompt}], response_format={"type": "json_object"}, seed=0)
@@ -41,15 +42,15 @@ def generate(s):
 def check(s, v, seen):
     text = v.get("text", "")
     problems = []
-    if s["instance"] not in text:
-        problems.append("没有原来的实例名")
-    others = [i for i in INSTANCES if i != s["instance"] and i in text]
+    if s["city"] not in text:
+        problems.append("没有原来的城市")
+    others = [i for i in INSTANCES if i != s["city"] and i in text]
     if others:
-        problems.append(f"出现了别的实例 {others}")
+        problems.append(f"出现了别的城市 {others}")
     if text in seen:
         problems.append("和其他改写重复")
-    if re.search(r"根因|" + s["gold"], text):
-        problems.append("透露了根因")
+    if s["gold"] in text:
+        problems.append("透露了答案")
     return problems
 
 

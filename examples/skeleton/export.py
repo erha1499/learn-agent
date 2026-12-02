@@ -3,9 +3,9 @@ Agent 的结论、它用的配置指纹；正确答案留空，等人标注（�
 import re
 
 REDACT = [
-    (re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}\b"), "<IP>"),
+    (re.compile(r"(?<!\d)\d{17}[\dXx](?!\d)"), "<证件号>"),
+    (re.compile(r"(?<!\d)1[3-9]\d{9}(?!\d)"), "<手机>"),
     (re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+"), "<EMAIL>"),
-    (re.compile(r"\b(user_id|uid)(\s*=\s*)\d+", re.I), r"\1\2<ID>"),
 ]
 
 

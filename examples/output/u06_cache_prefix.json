@@ -1,0 +1,237 @@
+{
+ "explicit": {
+  "same": {
+   "warm": {
+    "prompt": 6274,
+    "cached": 0,
+    "created": 6255
+   },
+   "changed": {
+    "prompt": 6274,
+    "cached": 6255,
+    "created": 0
+   }
+  },
+  "question": {
+   "warm": {
+    "prompt": 6273,
+    "cached": 0,
+    "created": 6254
+   },
+   "changed": {
+    "prompt": 6271,
+    "cached": 6254,
+    "created": 0
+   }
+  },
+  "log": {
+   "warm": {
+    "prompt": 6274,
+    "cached": 0,
+    "created": 6255
+   },
+   "changed": {
+    "prompt": 6274,
+    "cached": 3126,
+    "created": 3129
+   }
+  },
+  "log_m2_only": {
+   "warm": {
+    "prompt": 6274,
+    "cached": 0,
+    "created": 6255
+   },
+   "changed": {
+    "prompt": 6274,
+    "cached": 0,
+    "created": 6255
+   }
+  },
+  "params": {
+   "warm": {
+    "prompt": 6273,
+    "cached": 0,
+    "created": 6254
+   },
+   "changed": {
+    "prompt": 6273,
+    "cached": 6254,
+    "created": 0
+   }
+  },
+  "system": {
+   "warm": {
+    "prompt": 6275,
+    "cached": 0,
+    "created": 6256
+   },
+   "changed": {
+    "prompt": 6275,
+    "cached": 0,
+    "created": 6256
+   }
+  },
+  "tool_desc": {
+   "warm": {
+    "prompt": 6273,
+    "cached": 0,
+    "created": 6254
+   },
+   "changed": {
+    "prompt": 6274,
+    "cached": 0,
+    "created": 6255
+   }
+  },
+  "tool_keys": {
+   "warm": {
+    "prompt": 6274,
+    "cached": 0,
+    "created": 6255
+   },
+   "changed": {
+    "prompt": 6271,
+    "cached": 0,
+    "created": 6252
+   }
+  },
+  "tool_order": {
+   "warm": {
+    "prompt": 6273,
+    "cached": 0,
+    "created": 6254
+   },
+   "changed": {
+    "prompt": 6273,
+    "cached": 0,
+    "created": 6254
+   }
+  }
+ },
+ "implicit": {
+  "implicit_same": [
+   {
+    "warm": {
+     "prompt": 6274,
+     "cached": 0,
+     "created": 0
+    },
+    "changed": {
+     "prompt": 6274,
+     "cached": 0,
+     "created": 0
+    }
+   },
+   {
+    "warm": {
+     "prompt": 6275,
+     "cached": 0,
+     "created": 0
+    },
+    "changed": {
+     "prompt": 6275,
+     "cached": 0,
+     "created": 0
+    }
+   },
+   {
+    "warm": {
+     "prompt": 6274,
+     "cached": 0,
+     "created": 0
+    },
+    "changed": {
+     "prompt": 6274,
+     "cached": 0,
+     "created": 0
+    }
+   }
+  ],
+  "implicit_question": [
+   {
+    "warm": {
+     "prompt": 6272,
+     "cached": 0,
+     "created": 0
+    },
+    "changed": {
+     "prompt": 6270,
+     "cached": 0,
+     "created": 0
+    }
+   },
+   {
+    "warm": {
+     "prompt": 6274,
+     "cached": 0,
+     "created": 0
+    },
+    "changed": {
+     "prompt": 6272,
+     "cached": 0,
+     "created": 0
+    }
+   },
+   {
+    "warm": {
+     "prompt": 6274,
+     "cached": 0,
+     "created": 0
+    },
+    "changed": {
+     "prompt": 6272,
+     "cached": 0,
+     "created": 0
+    }
+   }
+  ],
+  "implicit_tool_desc": [
+   {
+    "warm": {
+     "prompt": 6274,
+     "cached": 0,
+     "created": 0
+    },
+    "changed": {
+     "prompt": 6275,
+     "cached": 0,
+     "created": 0
+    }
+   },
+   {
+    "warm": {
+     "prompt": 6273,
+     "cached": 0,
+     "created": 0
+    },
+    "changed": {
+     "prompt": 6274,
+     "cached": 0,
+     "created": 0
+    }
+   },
+   {
+    "warm": {
+     "prompt": 6273,
+     "cached": 0,
+     "created": 0
+    },
+    "changed": {
+     "prompt": 6274,
+     "cached": 0,
+     "created": 0
+    }
+   }
+  ]
+ },
+ "sizes": {
+  "tools_and_system": 3136,
+  "all": 6274
+ },
+ "_meta": {
+  "model": "qwen-plus",
+  "date": "2026-12-02",
+  "base_url": "maas.aliyuncs.com"
+ }
+}

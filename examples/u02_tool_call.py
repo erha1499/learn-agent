@@ -13,7 +13,7 @@ import json
 
 from _llm import chat, replay_or_run
 from mini_agent import assistant_message
-from mini_world import SCENARIOS, SYSTEM, TOOLS, execute
+from mini_trip import SCENARIOS, SYSTEM, TOOLS, execute
 
 Q = SCENARIOS["S1"]["question"]
 

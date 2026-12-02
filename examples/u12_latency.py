@@ -1,6 +1,6 @@
 """单元十二 · 一次模型调用要多久？同一个请求发 30 次，看延迟的分布，而不是平均值。
 
-请求固定：“用一句话解释什么是数据库连接池”，max_tokens=60。
+请求固定：“用一句话解释什么是红眼航班”，max_tokens=60。
   A. 顺序发 30 次
   B. 10 个线程并发，共发 30 次
 记下每次的总耗时，算 p50、p90、p95、最大值，以及失败次数。网关的超时、重试、并发上限，都要按这些数来定。
@@ -13,7 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from _llm import chat, replay_or_run
 
-MSG = [{"role": "user", "content": "用一句话解释什么是数据库连接池"}]
+MSG = [{"role": "user", "content": "用一句话解释什么是红眼航班"}]
 
 
 def call(_):

@@ -1,4 +1,4 @@
-"""单元七：一个最小的 MCP 服务器，只用标准库。把迷你值班现场的 3 个查询工具，用 MCP 协议提供出去。
+"""单元七：一个最小的 MCP 服务器，只用标准库。把迷你出行现场的 3 个查询工具，用 MCP 协议提供出去。
 
 传输方式是 stdio：客户端把服务器当子进程启动，每条消息是一行 JSON（JSON-RPC 2.0），写到服务器的标准输入，
 服务器把回应写到标准输出。日志只能写标准错误，标准输出只放协议消息。
@@ -11,7 +11,7 @@
 import json
 import sys
 
-from mini_world import TOOLS, execute
+from mini_trip import TOOLS, execute
 
 PROTOCOL_VERSION = "2025-11-25"
 MCP_TOOLS = [{"name": t["function"]["name"], "description": t["function"]["description"],
@@ -22,7 +22,7 @@ def handle(msg):
     method, mid = msg.get("method"), msg.get("id")
     if method == "initialize":
         result = {"protocolVersion": PROTOCOL_VERSION, "capabilities": {"tools": {"listChanged": False}},
-                  "serverInfo": {"name": "mini-oncall", "version": "0.1.0"}}
+                  "serverInfo": {"name": "mini-trip", "version": "0.1.0"}}
     elif method == "notifications/initialized":
         return None                                   # 通知没有 id，不需要回应
     elif method == "ping":
@@ -45,4 +45,4 @@ for line in sys.stdin:
     if reply is not None:
         sys.stdout.write(json.dumps(reply, ensure_ascii=False) + "\n")
         sys.stdout.flush()
-    print(f"[mini-oncall] 处理了 {json.loads(line).get('method')}", file=sys.stderr)
+    print(f"[mini-trip] 处理了 {json.loads(line).get('method')}", file=sys.stderr)

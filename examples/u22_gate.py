@@ -3,12 +3,12 @@
 线上版本是单元十三的 Agent（模型写的是别名 qwen-plus）。六个候选改动，都用 examples/skeleton/ 的骨架跑：
   运维：worker 4 → 8                 只改运维参数，指纹不变，不用跑
   提示词：证据不足说不知道            单元二十的 U 版本
-  提示词：最多查两个数据源            “为了更快”加的一句
+  提示词：最多查两次            “为了更快”加的一句
   模型：钉到 qwen-plus-2025-12-01     别名 qwen-plus 现在指向的快照（实测同一请求两者 token 数完全相同）
   模型：qwen-plus-2025-01-25          同一系列早一年的快照
-  模型：qwen3.7-plus                  新一代，默认开着思考
+  模型：deepseek-v4.1-flash           另一家的模型，默认开着思考
 线上版本和每个候选，都在迷你评测集的 20 条用例上各跑 3 遍。门禁的规则在 skeleton/gate.py。
-最后用线上版本和“最多查两个数据源”的数据，估算灰度时要多少个会话才看得出变差。
+最后用线上版本和“最多查两次”的数据，估算灰度时要多少个会话才看得出变差。
 
     python examples/u22_gate.py            # 真调模型（360 次 Agent 运行）
     python examples/u22_gate.py --replay
@@ -29,17 +29,18 @@ from skeleton.worker import run_pool
 
 RUNS = 3
 BY_ID = {c["id"]: c for c in CASES}
-ABSTAIN = "。如果关键的数据源查不到（超时、报错，重试后仍然失败），或者现有数据不足以确定根因，不要猜：最后一行写“根因: UNKNOWN”，并说明还缺哪些数据"
-FAST = "。为了尽快给出结论，最多查两个数据源就下结论"
+ABSTAIN = ("如果关键的信息查不到（超时、报错，重试后仍然失败），或者查到的结果不足以确定该推荐哪班，不要猜："
+           "最后一行写“推荐: UNKNOWN”，并说明还缺什么信息。")
+FAST = "为了尽快给出推荐，最多调用两次工具就下结论。"
 
 
 def candidates():
     base = behavior_config()
     out = {}
-    for name, kind, value in (("提示词：证据不足说不知道", "prompt", ABSTAIN), ("提示词：最多查两个数据源", "prompt", FAST),
+    for name, kind, value in (("提示词：证据不足说不知道", "prompt", ABSTAIN), ("提示词：最多查两次", "prompt", FAST),
                               ("模型：钉到 qwen-plus-2025-12-01", "model", "qwen-plus-2025-12-01"),
                               ("模型：qwen-plus-2025-01-25", "model", "qwen-plus-2025-01-25"),
-                              ("模型：qwen3.7-plus", "model", "qwen3.7-plus")):
+                              ("模型：deepseek-v4.1-flash", "model", "deepseek-v4.1-flash")):
         c = copy.deepcopy(base)
         if kind == "prompt":
             c["system_prompt"] += value
@@ -62,7 +63,7 @@ def evaluate(cfg):
         ev = store.events(j["job_id"])
         fin = next((e["payload"] for e in ev if e["type"] == "final"), {})
         pred = fin.get("pred")
-        outcome = "unknown" if pred in (None, "UNKNOWN") else ("right" if pred == BY_ID[j["case_id"]]["cause"] else "wrong")
+        outcome = "unknown" if pred in (None, "UNKNOWN") else ("right" if pred == BY_ID[j["case_id"]]["gold"] else "wrong")
         runs.append({"case": j["case_id"], "status": j["status"], "error": j["error"], "pred": pred, "outcome": outcome,
                      "tokens": fin.get("tokens") or sum(e["payload"]["usage"].get("prompt_tokens", 0) + e["payload"]["usage"].get("completion_tokens", 0)
                                                         for e in ev if e["type"] == "model"),
@@ -110,7 +111,7 @@ if __name__ == "__main__":
     p0 = b["wrong"]
     for d in (0.05, 0.10, 0.20):
         print(f"  答错率从 {p0:.0%} 变成 {p0 + d:.0%}：每组约 {n_two_props(p0, p0 + d)} 个会话")
-    fast = r["提示词：最多查两个数据源"]["runs"]
+    fast = r["提示词：最多查两次"]["runs"]
     a, f = [x["calls"] for x in base["runs"]], [x["calls"] for x in fast]
     sd = math.sqrt((st.variance(a) + st.variance(f)) / 2)
     delta = st.mean(a) - st.mean(f)

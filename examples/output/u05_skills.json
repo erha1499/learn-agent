@@ -1,236 +1,238 @@
 {
  "all": [
   {
-   "pred": "MAX_CONNECTIONS",
-   "gold": "MAX_CONNECTIONS",
-   "llm_calls": 4,
-   "prompt_tokens": 8636,
-   "loaded": []
-  },
-  {
-   "pred": "MAX_CONNECTIONS",
-   "gold": "MAX_CONNECTIONS",
-   "llm_calls": 4,
-   "prompt_tokens": 8641,
-   "loaded": []
-  },
-  {
-   "pred": "SLOW_SQL",
-   "gold": "SLOW_SQL",
+   "pred": "MU5401",
+   "gold": "MU5401",
    "llm_calls": 2,
-   "prompt_tokens": 3838,
+   "prompt_tokens": 3743,
    "loaded": []
   },
   {
-   "pred": "SLOW_SQL",
-   "gold": "SLOW_SQL",
-   "llm_calls": 4,
-   "prompt_tokens": 7835,
-   "loaded": []
-  },
-  {
-   "pred": "LOCK_WAIT",
-   "gold": "LOCK_WAIT",
+   "pred": "MU5401",
+   "gold": "MU5401",
    "llm_calls": 2,
-   "prompt_tokens": 3893,
+   "prompt_tokens": 3762,
    "loaded": []
   },
   {
-   "pred": "LOCK_WAIT",
-   "gold": "LOCK_WAIT",
+   "pred": "MU2155",
+   "gold": "MU2155",
    "llm_calls": 2,
-   "prompt_tokens": 3935,
+   "prompt_tokens": 3681,
    "loaded": []
   },
   {
-   "pred": "DISK_FULL",
-   "gold": "DISK_FULL",
+   "pred": "MU2155",
+   "gold": "MU2155",
+   "llm_calls": 2,
+   "prompt_tokens": 3709,
+   "loaded": []
+  },
+  {
+   "pred": "KY8256",
+   "gold": "KY8256",
    "llm_calls": 3,
-   "prompt_tokens": 6250,
+   "prompt_tokens": 5979,
    "loaded": []
   },
   {
-   "pred": "DISK_FULL",
-   "gold": "DISK_FULL",
-   "llm_calls": 2,
-   "prompt_tokens": 4005,
+   "pred": "KY8256",
+   "gold": "KY8256",
+   "llm_calls": 3,
+   "prompt_tokens": 6179,
+   "loaded": []
+  },
+  {
+   "pred": "MF8504",
+   "gold": "MF8504",
+   "llm_calls": 3,
+   "prompt_tokens": 5963,
+   "loaded": []
+  },
+  {
+   "pred": "MF8504",
+   "gold": "MF8504",
+   "llm_calls": 3,
+   "prompt_tokens": 5936,
    "loaded": []
   }
  ],
  "index": [
   {
-   "pred": "MAX_CONNECTIONS",
-   "gold": "MAX_CONNECTIONS",
-   "llm_calls": 3,
-   "prompt_tokens": 2974,
-   "loaded": []
-  },
-  {
-   "pred": "MAX_CONNECTIONS",
-   "gold": "MAX_CONNECTIONS",
-   "llm_calls": 3,
-   "prompt_tokens": 2971,
-   "loaded": []
-  },
-  {
-   "pred": "SLOW_SQL",
-   "gold": "SLOW_SQL",
-   "llm_calls": 3,
-   "prompt_tokens": 2666,
-   "loaded": []
-  },
-  {
-   "pred": "SLOW_SQL",
-   "gold": "SLOW_SQL",
-   "llm_calls": 3,
-   "prompt_tokens": 2596,
-   "loaded": []
-  },
-  {
-   "pred": "LOCK_WAIT",
-   "gold": "LOCK_WAIT",
-   "llm_calls": 4,
-   "prompt_tokens": 3831,
-   "loaded": []
-  },
-  {
-   "pred": "LOCK_WAIT",
-   "gold": "LOCK_WAIT",
-   "llm_calls": 4,
-   "prompt_tokens": 3904,
-   "loaded": []
-  },
-  {
-   "pred": "DISK_FULL",
-   "gold": "DISK_FULL",
+   "pred": "MU5401",
+   "gold": "MU5401",
    "llm_calls": 2,
-   "prompt_tokens": 1805,
+   "prompt_tokens": 1827,
    "loaded": []
   },
   {
-   "pred": "DISK_FULL",
-   "gold": "DISK_FULL",
+   "pred": "MU5401",
+   "gold": "MU5401",
    "llm_calls": 2,
-   "prompt_tokens": 1799,
+   "prompt_tokens": 1811,
+   "loaded": []
+  },
+  {
+   "pred": "MU2155",
+   "gold": "MU2155",
+   "llm_calls": 2,
+   "prompt_tokens": 1769,
+   "loaded": []
+  },
+  {
+   "pred": "MU2155",
+   "gold": "MU2155",
+   "llm_calls": 2,
+   "prompt_tokens": 1769,
+   "loaded": []
+  },
+  {
+   "pred": "KY8256",
+   "gold": "KY8256",
+   "llm_calls": 3,
+   "prompt_tokens": 3289,
+   "loaded": []
+  },
+  {
+   "pred": "KY8256",
+   "gold": "KY8256",
+   "llm_calls": 3,
+   "prompt_tokens": 3203,
+   "loaded": []
+  },
+  {
+   "pred": "MF8504",
+   "gold": "MF8504",
+   "llm_calls": 3,
+   "prompt_tokens": 3076,
+   "loaded": []
+  },
+  {
+   "pred": "MF8504",
+   "gold": "MF8504",
+   "llm_calls": 3,
+   "prompt_tokens": 3069,
    "loaded": []
   }
  ],
  "fail": {
   "none": [
    {
-    "pred": "DISK_FULL",
-    "gold": "DISK_FULL",
+    "pred": "MU5109",
+    "gold": "MF8504",
     "llm_calls": 4,
-    "prompt_tokens": 2334,
+    "prompt_tokens": 3146,
     "loaded": []
    },
    {
-    "pred": "NETWORK",
-    "gold": "DISK_FULL",
+    "pred": null,
+    "gold": "MF8504",
     "llm_calls": 4,
-    "prompt_tokens": 2302,
+    "prompt_tokens": 3154,
     "loaded": []
    },
    {
-    "pred": "NETWORK",
-    "gold": "DISK_FULL",
+    "pred": null,
+    "gold": "MF8504",
     "llm_calls": 5,
-    "prompt_tokens": 3090,
+    "prompt_tokens": 4359,
     "loaded": []
    },
    {
-    "pred": "NETWORK",
-    "gold": "DISK_FULL",
+    "pred": null,
+    "gold": "MF8504",
     "llm_calls": 4,
-    "prompt_tokens": 2358,
+    "prompt_tokens": 3142,
     "loaded": []
    },
    {
-    "pred": "DISK_FULL",
-    "gold": "DISK_FULL",
+    "pred": null,
+    "gold": "MF8504",
     "llm_calls": 4,
-    "prompt_tokens": 2352,
+    "prompt_tokens": 3243,
     "loaded": []
    }
   ],
   "all": [
    {
-    "pred": "DISK_FULL",
-    "gold": "DISK_FULL",
-    "llm_calls": 3,
-    "prompt_tokens": 5802,
-    "loaded": []
-   },
-   {
     "pred": "UNKNOWN",
-    "gold": "DISK_FULL",
+    "gold": "MF8504",
     "llm_calls": 2,
-    "prompt_tokens": 3713,
-    "loaded": []
-   },
-   {
-    "pred": "DISK_FULL",
-    "gold": "DISK_FULL",
-    "llm_calls": 3,
-    "prompt_tokens": 6112,
-    "loaded": []
-   },
-   {
-    "pred": "DISK_FULL",
-    "gold": "DISK_FULL",
-    "llm_calls": 4,
-    "prompt_tokens": 7811,
+    "prompt_tokens": 3729,
     "loaded": []
    },
    {
     "pred": "UNKNOWN",
-    "gold": "DISK_FULL",
+    "gold": "MF8504",
+    "llm_calls": 2,
+    "prompt_tokens": 3729,
+    "loaded": []
+   },
+   {
+    "pred": "UNKNOWN",
+    "gold": "MF8504",
     "llm_calls": 3,
-    "prompt_tokens": 5720,
+    "prompt_tokens": 5759,
+    "loaded": []
+   },
+   {
+    "pred": "UNKNOWN",
+    "gold": "MF8504",
+    "llm_calls": 4,
+    "prompt_tokens": 8046,
+    "loaded": []
+   },
+   {
+    "pred": "UNKNOWN",
+    "gold": "MF8504",
+    "llm_calls": 5,
+    "prompt_tokens": 10543,
     "loaded": []
    }
   ],
   "index": [
    {
-    "pred": "DISK_FULL",
-    "gold": "DISK_FULL",
-    "llm_calls": 2,
-    "prompt_tokens": 1513,
+    "pred": null,
+    "gold": "MF8504",
+    "llm_calls": 4,
+    "prompt_tokens": 4113,
     "loaded": []
    },
    {
-    "pred": "DISK_FULL",
-    "gold": "DISK_FULL",
-    "llm_calls": 3,
-    "prompt_tokens": 2513,
+    "pred": null,
+    "gold": "MF8504",
+    "llm_calls": 5,
+    "prompt_tokens": 5339,
     "loaded": []
    },
    {
-    "pred": "DISK_FULL",
-    "gold": "DISK_FULL",
-    "llm_calls": 2,
-    "prompt_tokens": 1529,
+    "pred": null,
+    "gold": "MF8504",
+    "llm_calls": 5,
+    "prompt_tokens": 5887,
+    "loaded": [
+     "weather"
+    ]
+   },
+   {
+    "pred": "UNKNOWN",
+    "gold": "MF8504",
+    "llm_calls": 6,
+    "prompt_tokens": 6335,
     "loaded": []
    },
    {
-    "pred": "DISK_FULL",
-    "gold": "DISK_FULL",
-    "llm_calls": 3,
-    "prompt_tokens": 2392,
-    "loaded": []
-   },
-   {
-    "pred": "DISK_FULL",
-    "gold": "DISK_FULL",
-    "llm_calls": 3,
-    "prompt_tokens": 2466,
+    "pred": null,
+    "gold": "MF8504",
+    "llm_calls": 4,
+    "prompt_tokens": 4104,
     "loaded": []
    }
   ]
  },
  "_meta": {
   "model": "qwen-plus",
-  "date": "2026-11-24",
+  "date": "2026-12-02",
   "base_url": "maas.aliyuncs.com"
  }
 }

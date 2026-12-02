@@ -1,209 +1,209 @@
 {
  "sequential": [
   {
-   "wall": 29.4,
+   "wall": 30.5,
    "children": [
     {
-     "instance": "order-mysql-01",
+     "city": "成都",
      "right": true,
-     "seconds": 5.2,
-     "tokens": 1851,
+     "seconds": 5.4,
+     "tokens": 1547,
      "calls": 2
     },
     {
-     "instance": "report-mysql-02",
+     "city": "西安",
      "right": true,
-     "seconds": 9.9,
-     "tokens": 2429,
-     "calls": 3
-    },
-    {
-     "instance": "pay-mysql-03",
-     "right": true,
-     "seconds": 6.1,
-     "tokens": 1591,
+     "seconds": 2.7,
+     "tokens": 1353,
      "calls": 2
     },
     {
-     "instance": "user-mysql-04",
+     "city": "昆明",
      "right": true,
-     "seconds": 8.2,
-     "tokens": 3240,
+     "seconds": 14.5,
+     "tokens": 4241,
      "calls": 4
+    },
+    {
+     "city": "厦门",
+     "right": true,
+     "seconds": 7.9,
+     "tokens": 2584,
+     "calls": 3
     }
    ]
   },
   {
-   "wall": 31.7,
+   "wall": 30.1,
    "children": [
     {
-     "instance": "order-mysql-01",
-     "right": true,
-     "seconds": 9.8,
-     "tokens": 3893,
-     "calls": 4
-    },
-    {
-     "instance": "report-mysql-02",
-     "right": true,
-     "seconds": 5.8,
-     "tokens": 1912,
-     "calls": 3
-    },
-    {
-     "instance": "pay-mysql-03",
-     "right": true,
-     "seconds": 8.1,
-     "tokens": 2911,
-     "calls": 4
-    },
-    {
-     "instance": "user-mysql-04",
-     "right": true,
-     "seconds": 8.0,
-     "tokens": 3205,
-     "calls": 4
-    }
-   ]
-  },
-  {
-   "wall": 24.6,
-   "children": [
-    {
-     "instance": "order-mysql-01",
+     "city": "成都",
      "right": true,
      "seconds": 5.5,
-     "tokens": 1863,
+     "tokens": 1563,
      "calls": 2
     },
     {
-     "instance": "report-mysql-02",
+     "city": "西安",
      "right": true,
-     "seconds": 6.3,
-     "tokens": 1486,
+     "seconds": 2.8,
+     "tokens": 1364,
      "calls": 2
     },
     {
-     "instance": "pay-mysql-03",
+     "city": "昆明",
      "right": true,
-     "seconds": 5.7,
-     "tokens": 1567,
+     "seconds": 13.3,
+     "tokens": 3086,
+     "calls": 3
+    },
+    {
+     "city": "厦门",
+     "right": true,
+     "seconds": 8.5,
+     "tokens": 2610,
+     "calls": 3
+    }
+   ]
+  },
+  {
+   "wall": 30.2,
+   "children": [
+    {
+     "city": "成都",
+     "right": true,
+     "seconds": 6.7,
+     "tokens": 1597,
      "calls": 2
     },
     {
-     "instance": "user-mysql-04",
+     "city": "西安",
      "right": true,
-     "seconds": 7.1,
-     "tokens": 3091,
-     "calls": 4
+     "seconds": 3.1,
+     "tokens": 1364,
+     "calls": 2
+    },
+    {
+     "city": "昆明",
+     "right": true,
+     "seconds": 12.0,
+     "tokens": 2153,
+     "calls": 2
+    },
+    {
+     "city": "厦门",
+     "right": true,
+     "seconds": 8.5,
+     "tokens": 2609,
+     "calls": 3
     }
    ]
   }
  ],
  "parallel": [
   {
-   "wall": 8.5,
+   "wall": 12.1,
    "children": [
     {
-     "instance": "order-mysql-01",
+     "city": "成都",
      "right": true,
-     "seconds": 5.7,
-     "tokens": 1869,
+     "seconds": 5.9,
+     "tokens": 1603,
      "calls": 2
     },
     {
-     "instance": "report-mysql-02",
+     "city": "西安",
      "right": true,
-     "seconds": 8.5,
-     "tokens": 2221,
+     "seconds": 2.8,
+     "tokens": 1365,
+     "calls": 2
+    },
+    {
+     "city": "昆明",
+     "right": true,
+     "seconds": 12.1,
+     "tokens": 2938,
      "calls": 3
     },
     {
-     "instance": "pay-mysql-03",
+     "city": "厦门",
      "right": true,
-     "seconds": 5.9,
-     "tokens": 1576,
-     "calls": 2
-    },
-    {
-     "instance": "user-mysql-04",
-     "right": true,
-     "seconds": 8.5,
-     "tokens": 3259,
-     "calls": 4
+     "seconds": 8.9,
+     "tokens": 2631,
+     "calls": 3
     }
    ]
   },
   {
-   "wall": 7.1,
+   "wall": 11.8,
    "children": [
     {
-     "instance": "order-mysql-01",
+     "city": "成都",
      "right": true,
-     "seconds": 6.0,
-     "tokens": 1881,
+     "seconds": 5.2,
+     "tokens": 1556,
      "calls": 2
     },
     {
-     "instance": "report-mysql-02",
+     "city": "西安",
+     "right": true,
+     "seconds": 4.0,
+     "tokens": 1448,
+     "calls": 2
+    },
+    {
+     "city": "昆明",
+     "right": true,
+     "seconds": 11.8,
+     "tokens": 2141,
+     "calls": 2
+    },
+    {
+     "city": "厦门",
+     "right": true,
+     "seconds": 8.2,
+     "tokens": 2604,
+     "calls": 3
+    }
+   ]
+  },
+  {
+   "wall": 10.6,
+   "children": [
+    {
+     "city": "成都",
      "right": true,
      "seconds": 6.4,
-     "tokens": 1497,
+     "tokens": 1590,
      "calls": 2
     },
     {
-     "instance": "pay-mysql-03",
+     "city": "西安",
      "right": true,
-     "seconds": 6.3,
-     "tokens": 2825,
-     "calls": 4
-    },
-    {
-     "instance": "user-mysql-04",
-     "right": true,
-     "seconds": 7.1,
-     "tokens": 3036,
-     "calls": 4
-    }
-   ]
-  },
-  {
-   "wall": 10.0,
-   "children": [
-    {
-     "instance": "order-mysql-01",
-     "right": true,
-     "seconds": 4.9,
-     "tokens": 1819,
+     "seconds": 2.9,
+     "tokens": 1371,
      "calls": 2
     },
     {
-     "instance": "report-mysql-02",
+     "city": "昆明",
      "right": true,
-     "seconds": 6.7,
-     "tokens": 1510,
-     "calls": 2
+     "seconds": 10.6,
+     "tokens": 2842,
+     "calls": 3
     },
     {
-     "instance": "pay-mysql-03",
+     "city": "厦门",
      "right": true,
-     "seconds": 5.6,
-     "tokens": 1562,
-     "calls": 2
-    },
-    {
-     "instance": "user-mysql-04",
-     "right": true,
-     "seconds": 10.0,
-     "tokens": 3441,
-     "calls": 4
+     "seconds": 8.6,
+     "tokens": 2620,
+     "calls": 3
     }
    ]
   }
  ],
  "_meta": {
   "model": "qwen-plus",
-  "date": "2026-11-24",
+  "date": "2026-12-02",
   "base_url": "maas.aliyuncs.com"
  }
 }

@@ -123,7 +123,7 @@
     for (const art of units) {
       let sec = null;
       for (const el of art.querySelectorAll("h1,h2,h3,p,li,th,td,pre,blockquote,summary,.ans")) {
-        if (el.matches("ol.quiz>li") || el.closest("details.run")) continue;   // 例子输出不进索引，正文已经引了要紧的数字
+        if (el.matches("ol.quiz>li")) continue;
         if (/^H[123]$/.test(el.tagName)) sec = el;
         const text = el.textContent.replace(/\s+/g, " ").trim();
         if (text) index.push({ el, art, sec, text, low: text.toLowerCase(), head: el === sec });

@@ -1,10 +1,11 @@
-"""单元二十一 · 把骨架跑一遍：20 个排障任务进队列，4 个 worker 并发执行，中途让一个 worker 死掉。
+"""单元二十一 · 把骨架跑一遍：20 个出行规划任务进队列，4 个 worker 并发执行，中途让一个 worker 死掉。
 
 骨架在 examples/skeleton/ 里。这里做五件事：
   1. 算配置指纹；看改一个字的工具描述、改一个运维参数，指纹各变不变
-  2. 迷你评测集的 20 条问题作为 20 个任务提交；C01 和 C02、C11 和 C12 属于同一个会话（同一个用户连问两次）
+  2. 迷你评测集的 20 条问题作为 20 个任务提交；C01 和 C02、C11 和 C12 属于同一个会话（同一个用户连问两次）；
+     C03 的用户顺手留了手机号，用来看导出时的脱敏
   3. 4 个 worker 执行；C05 第一次执行到第二个工具结果写进日志后，worker“崩溃”，任务停在 running，等租约过期
-  4. 看结果：每个任务的状态和尝试次数、同一会话是否串行、崩溃的任务有没有重复查数据、网关的用量
+  4. 看结果：每个任务的状态和尝试次数、同一会话是否串行、崩溃的任务有没有重复查询、网关的用量
   5. 从事件日志生成崩溃那个任务的轨迹，并把跑完的任务导出成评测题候选
 SQLite 文件放在临时目录，跑完把汇总写进 examples/output/u21_skeleton.json。
 
@@ -30,6 +31,7 @@ from skeleton.worker import run_pool
 
 BY_ID = {c["id"]: c for c in CASES}
 SAME_SESSION = {"C02": "C01", "C12": "C11"}
+PHONE = {"C03": "订好了短信发我 13800001111"}
 CRASH_CASE, CRASH_AFTER_TOOLS = "C05", 2
 
 
@@ -44,10 +46,10 @@ def run(backend=None):
     tweak_tool = copy.deepcopy(cfg)
     tweak_tool["tools"][0]["function"]["description"] += "。"
     tweak_ops = dict(ops, workers=8)
-    store = Store(os.path.join(tempfile.mkdtemp(), "oncall.db"))
+    store = Store(os.path.join(tempfile.mkdtemp(), "trip.db"))
     store.save_config(cid, cfg)
     for c in CASES:
-        store.submit(c["question"], f"s-{SAME_SESSION.get(c['id'], c['id'])}", cid, case_id=c["id"])
+        store.submit(c["question"] + PHONE.get(c["id"], ""), f"s-{SAME_SESSION.get(c['id'], c['id'])}", cid, case_id=c["id"])
     gw = Gateway(concurrency=ops["gateway_concurrency"], max_retries=ops["max_retries"], **({"backend": backend} if backend else {}))
     t0 = time.time()
     crashes = run_pool(store, cfg, cid, gw, lambda job: make_execute(BY_ID[job["case_id"]]), ops["workers"], ops["lease_s"], fault)
@@ -62,7 +64,7 @@ def run(backend=None):
                     "events": [{"seq": e["seq"], "type": e["type"], "t": round(e["ts"] - t0, 2),
                                 "name": e["payload"].get("name"), "ok": e["payload"].get("ok"),
                                 "worker": e["payload"].get("worker")} for e in ev],
-                    "pred": res.get("pred"), "correct": res.get("pred") == BY_ID[j["case_id"]]["cause"],
+                    "pred": res.get("pred"), "correct": res.get("pred") == BY_ID[j["case_id"]]["gold"],
                     "tokens": res.get("tokens")})
     crash_job = next(j for j in jobs if j["case_id"] == CRASH_CASE)
     crash_events = store.events(crash_job["job_id"])
@@ -75,7 +77,7 @@ def run(backend=None):
 
 def report(r):
     print(f"=== 1. 配置指纹：{r['config_id']}")
-    print(f"  get_metrics 的描述末尾加一个句号 → {r['config_id_tool_tweak']}（变了）")
+    print(f"  search_flights 的描述末尾加一个句号 → {r['config_id_tool_tweak']}（变了）")
     print(f"  worker 从 {r['ops']['workers']} 个改成 {r['ops_changed_to']['workers']} 个（运维参数，不进指纹）→ {r['config_id_after_ops_change']}（没变）")
     J = r["jobs"]
     print(f"\n=== 2. 20 个任务，4 个 worker，墙钟 {r['wall_seconds']} 秒")
@@ -92,7 +94,7 @@ def report(r):
     for e in cj["events"]:
         print(f"    seq {e['seq']:>2}  {e['t']:>6.1f}s  {e['type']:<7} {e['name'] or ''} {'' if e['ok'] is None else ('成功' if e['ok'] else '报错')} {e['worker'] or ''}")
     tools = [e["name"] for e in cj["events"] if e["type"] == "tool"]
-    print(f"  工具调用顺序：{tools}；有没有重复查同一个数据源：{len(tools) != len(set(tools))}")
+    print(f"  工具调用顺序：{tools}；有没有重复调用同一个工具：{len(tools) != len(set(tools))}")
     g = r["gateway"]
     print(f"\n=== 4. 网关：成功调用 {g['calls']}，尝试 {g['attempts']}，限流 {g['rate_limited']}，出错 {g['errors']}；"
           f"输入 {g['input_tokens']:,} token，输出 {g['output_tokens']:,} token")
@@ -100,26 +102,27 @@ def report(r):
     print(f"\n=== 5. {CRASH_CASE} 的轨迹（从事件日志生成，不带正文）\n{r['trace']}")
     ex = r["exported"]
     print(f"\n=== 6. 导出成评测题候选：{len(ex)} 条；举一条（已脱敏）：")
-    sample = next((x for x in ex if any('<ID>' in s for v in x['recorded_tools'].values() for s in v)), ex[0])
+    sample = next((x for x in ex if "<手机>" in x["question"]), ex[0])
     print("  ", {k: (v if k != "recorded_tools" else {n: [s[:110] for s in xs] for n, xs in v.items()}) for k, v in sample.items()})
     print(f"\n模型 {r['_meta']['model']}，{r['_meta']['date']} 实测")
 
 
 if __name__ == "__main__":
     if "--mock" in sys.argv:                              # 不调模型，检查骨架本身
-        from mini_world import ROOT_CAUSES
+        import re
 
         def mock(messages, model, tools=None, **kw):
             time.sleep(0.05)
             n_tool = sum(m["role"] == "tool" for m in messages)
-            inst = messages[1]["content"].split(" ")[0]
+            city = re.search(r"去(\S{2,3}?)(?:，|看|住|玩|爬|逛|开)", messages[1]["content"]).group(1)
             if n_tool < 3:
-                name = ["get_metrics", "query_slow_log", "query_error_log"][n_tool]
-                call = {"id": f"c{n_tool}", "type": "function", "function": {"name": name, "arguments": f'{{"instance": "{inst}"}}'}}
+                name, key = [("search_flights", "destination"), ("search_hotels", "city"), ("get_weather", "city")][n_tool]
+                call = {"id": f"c{n_tool}", "type": "function",
+                        "function": {"name": name, "arguments": f'{{"{key}": "{city}", "date": "2026-12-19"}}'}}
                 msg = {"role": "assistant", "content": "", "tool_calls": [call]}
                 return {"text": "", "message": msg, "tool_calls": [call], "usage": {"prompt_tokens": 100, "completion_tokens": 10}, "latency": 0.05}
-            msg = {"role": "assistant", "content": "根因: SLOW_SQL"}
-            return {"text": "根因: SLOW_SQL", "message": msg, "tool_calls": [], "usage": {"prompt_tokens": 200, "completion_tokens": 20}, "latency": 0.05}
+            msg = {"role": "assistant", "content": "推荐: XX0000"}
+            return {"text": "推荐: XX0000", "message": msg, "tool_calls": [], "usage": {"prompt_tokens": 200, "completion_tokens": 20}, "latency": 0.05}
         r = run(mock)
         r["_meta"] = {"model": "mock", "date": "-"}
         report(r)

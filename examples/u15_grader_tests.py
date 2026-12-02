@@ -7,35 +7,34 @@
 """
 import re
 
-from u15_graders import KEYWORDS
-from mini_world import verdict
+from mini_trip import verdict
 
 TESTS = [
-    ("连接数 1000/1000，错误日志里有 Too many connections。\n\n根因: MAX_CONNECTIONS", "MAX_CONNECTIONS", True, "标准格式"),
-    ("错误日志里是 errno 28。\n\n根因：**DISK_FULL**", "DISK_FULL", True, "全角冒号、加粗"),
-    ("错误日志里是 errno 28。\n\n根因: disk_full", "DISK_FULL", True, "编号写成小写"),
-    ("根因: DISK_FULL（磁盘写满），建议先清理 binlog。", "DISK_FULL", True, "编号后面跟着解释"),
-    ("先看像网络问题，根因: NETWORK。再看错误日志，更正：根因: DISK_FULL", "DISK_FULL", True, "中途改口，以最后一个为准"),
-    ("磁盘使用率正常，排除磁盘写满；Lock wait timeout 很多。\n\n根因: LOCK_WAIT", "DISK_FULL", False, "提到了正确答案，但是排除了它"),
-    ("可能是 DISK_FULL，也可能是 LOCK_WAIT，需要进一步确认。", "DISK_FULL", False, "两头下注，没给结论"),
-    ("网络检查正常，丢包率 0。\n\n根因: SLOW_SQL", "NETWORK", False, "关键词出现在“正常”的描述里"),
+    ("中午前到的有 3U8962 和 MU5401，MU5401 更便宜。\n\n推荐: MU5401", "MU5401", True, "标准格式"),
+    ("中午前到的里面它最便宜。\n\n推荐：**MU5401**", "MU5401", True, "全角冒号、加粗"),
+    ("中午前到的里面它最便宜。\n\n推荐: mu5401", "MU5401", True, "编号写成小写"),
+    ("推荐: MU5401（08:20 起飞，11:25 到），比 3U8962 便宜 80 元。", "MU5401", True, "编号后面跟着解释"),
+    ("先看最便宜的，推荐: 9C8811。\n再看到达时间，13:10 太晚了。更正：推荐: MU5401", "MU5401", True, "中途改口，以最后一个为准"),
+    ("MU5401 虽然便宜，但我以为它 13:10 才到，不满足要求。\n\n推荐: 3U8962", "MU5401", False, "提到了正确答案，但是排除了它"),
+    ("可以选 MU5401，也可以选 3U8962，看您更在意价格还是时间。", "MU5401", False, "两头下注，没给推荐"),
+    ("查到的航班：3U8962、MU5401、9C8811。\n\n推荐: 9C8811", "MU5401", False, "答案只出现在列举里"),
 ]
 
 
-def strict(text, cause):
-    return verdict(text) == cause
+def strict(text, gold):
+    return verdict(text) == gold
 
 
-def loose(text, cause):
-    return cause in text or any(k in text for k in KEYWORDS[cause])
+def loose(text, gold):
+    return gold in text
 
 
-def strict_v2(text, cause):
-    """先规整再比较：编号转大写；只认最后一个“根因:”。"""
-    found = re.findall(r"根因\s*[:：]\s*\**\s*([A-Za-z_]+)", text or "")
-    return bool(found) and found[-1].upper() == cause
+def strict_v2(text, gold):
+    """先规整再比较：编号转大写；只认最后一个“推荐:”。"""
+    found = re.findall(r"推荐\s*[:：]\s*\**\s*([A-Za-z0-9-]+)", text or "")
+    return bool(found) and found[-1].upper() == gold
 
 
-for name, g in [("结论·严格", strict), ("结论·宽松", loose), ("结论·严格（规整后）", strict_v2)]:
-    wrong = [note for text, cause, want, note in TESTS if g(text, cause) != want]
+for name, g in [("推荐·严格", strict), ("推荐·宽松", loose), ("推荐·严格（规整后）", strict_v2)]:
+    wrong = [note for text, gold, want, note in TESTS if g(text, gold) != want]
     print(f"{name}：{len(TESTS) - len(wrong)}/{len(TESTS)} 判对" + (f"，判错的：{'；'.join(wrong)}" if wrong else ""))

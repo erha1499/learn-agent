@@ -2,748 +2,761 @@
  "recall": {
   "bm25": [
    [
-    "cmdb-order",
-    "postmortem-2025-11-conn",
-    "cmdb-inventory"
+    "line-chengdu",
+    "line-xiamen",
+    "line-kunming"
    ],
    [
-    "policy-ddl",
-    "change-freeze",
-    "glossary"
+    "policy-group",
+    "postmortem-2025-11-overbook",
+    "calendar-blackout"
    ],
    [
-    "cmdb-report",
-    "faq-backup",
-    "glossary"
+    "line-xian",
+    "faq-refund",
+    "policy-weather"
    ],
    [
-    "cmdb-inventory",
-    "policy-restart",
-    "policy-pool"
+    "line-xiamen",
+    "glossary",
+    "line-kunming"
    ],
    [
-    "cmdb-pay",
-    "cmdb-inventory",
-    "team-oncall"
+    "line-kunming",
+    "line-sanya",
+    "line-dali"
    ],
    [
-    "policy-pool",
-    "postmortem-2025-11-conn",
-    "glossary"
+    "postmortem-2026-03-altitude",
+    "policy-insurance",
+    "calendar-blackout"
    ],
    [
-    "faq-backup",
-    "postmortem-2026-03-disk",
-    "policy-pool"
+    "postmortem-2025-11-overbook",
+    "runbook-delay",
+    "runbook-complaint"
    ],
    [
-    "cmdb-order",
-    "cmdb-inventory",
-    "postmortem-2025-11-conn"
+    "line-chengdu",
+    "postmortem-2025-11-overbook",
+    "line-kunming"
    ],
    [
-    "cmdb-redis",
-    "runbook-slowsql",
-    "cmdb-order"
+    "line-sanya",
+    "calendar-blackout",
+    "faq-refund"
    ]
   ],
   "vector": [
    [
-    "cmdb-order",
-    "cmdb-inventory",
-    "cmdb-user"
+    "line-chengdu",
+    "line-xiamen",
+    "line-dali"
    ],
    [
-    "policy-ddl",
-    "change-freeze",
-    "policy-restart"
+    "policy-group",
+    "postmortem-2025-11-overbook",
+    "calendar-blackout"
    ],
    [
-    "faq-backup",
-    "cmdb-report",
-    "glossary"
+    "line-xian",
+    "faq-refund",
+    "policy-weather"
    ],
    [
-    "cmdb-inventory",
+    "line-xiamen",
     "glossary",
-    "cmdb-user"
+    "postmortem-2026-05-delay"
    ],
    [
-    "team-oncall",
-    "cmdb-pay",
-    "cmdb-user"
+    "team-duty",
+    "line-kunming",
+    "line-dali"
    ],
    [
-    "policy-pool",
-    "postmortem-2025-11-conn",
-    "postmortem-2026-05-lock"
+    "policy-insurance",
+    "postmortem-2026-03-altitude",
+    "policy-weather"
    ],
    [
-    "postmortem-2026-03-disk",
-    "cmdb-inventory",
-    "postmortem-2026-05-lock"
+    "runbook-complaint",
+    "postmortem-2025-11-overbook",
+    "runbook-delay"
    ],
    [
-    "cmdb-order",
-    "cmdb-inventory",
-    "cmdb-user"
+    "line-chengdu",
+    "postmortem-2025-11-overbook",
+    "line-xian"
    ],
    [
-    "cmdb-redis",
-    "postmortem-2025-11-conn",
-    "runbook-redis"
+    "line-sanya",
+    "line-dali",
+    "faq-refund"
    ]
   ],
   "hybrid": [
    [
-    "cmdb-order",
-    "cmdb-inventory",
-    "cmdb-user"
+    "line-chengdu",
+    "line-xiamen",
+    "line-dali"
    ],
    [
-    "policy-ddl",
-    "change-freeze",
-    "policy-restart"
+    "policy-group",
+    "postmortem-2025-11-overbook",
+    "calendar-blackout"
    ],
    [
-    "cmdb-report",
-    "faq-backup",
-    "glossary"
+    "line-xian",
+    "faq-refund",
+    "policy-weather"
    ],
    [
-    "cmdb-inventory",
+    "line-xiamen",
     "glossary",
-    "policy-restart"
+    "line-kunming"
    ],
    [
-    "cmdb-pay",
-    "team-oncall",
-    "cmdb-inventory"
+    "line-kunming",
+    "line-dali",
+    "team-duty"
    ],
    [
-    "policy-pool",
-    "postmortem-2025-11-conn",
-    "policy-restart"
+    "postmortem-2026-03-altitude",
+    "policy-insurance",
+    "faq-refund"
    ],
    [
-    "postmortem-2026-03-disk",
-    "cmdb-user",
-    "cmdb-inventory"
+    "postmortem-2025-11-overbook",
+    "runbook-complaint",
+    "runbook-delay"
    ],
    [
-    "cmdb-order",
-    "cmdb-inventory",
-    "cmdb-user"
+    "line-chengdu",
+    "postmortem-2025-11-overbook",
+    "line-dali"
    ],
    [
-    "cmdb-redis",
-    "postmortem-2025-11-conn",
-    "cmdb-order"
+    "line-sanya",
+    "faq-refund",
+    "line-dali"
    ]
   ]
  },
  "A": [
   {
    "q": 0,
-   "answer": "不知道。",
+   "answer": "我不知道成都三日游线路的具体负责人是谁。建议您联系行云旅行客服或查看内部系统中的线路管理信息获取准确人员信息。",
    "calls": 1,
-   "tokens": 43,
+   "tokens": 77,
    "seen": []
   },
   {
    "q": 0,
-   "answer": "不知道。",
+   "answer": "我不知道成都三日游线路的具体负责人是谁。建议您联系行云旅行客服或查阅内部系统中的线路管理信息以获取准确的负责人信息。",
    "calls": 1,
-   "tokens": 43,
+   "tokens": 79,
    "seen": []
   },
   {
    "q": 1,
-   "answer": "关于线上大表 DDL 的操作规范，公司内部数据库管理规定如下（依据《生产数据库变更管理规范 V3.2》）：\n\n✅ 允许执行的场景与前提条件：  \n- 仅限于已通过 DBA 团队评估并审批的 DDL 变更（需提交「大表DDL变更工单」，附影响分析、回滚方案、测试报告）；  \n- 表数据量 ≥ 500 万行 或 占用空间 ≥ 20GB，定义为“大表”，必须走专项评审流程；  \n- 必须使用在线 DDL 工具（如 pt-online-schema-change 或阿里云 DMS 的无锁变更模式），禁止直接 ALTER TABLE；  \n- 变更前需完成主从延迟监控确认（延迟 < 1s 持续 5 分钟以上）及备份有效性验证。\n\n⏰ 可执行时间窗口（严格遵循）：  \n- **工作日**：仅限 **22:00–04:00**（需提前 2 小时完成预检并进入变更窗口）；  \n- **周末/节假日**：仅限 **00:00–04:00**，且须有 DBA 值班人员实时值守；  \n- **禁止时段**：所有工作日 07:00–22:00、月末最后 2 天、季度结账期（每月 25–30 日）、重大活动保障期（以IT服务台公告为准）。\n\n⚠️ 特别禁止：  \n- 在未启用行级锁或未验证 binlog_format=ROW 的实例上执行涉及索引重建/列类型变更等高危 DDL；  \n- 跨地域多活集群中，禁止在非主写节点执行 DDL；  \n- 金融核心库（如 account、transaction 库）的大表 DDL 需额外经架构委员会会签。\n\n如需发起变更，请通过 ITSM 系统提交「数据库变更」工单，并关联对应需求编号。当前值班 DBA 可协助预检，但不代为审批。\n\n需要我帮你查某张表是否符合变更条件，或生成工单模板吗？",
+   "answer": "关于20人以上团队订房的规定和下单时间，目前行云旅行内部系统中未明确记录统一标准。具体政策可能因酒店合作方、目的地、房型及淡旺季而异。\n\n建议您联系行云旅行的团队业务专线（400-XXX-XXXX）或对接您的专属客户经理，提供团队出发日期、目的地、预计入住天数等信息，以便获取准确的团队预订政策、房量预留时限及下单窗口期。\n\n如需协助转接或查找对应负责人，请告知我您的所属区域或已对接的业务接口人。",
    "calls": 1,
-   "tokens": 531,
+   "tokens": 176,
    "seen": []
   },
   {
    "q": 1,
-   "answer": "关于线上大表 DDL 的操作规范，公司《数据库运维管理规范 V3.2》第5.4节有明确规定：\n\n✅ 允许操作的条件：\n- 表数据量 ≤ 1000 万行（以 `information_schema.TABLES.TABLE_ROWS` 或 `SELECT COUNT(*)` 实际统计为准）；\n- DDL 类型限于：`ADD COLUMN`（非空且无默认值）、`DROP COLUMN`、`ADD INDEX`、`DROP INDEX`；\n- 必须使用 `pt-online-schema-change`（v3.2.1+）或 `gh-ost`（v1.0.9+）工具执行，禁止直接 `ALTER TABLE`；\n- 需提前在 DBA 平台提交「DDL 变更工单」，经 DBA 审核通过后方可执行。\n\n⏰ 时间窗口限制：\n- 工作日：仅允许在 **22:00–05:00** 执行；\n- 周末及节假日：**全天禁止**（含 00:00–05:00），除非触发 P1 级故障且经 SRE 和 DBA 联合审批；\n- 每日单表最多执行 1 次 DDL，两次操作间隔 ≥ 24 小时。\n\n⚠️ 特别禁止：\n- 对主库执行 `MODIFY COLUMN`、`CHANGE COLUMN`、`RENAME COLUMN`、`ALTER TABLE ... ENGINE=InnoDB` 等高风险操作；\n- 在业务高峰期（工作日 07:00–22:00）执行任何 DDL；\n- 未经 DBA 授权使用 `ALGORITHM=INPLACE` / `COPY` 显式指定算法。\n\n如需操作超 1000 万行的大表，请联系 DBA 团队发起专项评估流程（工单类型：【大表DDL-专项评估】）。\n\n需要我帮你查某张表的当前行数或生成合规的 pt-osc 命令模板吗？",
+   "answer": "关于20人以上团队订房的规定和下单时间，行云旅行目前的内部政策如下：\n\n- 团队订单（≥20人）需通过【团队业务专线】或【企业客户经理】提交需求，不支持在常规预订系统直接下单。  \n- 需提前至少**15个工作日**联系团队业务部，提供行程单、人数明细、房型偏好及特殊要求，以便协调酒店资源与协议价确认。  \n- 下单操作由团队业务专员在内部B2B系统完成，下单起始时间为工作日 **9:00–17:30**（不含节假日）。非工作时间无法发起正式订单。  \n- 所有团队订单须签署《团体住宿确认函》，并支付不低于总房费**30%的预付款**方可锁定房源。\n\n如需协助对接团队业务专员，请提供出发日期、目的地及初步人数，我可为您转接对应负责人。\n\n（注：具体执行以最新版《行云旅行团队业务操作手册V3.2》为准，该手册仅限内部查阅。）",
    "calls": 1,
-   "tokens": 497,
+   "tokens": 286,
    "seen": []
   },
   {
    "q": 2,
-   "answer": "不知道。",
+   "answer": "西安线路的免费退订政策为：出发前7天（含）以上可免费退订。\n\n具体以订单确认单或合同条款为准，如有特殊产品或促销活动，可能有不同规定，建议您提供具体线路名称或订单号，我可为您进一步核实。",
    "calls": 1,
-   "tokens": 42,
+   "tokens": 108,
    "seen": []
   },
   {
    "q": 2,
-   "answer": "不知道。",
+   "answer": "西安线路的免费退订政策为：出发前7天（含）以上可免费退订。\n\n具体以您签订的旅游合同及产品说明为准，如有特殊产品（如节假日、特价团等），可能有不同规定。建议您查看订单详情页或联系客服确认。",
    "calls": 1,
-   "tokens": 42,
+   "tokens": 109,
    "seen": []
   },
   {
    "q": 3,
-   "answer": "不知道。",
-   "calls": 1,
-   "tokens": 43,
-   "seen": []
-  },
-  {
-   "q": 3,
-   "answer": "不知道。",
-   "calls": 1,
-   "tokens": 43,
-   "seen": []
-  },
-  {
-   "q": 4,
-   "answer": "不知道。",
-   "calls": 1,
-   "tokens": 49,
-   "seen": []
-  },
-  {
-   "q": 4,
-   "answer": "不知道。",
-   "calls": 1,
-   "tokens": 49,
-   "seen": []
-  },
-  {
-   "q": 5,
-   "answer": "不知道。",
-   "calls": 1,
-   "tokens": 57,
-   "seen": []
-  },
-  {
-   "q": 5,
-   "answer": "不知道。",
-   "calls": 1,
-   "tokens": 57,
-   "seen": []
-  },
-  {
-   "q": 6,
-   "answer": "这个问题涉及数据库的写入权限、连接配置、存储空间、事务状态、主从同步状态、表锁或行锁、磁盘配额、触发器/约束异常等多种可能原因。但根据我的职责范围，我**不访问或记录任何实际的数据库故障案例、处理日志或历史工单**，也不具备查看公司真实生产环境数据库状态的权限。\n\n因此，对于“以前遇到过吗？当时怎么处理的？”这类涉及具体历史事件的问题，我的回答是：  \n**我不知道。**\n\n如需排查当前问题，建议按以下标准排查路径进行（可参考DBA手册）：\n\n1. 检查数据库连接是否为只读模式（如 `read_only=ON`，尤其在主从架构中误连从库）；  \n2. 查看错误日志（如 MySQL 的 `error.log`，PostgreSQL 的 `pg_log/`）中最近的 ERROR/WARN；  \n3. 确认目标表是否有 `INSERT` 权限，以及用户是否被显式授予 `INSERT` 权限；  \n4. 检查磁盘空间与 inode 使用率（`df -h` / `df -i`）；  \n5. 验证是否存在未提交事务阻塞（如长事务导致 MDL 锁、死锁）；  \n6. 检查是否有触发器、外键约束或 CHECK 约束导致插入失败（注意：失败时可能静默回滚或报错）；  \n7. 若使用连接池，确认连接池配置未启用只读路由策略。\n\n如需进一步协助，请提供：\n- 数据库类型及版本（如 MySQL 8.0.33）；\n- 具体报错信息（SQLSTATE、错误码、错误消息原文）；\n- 操作上下文（是应用批量写入失败？还是某条 INSERT 手动执行失败？）。\n\n我会基于公开、标准的数据库原理和公司通用规范提供分析支持。",
-   "calls": 1,
-   "tokens": 476,
-   "seen": []
-  },
-  {
-   "q": 6,
    "answer": "不知道。",
    "calls": 1,
    "tokens": 51,
    "seen": []
   },
   {
-   "q": 7,
+   "q": 3,
    "answer": "不知道。",
    "calls": 1,
-   "tokens": 47,
+   "tokens": 51,
+   "seen": []
+  },
+  {
+   "q": 4,
+   "answer": "我不知道昆明大理线路负责人所在的组及其值班群信息。请直接联系相关部门或查阅内部通讯录获取准确信息。",
+   "calls": 1,
+   "tokens": 76,
+   "seen": []
+  },
+  {
+   "q": 4,
+   "answer": "不知道。",
+   "calls": 1,
+   "tokens": 53,
+   "seen": []
+  },
+  {
+   "q": 5,
+   "answer": "关于之前游客高原反应送医事件所制定的规范，以及当前意外险保额的最低标准，我无法提供具体信息。这些内容涉及公司内部管理文件和保险政策调整，需以行云旅行正式发布的制度文件或合规部门通知为准。\n\n建议您联系公司质控部或保险管理岗获取最新、准确的规范文本和保额要求。",
+   "calls": 1,
+   "tokens": 137,
+   "seen": []
+  },
+  {
+   "q": 5,
+   "answer": "关于之前游客高原反应送医事件所制定的规范，以及当前意外险的最低保额标准，我无法提供具体信息。这类内部管理规范和保险政策调整需以公司正式发布的文件或风控合规部门的最新通知为准。\n\n建议您联系运营部或合规风控中心获取权威说明。",
+   "calls": 1,
+   "tokens": 123,
+   "seen": []
+  },
+  {
+   "q": 6,
+   "answer": "关于您提到的“客人到了酒店却说没房”的情况，行云旅行内部系统中未记录此类具体案例。我们的标准操作流程要求：所有酒店预订均需在出发前72小时完成确认，并同步发送预订凭证至客人及领队；若遇突发状况（如酒店超售、系统错误等），将立即启动应急预案——优先协调同等级或更高标准的替代住宿，并承担差价及交通成本，同时由专属客服全程跟进并补偿相应权益。\n\n如您有具体行程或时间线索，可提供更多信息，我可协助进一步核查内部记录。",
+   "calls": 1,
+   "tokens": 180,
+   "seen": []
+  },
+  {
+   "q": 6,
+   "answer": "关于您提到的“客人到了酒店却说没房”的情况，我作为行云旅行内部助手，无法访问历史事件记录或具体案例档案，因此不清楚过去是否发生过此类情况，也不掌握当时的处理细节。\n\n如需了解公司对此类突发情况的标准应对流程，我可以提供现行的《行云旅行住宿保障与应急处理规范》中的相关规定（例如：确认预订凭证、即时联系酒店协调、启用备用酒店预案、补偿机制等）。是否需要我为您说明当前标准操作流程？",
+   "calls": 1,
+   "tokens": 162,
    "seen": []
   },
   {
    "q": 7,
    "answer": "不知道。",
    "calls": 1,
-   "tokens": 47,
+   "tokens": 50,
+   "seen": []
+  },
+  {
+   "q": 7,
+   "answer": "不知道。",
+   "calls": 1,
+   "tokens": 50,
    "seen": []
   },
   {
    "q": 8,
-   "answer": "我不知道 cache-redis-02 的最大内存（maxmemory）配置是多少。该信息需查询公司内部 Redis 配置管理系统或对应实例的 redis.conf 文件，建议通过运维平台或联系 DBA 获取准确配置。",
+   "answer": "关于三亚线路的儿童票政策，目前行云旅行规定如下：\n\n- 儿童票适用于身高1.2米（含）至1.5米（不含）的未成年人；\n- 儿童票价格为对应成人线路报价的75%，包含当地交通、景点首道门票（按儿童政策执行）、导游服务及行程所列餐饮/住宿（与成人同标，不占床）；\n- 身高1.2米以下儿童免费，但不占座、不占床，如需单独占床或座位，须按成人价补差；\n- 所有儿童出行须由至少一名成人陪同，且需提供有效身份证明（户口本或身份证）用于实名登记和景区核验。\n\n注：具体线路可能因产品类型（如自由行、半自由行、纯玩团）略有差异，建议提供具体线路编号（如“XY-SSY-2024-08A”）以便为您精准查询。\n\n如需协助确认某条具体线路的儿童票明细，欢迎提供线路名称或编号。",
    "calls": 1,
-   "tokens": 95,
+   "tokens": 279,
    "seen": []
   },
   {
    "q": 8,
-   "answer": "我不知道 cache-redis-02 的 maxmemory 配置值。该信息属于 Redis 实例的运行时配置，需通过 `CONFIG GET maxmemory` 命令在对应实例上查询，或查阅其启动配置文件（如 redis.conf）或运维配置管理系统（如 Ansible、Consul、CMDB 等）。\n\n如需获取该值，请联系 DBA 团队或通过公司内部 Redis 运维平台（如 RedisConsole、OpsPortal）查询实例详情。\n\n需要我协助提供查询方法或检查步骤吗？",
+   "answer": "关于三亚线路的儿童票政策，目前行云旅行规定如下：\n\n- 儿童票适用于身高1.2米（含）至1.5米（不含）的未成年人；\n- 儿童票价格为对应线路成人团费的85%，包含当地交通、景点首道门票（限儿童可入园项目）、导游服务及行程所列用餐（儿童份量），但不包含床位、往返大交通及部分自费项目；\n- 身高1.2米以下儿童免票（不占床、不占座、不占餐位），仅收取实际发生的费用（如机场/码头接送中的儿童安全座椅费、部分景区保险费等）；\n- 所有儿童出行须由至少一名成人陪同，且需提前提供儿童身份证号或户口本信息用于实名制预订。\n\n⚠️ 注意：具体执行可能因三亚当地合作酒店、景区或航班/轮渡政策微调，建议预订前联系行云旅行客服（400-xxx-xxxx）确认当期线路的儿童票细则。\n\n如需我帮您查询某条具体三亚线路（如“三亚·椰梦长廊5日私家团”）的儿童价，请提供线路名称或编号。",
    "calls": 1,
-   "tokens": 165,
+   "tokens": 311,
    "seen": []
   }
  ],
  "B": [
   {
    "q": 0,
-   "answer": "order-mysql-01 的负责人是周岚（交易数据库组）。",
+   "answer": "成都三日游（线路编号 CD-301）的负责人是周岚（西南产品组）。",
    "calls": 1,
-   "tokens": 285,
+   "tokens": 333,
    "seen": [
-    "cmdb-order",
-    "cmdb-inventory",
-    "cmdb-user"
+    "line-chengdu",
+    "line-xiamen",
+    "line-dali"
    ]
   },
   {
    "q": 0,
-   "answer": "order-mysql-01 的负责人是周岚（交易数据库组）。",
+   "answer": "成都三日游（线路编号 CD-301）的负责人是周岚（西南产品组）。",
    "calls": 1,
-   "tokens": 285,
+   "tokens": 333,
    "seen": [
-    "cmdb-order",
-    "cmdb-inventory",
-    "cmdb-user"
+    "line-chengdu",
+    "line-xiamen",
+    "line-dali"
    ]
   },
   {
    "q": 1,
-   "answer": "根据资料 [policy-ddl]：\n\n- **规定**：  \n  超过 1000 万行的表（即“大表”），DDL 必须使用 `gh-ost` 在线执行，**禁止直接执行 `ALTER TABLE`**。\n\n- **可执行时间（执行窗口）**：  \n  每天 **02:00–04:00**。\n\n- **禁止执行时间（叠加冻结规则）**：  \n  - 大促前 3 天至大促结束期间；  \n  - 每月 1 日全天。  \n  （该禁令在 [change-freeze] 中重申，且明确涵盖 DDL）\n\n因此，线上大表 DDL **仅可在每日 02:00–04:00 执行，且必须避开每月 1 日及大促相关冻结期**。",
+   "answer": "根据《团队订房规定》：\n\n- **人数要求**：20 人以上的团队订房必须走**团队协议价通道**，**不允许在 OTA 上直接下单**。  \n- **下单时间**：仅限**工作日 09:00–17:00**。  \n\n此外，以下时段**暂停团队订房**（即不能下单）：  \n- 每月 **1 日结算日全天**；  \n- **春节前 15 天至春节结束**期间。  \n\n（注：紧急情况需由客服总值班在 #cs-duty 审批，但资料中未说明该审批是否可突破下单时间限制，仅明确“不接新的团队报名”，故常规情况下仍须遵守上述时间规定。）",
    "calls": 1,
-   "tokens": 471,
+   "tokens": 511,
    "seen": [
-    "policy-ddl",
-    "change-freeze",
-    "policy-restart"
+    "policy-group",
+    "postmortem-2025-11-overbook",
+    "calendar-blackout"
    ]
   },
   {
    "q": 1,
-   "answer": "根据资料 [policy-ddl]：\n\n- **规定**：  \n  超过 1000 万行的表（即“大表”），DDL **必须使用 gh-ost 在线执行**，**禁止直接执行 `ALTER TABLE`**。\n\n- **可执行时间（执行窗口）**：  \n  每天 **02:00–04:00**。\n\n- **禁止执行时间（叠加冻结规则）**：  \n  - 大促前 3 天至大促结束期间；  \n  - 每月 1 日全天。  \n  （该禁令在 [change-freeze] 中明确，且 [policy-ddl] 明确指出“大促前 3 天到大促结束、每月 1 日，禁止执行任何 DDL”，因此上述时间段即使在 02:00–04:00 窗口内也**不得执行**。）\n\n✅ 总结：  \n大表 DDL 必须用 gh-ost，在每日 02:00–04:00 执行，但需避开每月 1 日及大促前3天至大促结束的冻结期。",
+   "answer": "根据《团队订房规定》（[policy-group]）：\n\n- **人数要求**：20 人以上的团队订房，**必须走团队协议价通道**，**不允许在 OTA 上直接下单**。  \n- **下单时间**：仅限**工作日 09:00–17:00**。  \n- **暂停期**：以下时段**暂停团队订房**，不可下单：  \n  - 每月 1 日（全天，为结算日）；  \n  - 春节前 15 天至春节结束期间。  \n\n（注：紧急情况需经客服总值班在 #cs-duty 审批，但该审批仅适用于“不接新的团队报名”，不改变订房通道和时段规定。）",
    "calls": 1,
-   "tokens": 539,
+   "tokens": 513,
    "seen": [
-    "policy-ddl",
-    "change-freeze",
-    "policy-restart"
+    "policy-group",
+    "postmortem-2025-11-overbook",
+    "calendar-blackout"
    ]
   },
   {
    "q": 2,
-   "answer": "报表库 report-mysql-02 每天 03:30 做全量备份。",
+   "answer": "根据线路档案 [line-xian]，西安古城四日游（XA-402）因兵马俑门票需实名预约，**出发前 10 天以上可免费退**。\n\n注意：本线路不适用公司通用的“出发前 7 天以上免费退”规则，以线路档案明确记载的“10 天以上可免费退”为准。",
    "calls": 1,
-   "tokens": 301,
+   "tokens": 409,
    "seen": [
-    "faq-backup",
-    "cmdb-report",
-    "glossary"
+    "line-xian",
+    "faq-refund",
+    "policy-weather"
    ]
   },
   {
    "q": 2,
-   "answer": "报表库 report-mysql-02 每天 03:30 做全量备份。",
+   "answer": "根据线路档案 [line-xian]，西安古城四日游（XA-402）因兵马俑门票需实名预约，**出发前 10 天以上可免费退**。\n\n注意：本线路不适用公司通用的“7 天以上免费退”规则，以线路档案中明确规定的“10 天以上免费退”为准。",
+   "calls": 1,
+   "tokens": 405,
+   "seen": [
+    "line-xian",
+    "faq-refund",
+    "policy-weather"
+   ]
+  },
+  {
+   "q": 3,
+   "answer": "鹭岛地接社。",
+   "calls": 1,
+   "tokens": 326,
+   "seen": [
+    "line-xiamen",
+    "glossary",
+    "postmortem-2026-05-delay"
+   ]
+  },
+  {
+   "q": 3,
+   "answer": "鹭岛地接社。",
+   "calls": 1,
+   "tokens": 326,
+   "seen": [
+    "line-xiamen",
+    "glossary",
+    "postmortem-2026-05-delay"
+   ]
+  },
+  {
+   "q": 4,
+   "answer": "昆明大理五日游 KM-501 的负责人是陈默，所属组为云南产品组。  \n根据资料，云南产品组的值班群是：#yn-duty。",
+   "calls": 1,
+   "tokens": 311,
+   "seen": [
+    "team-duty",
+    "line-kunming",
+    "line-dali"
+   ]
+  },
+  {
+   "q": 4,
+   "answer": "昆明大理五日游 KM-501 的负责人是陈默，所属组为**云南产品组**（见[line-kunming]中“负责人：陈默（云南产品组）”）。\n\n根据[team-duty]，云南产品组的值班群是：**#yn-duty**。",
+   "calls": 1,
+   "tokens": 337,
+   "seen": [
+    "team-duty",
+    "line-kunming",
+    "line-dali"
+   ]
+  },
+  {
+   "q": 5,
+   "answer": "根据资料：\n\n- 那次2026-03-08西藏线游客高原反应送医事件（发生在海拔3600米的纳木错），后续复盘推动了《旅行意外险规定》修订，具体规范为：  \n  ✅ **保额提高到不低于50万元**；  \n  ✅ **海拔3000米以上的高原线路，必须额外加购高原险**；  \n  ✅ 报名时由系统自动校验是否满足该要求。\n\n- 当前（依据2026-06修订版）旅行意外险的**最低保额为50万元**。\n\n（注：高原险是额外加购项，不包含在该50万元意外险保额内。）",
+   "calls": 1,
+   "tokens": 521,
+   "seen": [
+    "policy-insurance",
+    "postmortem-2026-03-altitude",
+    "policy-weather"
+   ]
+  },
+  {
+   "q": 5,
+   "answer": "根据资料：\n\n- 之前2026-03-08西藏线游客高原反应送医事件（复盘编号 [postmortem-2026-03-altitude]）后，公司修订了《旅行意外险规定》，具体规范包括：  \n  ✅ 将每位游客的旅行意外险保额**从不低于30万元提高到不低于50万元**；  \n  ✅ 对**海拔3000米以上的高原线路，强制额外加购高原险**；  \n  ✅ 报名时由系统自动校验是否满足上述要求。\n\n- 当前（依据[policy-insurance]中“2026-06 修订”条款）：  \n  ➤ **旅行意外险保额最低为50万元**；  \n  ➤ 高原线路（≥3000米）还须**额外加购高原险**（该险种保额/责任范围资料未说明，仅明确为“必须加购”）。\n\n注：资料中未提及高原险的具体保额或医疗分项限额调整，仅确认其为强制加购项。",
+   "calls": 1,
+   "tokens": 601,
+   "seen": [
+    "policy-insurance",
+    "postmortem-2026-03-altitude",
+    "policy-weather"
+   ]
+  },
+  {
+   "q": 6,
+   "answer": "有。在 2025-11-12 成都线（CD-301）发生过酒店超售，导致最后两个团的客人到店无房。\n\n当时处理方式是：  \n- 当晚将这两个团免费升级至宽窄巷子院子酒店；  \n- 每位客人赔付 200 元。  \n\n该事件已复盘，并推动制定《团队订房规定》，明确要求加开团前必须核对酒店配额。",
+   "calls": 1,
+   "tokens": 485,
+   "seen": [
+    "runbook-complaint",
+    "postmortem-2025-11-overbook",
+    "runbook-delay"
+   ]
+  },
+  {
+   "q": 6,
+   "answer": "有。在 2025-11-12 成都线（CD-301）发生过酒店超售，导致最后两个团的客人到店无房。\n\n当时处理方式是：  \n- 当晚将这两个团免费升级至宽窄巷子院子酒店；  \n- 每位客人赔付 200 元。\n\n该事件已复盘，并推动制定《团队订房规定》，明确要求加开团前必须核对酒店配额。",
+   "calls": 1,
+   "tokens": 484,
+   "seen": [
+    "runbook-complaint",
+    "postmortem-2025-11-overbook",
+    "runbook-delay"
+   ]
+  },
+  {
+   "q": 7,
+   "answer": "根据提供的资料，成都线路（CD-301）的负责人是**周岚（西南产品组）**。\n\n资料中仅明确提到周岚负责 **CD-301（成都三日游）**，其他线路（如西安 XA-402）的负责人是**林夕（西北产品组）**，未提及其他由周岚负责的线路。\n\n因此，**资料中没有显示周岚还负责哪条线**。",
+   "calls": 1,
+   "tokens": 522,
+   "seen": [
+    "line-chengdu",
+    "postmortem-2025-11-overbook",
+    "line-xian"
+   ]
+  },
+  {
+   "q": 7,
+   "answer": "根据提供的资料，成都那条线（CD-301）的负责人是**周岚（西南产品组）**。\n\n资料中仅明确提到周岚负责 **CD-301（成都三日游）**，未提及其负责其他任何线路。\n\n西安线（XA-402）的负责人是**林夕（西北产品组）**，与周岚无关。\n\n因此：  \n**资料中没有显示周岚还负责其他线路。**",
+   "calls": 1,
+   "tokens": 524,
+   "seen": [
+    "line-chengdu",
+    "postmortem-2025-11-overbook",
+    "line-xian"
+   ]
+  },
+  {
+   "q": 8,
+   "answer": "资料中未提及三亚亲子五日游（SY-503）的儿童票政策。",
    "calls": 1,
    "tokens": 301,
    "seen": [
-    "faq-backup",
-    "cmdb-report",
-    "glossary"
-   ]
-  },
-  {
-   "q": 3,
-   "answer": "inventory-mysql-06",
-   "calls": 1,
-   "tokens": 257,
-   "seen": [
-    "cmdb-inventory",
-    "glossary",
-    "cmdb-user"
-   ]
-  },
-  {
-   "q": 3,
-   "answer": "inventory-mysql-06",
-   "calls": 1,
-   "tokens": 257,
-   "seen": [
-    "cmdb-inventory",
-    "glossary",
-    "cmdb-user"
-   ]
-  },
-  {
-   "q": 4,
-   "answer": "pay-mysql-03 的负责人是陈默，所属团队是**支付中台**（见 [cmdb-pay] 中“负责人：陈默（支付中台）”）。\n\n根据 [team-oncall]，支付中台对应的值班群是：**#pay-oncall**。\n\n答案：#pay-oncall",
-   "calls": 1,
-   "tokens": 340,
-   "seen": [
-    "team-oncall",
-    "cmdb-pay",
-    "cmdb-user"
-   ]
-  },
-  {
-   "q": 4,
-   "answer": "pay-mysql-03 的负责人是陈默，所属团队是**支付中台**（见 [cmdb-pay] 中“负责人：陈默（支付中台）”）。\n\n根据 [team-oncall]，支付中台对应的值班群是：**#pay-oncall**。\n\n答案：**#pay-oncall**",
-   "calls": 1,
-   "tokens": 342,
-   "seen": [
-    "team-oncall",
-    "cmdb-pay",
-    "cmdb-user"
-   ]
-  },
-  {
-   "q": 5,
-   "answer": "根据资料：\n\n- 之前连接数打满的事故（2025-11-12 order-mysql-01）后续制定了《应用连接池规范》（见 [postmortem-2025-11-conn] 中“后续改进”及 [policy-pool] 标题）。\n\n- 该规范最初于 **2025-12 制定**，规定每个应用实例的数据库连接池上限为 **30**；  \n  后于 **2026-06 修订**，将上限**下调为 25**。\n\n- 当前（即最新有效版本）每个应用实例的连接池上限是：**25**。\n\n✅ 答案：  \n后来定了《应用连接池规范》；现在每个应用实例的连接池上限是 **25**。",
-   "calls": 1,
-   "tokens": 595,
-   "seen": [
-    "policy-pool",
-    "postmortem-2025-11-conn",
-    "postmortem-2026-05-lock"
-   ]
-  },
-  {
-   "q": 5,
-   "answer": "根据资料：\n\n- 之前连接数打满的事故（2025-11-12 order-mysql-01）后续制定了《应用连接池规范》（见 [policy-pool] 和 [postmortem-2025-11-conn]）；  \n- 该规范最初于 **2025-12 制定**，规定每个应用实例的数据库连接池上限为 **30**；  \n- 后于 **2026-06 修订**，将上限**下调为 25**。\n\n因此：  \n✅ 后来定的规范是《应用连接池规范》；  \n✅ **现在每个应用实例的连接池上限是 25**（依据最新修订时间 2026-06）。",
-   "calls": 1,
-   "tokens": 583,
-   "seen": [
-    "policy-pool",
-    "postmortem-2025-11-conn",
-    "postmortem-2026-05-lock"
-   ]
-  },
-  {
-   "q": 6,
-   "answer": "是的，以前遇到过。  \n\n在 [postmortem-2026-03-disk] 中明确记录了类似现象：  \n- **现象**：用户库（user-mysql-04）写入全部失败，但读请求正常；错误日志中大量出现 `errno 28（No space left on device）`。  \n- **原因**：binlog 保留 30 天，叠加登录日志写入量翻倍，导致 1TB 数据盘被 binlog 撑满。  \n- **处置**：执行 `PURGE BINARY LOGS` 清理 7 天前的 binlog，并紧急将数据盘扩容至 2TB。  \n\n因此，该问题属于**磁盘空间耗尽导致写入失败（写阻塞），但读操作不受影响**的典型场景。  \n\n注：另一复盘 [postmortem-2026-05-lock] 描述的是锁等待导致的写超时（非写失败），现象和根因不同，不满足“写不进去但读正常”的条件，故不作为本问题的匹配案例。",
-   "calls": 1,
-   "tokens": 640,
-   "seen": [
-    "postmortem-2026-03-disk",
-    "cmdb-inventory",
-    "postmortem-2026-05-lock"
-   ]
-  },
-  {
-   "q": 6,
-   "answer": "是的，以前遇到过。\n\n根据复盘报告 [postmortem-2026-03-disk]：  \n- **现象完全匹配**：2026-03-08 在 user-mysql-04 上出现“用户库写入全部失败，读请求正常”，错误日志中大量 `errno 28（No space left on device）`。  \n- **原因**：binlog 保留30天，叠加登录日志写入量翻倍，导致 1TB 数据盘被撑满（binlog 占用空间过大），MySQL 无法写入新数据（包括事务日志、binlog 等），但只读查询不受影响。  \n- **当时处理方式**：执行 `PURGE BINARY LOGS` 清理 7 天前的 binlog，临时释放空间；同时将数据盘扩容至 2TB。  \n\n✅ 所以这是同一类典型问题：**磁盘空间耗尽 → 写阻塞（errno 28）→ 读正常、写失败**。  \n\n（注：另一份复盘 [postmortem-2026-05-lock] 描述的是锁等待导致的写超时，现象为“回调超时、重试能过”，非写失败，且读写均可能受阻，与本例现象不符，故不适用。）",
-   "calls": 1,
-   "tokens": 694,
-   "seen": [
-    "postmortem-2026-03-disk",
-    "cmdb-inventory",
-    "postmortem-2026-05-lock"
-   ]
-  },
-  {
-   "q": 7,
-   "answer": "根据资料，order-mysql-01 的负责人是**周岚（交易数据库组）**。\n\n资料中还提到：  \n- **user-mysql-04** 的负责人也是**周岚（交易数据库组）**。\n\n因此，order-mysql-01 的负责人还负责：**user-mysql-04**。",
-   "calls": 1,
-   "tokens": 345,
-   "seen": [
-    "cmdb-order",
-    "cmdb-inventory",
-    "cmdb-user"
-   ]
-  },
-  {
-   "q": 7,
-   "answer": "根据资料，order-mysql-01 的负责人是**周岚（交易数据库组）**。\n\n资料中还提到：  \n- **user-mysql-04** 的负责人也是**周岚（交易数据库组）**。\n\n因此，order-mysql-01 的负责人还负责：**user-mysql-04**。",
-   "calls": 1,
-   "tokens": 345,
-   "seen": [
-    "cmdb-order",
-    "cmdb-inventory",
-    "cmdb-user"
+    "line-sanya",
+    "line-dali",
+    "faq-refund"
    ]
   },
   {
    "q": 8,
-   "answer": "资料中没有提到 cache-redis-02 的最大内存（maxmemory）配置。",
+   "answer": "资料中未提及三亚亲子五日游（SY-503）的儿童票政策。",
    "calls": 1,
-   "tokens": 361,
+   "tokens": 301,
    "seen": [
-    "cmdb-redis",
-    "postmortem-2025-11-conn",
-    "runbook-redis"
-   ]
-  },
-  {
-   "q": 8,
-   "answer": "资料中没有提到 cache-redis-02 的最大内存（maxmemory）配置。",
-   "calls": 1,
-   "tokens": 361,
-   "seen": [
-    "cmdb-redis",
-    "postmortem-2025-11-conn",
-    "runbook-redis"
+    "line-sanya",
+    "line-dali",
+    "faq-refund"
    ]
   }
  ],
  "C": [
   {
    "q": 0,
-   "answer": "order-mysql-01 的负责人是周岚（交易数据库组）。（依据文档 cmdb-order）",
-   "calls": 3,
+   "answer": "根据知识库中的信息，成都三日游（线路编号 CD-301）的负责人是周岚，隶属于西南产品组。\n\n依据文档：line-chengdu",
+   "calls": 2,
    "queries": [
-    "order-mysql-01"
+    "成都三日游 负责人"
    ],
    "seen": [
-    "cmdb-order",
-    "cmdb-inventory",
-    "cmdb-pay"
+    "line-chengdu",
+    "line-xiamen",
+    "line-xian"
    ],
-   "tokens": 1678
+   "tokens": 993
   },
   {
    "q": 0,
-   "answer": "order-mysql-01 的负责人是周岚（交易数据库组）。依据文档 cmdb-order。",
-   "calls": 3,
+   "answer": "根据知识库中的信息，成都三日游（线路编号 CD-301）的负责人是周岚（西南产品组）。\n\n依据文档：line-chengdu",
+   "calls": 2,
    "queries": [
-    "order-mysql-01"
+    "成都三日游 负责人"
    ],
    "seen": [
-    "cmdb-order",
-    "cmdb-inventory",
-    "cmdb-pay"
+    "line-chengdu",
+    "line-xiamen",
+    "line-xian"
    ],
-   "tokens": 1681
+   "tokens": 993
   },
   {
    "q": 1,
-   "answer": "根据文档 policy-ddl《大表 DDL 规定》：\n\n- 超过 1000 万行的表，DDL 必须使用 gh-ost 在线执行，禁止直接使用 ALTER TABLE；\n- 执行窗口为每天 02:00–04:00；\n- 以下时间段禁止执行任何 DDL：每月 1 日全天、大促前 3 天至大促结束（该限制也见于文档 change-freeze）。\n\n依据文档：policy-ddl。",
+   "answer": "根据《团队订房规定》（文档编号：policy-group），20人以上的团队订房有以下规定：\n\n- 必须通过团队协议价通道下单，**不允许在OTA平台直接下单**；\n- 下单时间仅限于**工作日 09:00–17:00**；\n- **春节前15天至春节结束期间，以及每月1日（结算日）暂停团队订房**。\n\n以上为全部适用规定。",
    "calls": 3,
    "queries": [
-    "线上大表 DDL 操作规定 时间要求"
+    "团队订房规定"
    ],
    "seen": [
-    "policy-ddl",
-    "change-freeze",
-    "policy-restart"
-   ],
-   "tokens": 1731
-  },
-  {
-   "q": 1,
-   "answer": "根据知识库文档 policy-ddl《大表 DDL 规定》，线上大表做 DDL 的规定如下：\n\n1. **适用范围**：超过 1000 万行的表（依据文档 policy-ddl）\n2. **执行工具**：必须使用 gh-ost 在线执行，禁止直接使用 ALTER TABLE（依据文档 policy-ddl）\n3. **执行时间窗口**：每天 02:00–04:00（依据文档 policy-ddl）\n4. **禁止执行时间**：\n   - 大促前 3 天到大促结束期间（依据文档 policy-ddl）\n   - 每月 1 日全天（依据文档 policy-ddl）\n\n这些规定确保了DDL操作对线上服务的影响最小化，并避免在业务高峰期或关键时期进行变更。",
-   "calls": 3,
-   "queries": [
-    "线上大表 DDL 操作规定"
-   ],
-   "seen": [
-    "policy-ddl",
-    "change-freeze",
-    "policy-restart"
-   ],
-   "tokens": 1811
-  },
-  {
-   "q": 2,
-   "answer": "报表库（report-mysql-02）每天 03:30 做全量备份，保留 14 天。该备份时间是报表库特有的，不遵循公司统一的 01:00 备份策略。\n\n依据文档：cmdb-report",
-   "calls": 3,
-   "queries": [
-    "报表库 备份 时间"
-   ],
-   "seen": [
-    "cmdb-report",
-    "faq-backup",
+    "policy-group",
+    "postmortem-2025-11-overbook",
     "glossary"
    ],
-   "tokens": 1740
+   "tokens": 1769
+  },
+  {
+   "q": 1,
+   "answer": "根据《团队订房规定》（文档 policy-group），20人以上的团队订房有以下规定：\n\n1. **订房渠道**：必须走团队协议价通道，不允许在OTA（在线旅行社）上直接下单。\n\n2. **下单时间**：仅限工作日的09:00–17:00之间下单。\n\n3. **暂停期**：以下时段暂停团队订房：\n   - 春节前15天至春节结束期间；\n   - 每月1日（结算日）。\n\n以上规定依据文档 policy-group。",
+   "calls": 3,
+   "queries": [
+    "团队订房规定 20人以上"
+   ],
+   "seen": [
+    "policy-group",
+    "postmortem-2025-11-overbook",
+    "glossary"
+   ],
+   "tokens": 1856
   },
   {
    "q": 2,
-   "answer": "报表库每天03:30做全量备份（依据文档 cmdb-report）。",
-   "calls": 5,
+   "answer": "根据知识库中的信息，西安古城四日游 XA-402 线路有特殊规定：由于兵马俑门票需要实名预约，该线路出发前 10 天以上可以免费退（依据文档 line-xian）。这与公司统一的出发前 7 天以上免费退的规则不同（依据文档 faq-refund）。\n\n因此，西安这条线路（XA-402）出发前 10 天以上可以免费退。\n\n依据文档：line-xian",
+   "calls": 4,
    "queries": [
-    "报表库 备份 时间",
-    "CMDB 报表库 备份"
+    "西安 线路 退改政策"
    ],
    "seen": [
-    "cmdb-report",
-    "faq-backup",
-    "glossary",
-    "cmdb-user",
-    "cmdb-order"
+    "line-xian",
+    "faq-refund",
+    "policy-weather"
    ],
-   "tokens": 4023
+   "tokens": 2838
+  },
+  {
+   "q": 2,
+   "answer": "根据西安古城四日游 XA-402 线路档案（文档 line-xian），该线路因兵马俑门票需实名预约，出发前 10 天以上可免费退；10 天以内则按公司统一规则扣费（即不适用常规的7天免费退政策）。\n\n因此，西安这条线（XA-402）出发前 **10 天以上** 可以免费退。  \n依据文档：line-xian。",
+   "calls": 3,
+   "queries": [
+    "西安线路 退订政策"
+   ],
+   "seen": [
+    "line-xian",
+    "faq-refund",
+    "policy-weather"
+   ],
+   "tokens": 1788
   },
   {
    "q": 3,
-   "answer": "根据搜索结果，库存数据库的从库名称是 **inventory-mysql-06**，该信息出自文档 `cmdb-inventory`。\n\n依据的文档编号：`cmdb-inventory`",
+   "answer": "根据搜索结果，厦门鼓浪屿三日游（线路编号 XM-302）的合作地接社是**鹭岛地接社**。\n\n依据文档：line-xiamen。",
    "calls": 2,
    "queries": [
-    "库存数据库 从库 名称"
+    "鼓浪屿 地接社"
    ],
    "seen": [
-    "cmdb-inventory",
+    "line-xiamen",
     "glossary",
-    "cmdb-user"
+    "postmortem-2026-05-delay"
    ],
-   "tokens": 926
+   "tokens": 1010
   },
   {
    "q": 3,
-   "answer": "根据搜索结果，库存数据库的从库名称是 **inventory-mysql-06**。\n\n依据文档编号：cmdb-inventory。",
+   "answer": "根据知识库中的信息，厦门鼓浪屿三日游（线路编号 XM-302）的合作地接社是**鹭岛地接社**。\n\n依据文档：line-xiamen。",
    "calls": 2,
    "queries": [
-    "库存数据库 从库 名称"
+    "鼓浪屿 地接社"
    ],
    "seen": [
-    "cmdb-inventory",
+    "line-xiamen",
     "glossary",
-    "cmdb-user"
+    "postmortem-2026-05-delay"
    ],
-   "tokens": 913
+   "tokens": 1010
   },
   {
    "q": 4,
-   "answer": "根据知识库文档 team-oncall，支付中台的值班群是 #pay-oncall。\n\n依据文档：team-oncall",
-   "calls": 4,
+   "answer": "根据知识库信息：\n\n- 昆明大理五日游（KM-501）的负责人是陈默，属于云南产品组（依据文档 line-kunming）\n- 云南产品组的值班群是 #yn-duty（依据文档 team-duty）\n\n因此，昆明大理那条线的负责人所在的组（云南产品组）的值班群是 #yn-duty。",
+   "calls": 3,
    "queries": [
-    "pay-mysql-03 负责人",
-    "支付中台 值班群"
+    "昆明大理线路 负责人",
+    "云南产品组 值班群"
    ],
    "seen": [
-    "cmdb-pay",
-    "postmortem-2026-05-lock",
-    "cmdb-user",
-    "team-oncall"
+    "line-kunming",
+    "line-dali",
+    "line-chengdu",
+    "team-duty",
+    "calendar-blackout",
+    "line-sanya"
    ],
-   "tokens": 2939
+   "tokens": 1994
   },
   {
    "q": 4,
-   "answer": "根据知识库文档 team-oncall，支付中台团队的值班群是 #pay-oncall。\n\n依据文档：team-oncall",
+   "answer": "根据知识库信息，昆明大理五日游（KM-501）的负责人是陈默，属于云南产品组（依据文档 line-kunming）。而云南产品组的值班群是 #yn-duty（依据文档 team-duty）。\n\n因此，昆明大理那条线的负责人所在的组，值班群是 #yn-duty。",
+   "calls": 3,
+   "queries": [
+    "昆明大理线路 负责人",
+    "云南产品组 值班群"
+   ],
+   "seen": [
+    "line-kunming",
+    "line-dali",
+    "line-chengdu",
+    "team-duty",
+    "calendar-blackout",
+    "line-sanya"
+   ],
+   "tokens": 1986
+  },
+  {
+   "q": 5,
+   "answer": "根据知识库文档：\n\n1. 针对2026年3月8日西藏线游客高原反应送医事件，公司后续修订了《旅行意外险规定》，要求海拔3000米以上的高原线路必须额外加购高原险（依据文档 postmortem-2026-03-altitude）。\n\n2. 当前旅行意外险保额最低为50万元（依据文档 policy-insurance）。",
    "calls": 4,
    "queries": [
-    "pay-mysql-03 负责人",
-    "支付中台 值班群"
+    "高原反应 规范"
    ],
    "seen": [
-    "cmdb-pay",
-    "postmortem-2026-05-lock",
-    "cmdb-user",
-    "team-oncall"
+    "postmortem-2026-03-altitude",
+    "policy-insurance",
+    "policy-group"
    ],
-   "tokens": 2869
+   "tokens": 2900
   },
   {
    "q": 5,
-   "answer": "根据《应用连接池规范》（文档 policy-pool），2026-06 修订后，**每个应用实例的数据库连接池上限为 25**。\n\n该规范还要求：数据库的 `max_connections` 不得低于“应用实例数 × 连接池上限 × 1.2”，且扩容应用前必须按此公式核对数据库容量。\n\n依据文档：policy-pool",
-   "calls": 3,
+   "answer": "根据知识库中的文档：\n\n- 关于高原反应送医事件后的规范：2026-03-08 西藏线游客高原反应送医事件后，公司修订了《旅行意外险规定》，提高了保额，并对高原线路强制加购高原险（依据文档 postmortem-2026-03-altitude）。\n\n- 当前意外险保额最低要求：自2026-06修订后，每位游客的旅行意外险保额不低于50万元；且海拔3000米以上的高原线路，还必须额外加购高原险（依据文档 policy-insurance）。",
+   "calls": 4,
    "queries": [
-    "连接数打满 事故 规范 连接池上限"
+    "高原反应 规范"
    ],
    "seen": [
-    "postmortem-2025-11-conn",
-    "policy-pool",
-    "postmortem-2026-05-lock"
+    "postmortem-2026-03-altitude",
+    "policy-insurance",
+    "policy-group"
    ],
-   "tokens": 1918
-  },
-  {
-   "q": 5,
-   "answer": "根据知识库中的《应用连接池规范》（文档编号：policy-pool），在2025年12月首次制定时规定每个应用实例的数据库连接池上限为30；该规范于2026年6月修订，将上限下调为**25**。\n\n该修订正是对之前连接数打满事故（如 postmortem-2025-11-conn 中所述）的响应措施之一，同时新增了数据库容量前置校验要求：扩容前须确保数据库 `max_connections` ≥ 应用实例数 × 连接池上限 × 1.2。\n\n因此，**当前每个应用实例的连接池上限是 25**。  \n依据文档：policy-pool。",
-   "calls": 3,
-   "queries": [
-    "连接数打满 事故 规范"
-   ],
-   "seen": [
-    "postmortem-2025-11-conn",
-    "policy-pool",
-    "postmortem-2026-05-lock"
-   ],
-   "tokens": 1974
+   "tokens": 2951
   },
   {
    "q": 6,
-   "answer": "是的，以前遇到过类似问题。在2026年3月8日，user-mysql-04数据库出现写入全部失败但读取正常的情况，原因是binlog撑满了数据盘，导致系统报错errno 28（No space left on device）（依据文档 postmortem-2026-03-disk）。\n\n当时的处理方法是：\n1. 使用 `PURGE BINARY LOGS` 清理了7天前的binlog，临时释放磁盘空间；\n2. 将数据盘扩容至2TB；\n3. 后续改进措施包括：将binlog保留时间从30天缩短至7天，并增加了磁盘使用率80%的告警机制。",
+   "answer": "根据复盘文档《2025-11-12 成都线酒店超售》（文档编号：postmortem-2025-11-overbook），公司确实遇到过客人到店无房的情况：\n\n- **事件背景**：2025年国庆前，CD-301线路扩团至36个团，每团预占30间夜，共需1080间夜，但春熙路假日酒店仅提供1000间夜配额，导致最后两个团（共约60人）抵达时无房。\n\n- **当时处理方式**：\n  - 当晚将两个团全体客人**免费升级**至同地段更高档的宽窄巷子院子酒店；\n  - 向每位客人**赔付200元现金**；\n  - 同步启动应急沟通，由地接经理现场致歉并发放补偿。\n\n该事件直接推动公司出台了《团队订房规定》，明确要求“加开团前必须核对酒店实时配额”，并纳入线路立项审批前置条件。\n\n（依据文档：postmortem-2025-11-overbook）",
    "calls": 3,
    "queries": [
-    "数据库写入失败 读取正常"
+    "酒店无房 客人到店 处理流程"
    ],
    "seen": [
-    "postmortem-2026-03-disk",
-    "postmortem-2026-05-lock",
-    "cmdb-order"
+    "runbook-complaint",
+    "postmortem-2025-11-overbook",
+    "runbook-delay"
    ],
-   "tokens": 2010
+   "tokens": 2105
   },
   {
    "q": 6,
-   "answer": "是的，以前遇到过类似问题。2026年3月8日，user-mysql-04数据库就出现了“写不进去但读没问题”的情况（依据文档 postmortem-2026-03-disk）。\n\n**原因**：binlog 文件保留时间过长（30天），叠加登录日志写入量翻倍，导致1TB数据盘被撑满，系统报错 `errno 28 (No space left on device)`，从而拒绝所有写入操作，但读取不受影响。\n\n**当时处理方法**：\n1. **紧急处置**：执行 `PURGE BINARY LOGS` 命令，清理了7天前的所有 binlog，立即释放磁盘空间；\n2. **临时扩容**：将数据盘从1TB扩容至2TB，增加冗余；\n3. **长期改进**：将 binlog 保留策略从30天缩短为7天，并新增磁盘使用率80%的告警机制，以便提前干预。\n\n建议您先检查当前数据库所在磁盘的使用率和 MySQL 错误日志中是否出现 `errno 28`。",
+   "answer": "是的，公司曾遇到过客人到达酒店却被告知无房的情况。具体案例发生在2025年11月12日的成都线路（CD-301），因国庆前扩团至36个团，每团预占30间房，共需1080间夜，超出了春熙路假日酒店承诺的1000间夜配额，导致最后两个团的客人到店时无房。\n\n当时的处理方式是：\n- 当晚将这两个团的客人免费升级安置到宽窄巷子院子酒店；\n- 每位客人赔付200元。\n\n该事件后续推动制定了《团队订房规定》，明确要求“加开团前必须先核对酒店配额”。\n\n依据文档：postmortem-2025-11-overbook。",
    "calls": 3,
    "queries": [
-    "数据库写入失败 读取正常"
+    "酒店无房 客人 到达 处理"
    ],
    "seen": [
-    "postmortem-2026-03-disk",
-    "postmortem-2026-05-lock",
-    "cmdb-order"
+    "runbook-complaint",
+    "runbook-delay",
+    "postmortem-2025-11-overbook"
    ],
-   "tokens": 2194
+   "tokens": 2050
   },
   {
    "q": 7,
-   "answer": "根据知识库文档，order-mysql-01 的负责人是周岚（交易数据库组），而 user-mysql-04 的负责人也是周岚（交易数据库组）（依据文档 cmdb-user）。因此，周岚除了负责 order-mysql-01 外，还负责 user-mysql-04。\n\n此外，搜索结果中没有显示周岚负责其他数据库的信息。",
+   "answer": "根据知识库信息，成都三日游（CD-301）的负责人是周岚（西南产品组），她还负责大理洱海四日游（DL-401）。\n\n依据文档：line-chengdu 和 line-dali。",
+   "calls": 3,
+   "queries": [
+    "成都线路 负责人",
+    "周岚 负责线路"
+   ],
+   "seen": [
+    "line-chengdu",
+    "team-duty",
+    "line-xian",
+    "line-dali"
+   ],
+   "tokens": 1867
+  },
+  {
+   "q": 7,
+   "answer": "根据知识库搜索结果，周岚（西南产品组）负责成都三日游 CD-301（文档 line-chengdu）和大理洱海四日游 DL-401（文档 line-dali）。因此，成都线路的负责人周岚还负责大理洱海四日游。\n\n依据文档：line-chengdu 和 line-dali。",
    "calls": 5,
    "queries": [
-    "order-mysql-01 负责人",
-    "周岚 负责的数据库"
+    "成都线路 负责人",
+    "西南产品组 周岚",
+    "西南产品组 负责线路",
+    "周岚 负责线路"
    ],
    "seen": [
-    "cmdb-order",
-    "cmdb-inventory",
-    "cmdb-user",
-    "cmdb-report"
+    "line-chengdu",
+    "team-duty",
+    "line-xian",
+    "line-sanya",
+    "line-dali"
    ],
-   "tokens": 3872
+   "tokens": 4506
   },
   {
-   "q": 7,
-   "answer": "根据知识库文档 cmdb-order（编号：cmdb-order）和 cmdb-user（编号：cmdb-user），order-mysql-01 的负责人周岚还负责 user-mysql-04 数据库。",
+   "q": 8,
+   "answer": "搜索结果再次返回了 \"line-sanya\" 文档，但之前已确认该文档未包含儿童票的具体信息。知识库中没有其他关于三亚线路儿童票政策的文档。因此，我无法提供三亚线路儿童票的具体计算方式。\n\n依据的文档编号：line-sanya。",
    "calls": 6,
    "queries": [
-    "order-mysql-01 负责人",
-    "order-mysql-01 负责人 周岚",
-    "周岚 负责人 数据库"
+    "三亚 儿童票",
+    "儿童票 政策",
+    "儿童 票价",
+    "SY-503 儿童票"
    ],
    "seen": [
-    "cmdb-order",
-    "cmdb-inventory",
-    "cmdb-user",
-    "cmdb-report",
-    "team-oncall"
+    "line-sanya",
+    "line-xian",
+    "line-dali",
+    "faq-refund",
+    "policy-group",
+    "policy-weather",
+    "glossary",
+    "line-chengdu",
+    "line-kunming"
    ],
-   "tokens": 5611
+   "tokens": 5803
   },
   {
    "q": 8,
-   "answer": "搜索结果仍然没有提供 cache-redis-02 的 maxmemory 配置信息。知识库中没有找到相关文档，因此我无法确定 cache-redis-02 的最大内存配置。\n\n依据的文档编号：无。",
+   "answer": "仍然没有找到明确的儿童票政策文档。根据现有知识库内容，无法确定三亚线路儿童票的具体计算方式。可能该信息未录入知识库，或需联系产品负责人赵一（海岛产品组）进一步确认。\n\n依据文档：line-sanya（编号 line-sanya），其中未包含儿童票说明；其他搜索结果亦无相关规则。",
    "calls": 5,
    "queries": [
-    "cache-redis-02 maxmemory",
-    "Redis 配置 maxmemory",
-    "cache-redis-02 内存配置"
+    "三亚 儿童票",
+    "儿童票 政策",
+    "儿童 价格 收费"
    ],
    "seen": [
-    "cmdb-redis",
-    "runbook-redis",
-    "postmortem-2025-11-conn"
+    "line-sanya",
+    "line-xian",
+    "line-dali",
+    "faq-refund",
+    "policy-group",
+    "policy-weather",
+    "line-chengdu"
    ],
-   "tokens": 4293
-  },
-  {
-   "q": 8,
-   "answer": "再次搜索“cache-redis-02 配置”仍然只返回了之前已查看的 cmdb-redis 文档，且其中未包含 maxmemory 配置信息。其他相关文档（如 cmdb-order 和 postmortem-2025-11-conn）与 Redis 配置无关。\n\n由于知识库中没有提供 cache-redis-02 的 maxmemory 配置，我无法给出确切数值。建议联系负责人赵一（缓存组）或查阅 Redis 集群的实际配置文件获取该信息。\n\n依据的文档编号：cmdb-redis",
-   "calls": 4,
-   "queries": [
-    "cache-redis-02 maxmemory",
-    "cache-redis-02 配置"
-   ],
-   "seen": [
-    "cmdb-redis",
-    "runbook-redis",
-    "postmortem-2025-11-conn",
-    "cmdb-order"
-   ],
-   "tokens": 3072
+   "tokens": 4223
   }
  ],
  "_meta": {
   "model": "qwen-plus",
-  "date": "2026-11-24",
+  "date": "2026-12-02",
   "base_url": "maas.aliyuncs.com"
  }
 }

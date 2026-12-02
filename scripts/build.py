@@ -12,9 +12,8 @@
 - 单元号和 N.M 小节号包进 <span class="no">，宽屏时挂在正文左边距；表格里全是数字的列右对齐；
 - 导航按导读里的「### 第X部分」分组：每个部分下面表格里链到的单元归这个部分；
   部分标题和表格之间的说明（写给谁、先要会什么），在网页里挪到这个部分第一个单元的开头，导读里不再重复。
-- 每个 examples/uNN_*.py 构建时跑一遍（和 check.py 一样，调模型的加 --replay，不需要 key），
-  打印出来的内容放进默认收起的「输出」块，挂在正文第一次提到 `examples/uNN_*.py` 的段落后面，
-  跳过紧跟着的代码、表格、列表、图（那多半是节选的结果）；有例子在正文段落里一次没提到，就报错。
+- 实验末尾单独一行的「代码：`examples/uNN_*.py`」渲染成指向仓库源码的一行小字；
+  正文提到的例子不存在、或者有例子在正文里一次都没提到，就报错。例子的原始输出不上网页，正文自己讲清结果。
 """
 import html
 import json
@@ -25,12 +24,11 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
-import check
 import diagrams
 
 ROOT = Path(__file__).resolve().parent.parent
 CONTENT, SITE, OUT = ROOT / "content", ROOT / "scripts" / "site", ROOT / "docs" / "index.html"
-NAV_SKIP = ("做项目时", "面试常问", "自测", "延伸阅读", "导读")   # 这些二级标题不进导航
+NAV_SKIP = ("小结", "做项目时", "面试常问", "自测", "延伸阅读", "导读")   # 这些二级标题不进导航
 
 BLOCK_START = re.compile(r"^(#{1,4} |```|\||>|!\[|\s*(-|\d+\.) )")
 FIGURE = re.compile(r"^!\[([^\]]*)\]\((img/[\w.-]+\.svg)\)\s*$")
@@ -46,6 +44,8 @@ UNITNAME = re.compile(r"^单元\S+ ")
 _N = r"[约~≈±+\-−]?\s?[¥$]?\d[\d,]*(?:\.\d+)?%?(?: ?(?:个 token|token|秒|次|个|倍|轮|条|元|ms|KB|MB|k))?"
 NUMCELL = re.compile(rf"^{_N}(?: ?[/～~] ?{_N})*(?:（{_N}）)?$")
 EXAMPLE = re.compile(r"`examples/(u\d\d_\w+)\.py`")
+SOURCE = re.compile(r"^代码：(`examples/[\w/.-]+`(?:、`examples/[\w/.-]+`)*)$")
+REPO = "https://github.com/erha1499/learn-agent/blob/main/"
 STASH = re.compile(r"\x00(\d+)\x00")
 CJK = re.compile(r"[　-〿一-鿿＀-￯]")
 
@@ -85,11 +85,10 @@ class Unit:
 class Book:
     """跨单元共享的东西：单元表、已用的 id、小节编号、答案。"""
 
-    def __init__(self, units, answers, outputs):
+    def __init__(self, units, answers):
         self.files = {u.file: u.uid for u in units}
         self.answers = answers
-        self.outputs = outputs    # 例子名 -> (命令, 打印出来的内容)
-        self.shown = set()        # 已经放过输出块的例子
+        self.cited = set()        # 正文提到过的 uNN_*.py
         self.missing = []         # 没有答案的自测题
         self.ids = set()
         self.secnum = {}          # "21.6" -> 那一节的 id
@@ -150,14 +149,12 @@ class Renderer:
         self.out = []
         self.deep = None          # 当前折叠块所在的标题级别
         self.quiz = False
-        self.runs = []            # 刚提到、还没放输出块的例子
 
     def render(self, md):
         self.lines, self.i = md.split("\n"), 0
         while self.i < len(self.lines):
             line = self.lines[self.i]
             if re.match(r"^#{1,4} ", line):
-                self.flush_runs()
                 self.heading(line)
             elif line.startswith("```"):
                 self.code()
@@ -172,19 +169,9 @@ class Renderer:
             elif not line.strip():
                 self.i += 1
             else:
-                self.flush_runs()
                 self.para()
-        self.flush_runs()
         self.close_deep()
         return "\n".join(self.out)
-
-    def flush_runs(self):
-        """提到例子的段落，连同后面紧跟着的代码、表格、列表、图都过去了，再放输出块。"""
-        for stem in self.runs:
-            cmd, text = self.book.outputs[stem]
-            self.out.append(f'<details class="run"><summary title="{esc(cmd)}"><span class="kind">输出</span>'
-                            f'<code>{stem}.py</code></summary><pre>{esc(text)}</pre></details>')
-        self.runs = []
 
     def take_while(self, cond):
         start = self.i
@@ -295,13 +282,17 @@ class Renderer:
         self.i += 1
         buf += self.take_while(lambda s: s.strip() and not BLOCK_START.match(s))
         text = join_lines(buf)
-        self.out.append(f"<p>{self.book.inline(text)}</p>")
         for stem in EXAMPLE.findall(text):
-            if stem not in self.book.outputs:
+            if not (ROOT / "examples" / f"{stem}.py").exists():
                 sys.exit(f"正文提到的 examples/{stem}.py 不存在")
-            if stem not in self.book.shown:
-                self.book.shown.add(stem)
-                self.runs.append(stem)
+            self.book.cited.add(stem)
+        src = SOURCE.match(text)
+        if src:                                   # 实验末尾的「代码：…」：一行小字，链到仓库里的源码
+            links = "".join(f'<a href="{REPO}{path}" target="_blank" rel="noopener">{esc(path)}</a>'
+                            for path in re.findall(r"`([^`]+)`", src.group(1)))
+            self.out.append(f'<p class="src"><span class="vh">代码：</span>{links}</p>')
+        else:
+            self.out.append(f"<p>{self.book.inline(text)}</p>")
 
 
 def parts(guide):
@@ -388,31 +379,16 @@ def fill(template, **parts):
     return template
 
 
-def outputs():
-    """每个 uNN_*.py 跑一遍，跑法和 check.py 一样。返回 {例子名: (命令, 打印出来的内容)}。"""
-    paths = sorted((ROOT / "examples").glob("u[0-9][0-9]_*.py"))
-    with ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as pool:
-        done = list(pool.map(check.run, paths))
-    failed = [f"{p.name}：{(err.strip().splitlines() or ['?'])[-1]}" for p, code, _, err in done if code]
-    if failed:
-        sys.exit("这些例子跑不通：\n- " + "\n- ".join(failed))
-    out = {}
-    for p, _, stdout, _ in done:
-        replay = " --replay" if "--replay" in p.read_text(encoding="utf-8") else ""
-        out[p.stem] = (f"python examples/{p.name}{replay}", stdout.strip("\n").rstrip())
-    return out
-
-
 def main():
     answers = json.loads((CONTENT / "answers.json").read_text(encoding="utf-8"))
     units, intro = load()
-    book = Book(units, answers, outputs())
+    book = Book(units, answers)
     main_html = render_units(units, intro, book)
     if book.missing:
         sys.exit("这些自测题没有答案（answers.json 的键要和题目原文一样）：\n- " + "\n- ".join(book.missing))
-    unshown = sorted(book.outputs.keys() - book.shown)
-    if unshown:
-        sys.exit("这些例子在正文段落里没有以 `examples/uNN_*.py` 的写法提到，输出块没处放：" + "、".join(unshown))
+    uncited = sorted({p.stem for p in (ROOT / "examples").glob("u[0-9][0-9]_*.py")} - book.cited)
+    if uncited:
+        sys.exit("这些例子在正文里一次都没提到：" + "、".join(uncited))
     page = fill((SITE / "page.html").read_text(encoding="utf-8"),
                 css=(SITE / "style.css").read_text(encoding="utf-8") + diagrams.site_css(),
                 js="\n".join((SITE / name).read_text(encoding="utf-8") for name in ("app.js", "figures.js")),
@@ -421,7 +397,7 @@ def main():
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text(page, encoding="utf-8")
     print(f"{OUT.relative_to(ROOT)}：{len(units) - 1} 个单元，{len(answers)} 道自测题，"
-          f"{len(book.shown)} 个例子的输出，{len(page.encode()) // 1024} KB")
+          f"{len(book.cited)} 个例子，{len(page.encode()) // 1024} KB")
 
 
 if __name__ == "__main__":

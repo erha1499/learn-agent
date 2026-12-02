@@ -9,10 +9,10 @@
 from _llm import chat, replay_or_run
 
 TEXTS = {
-    "中文": "数据库连接数打满，应用报错 Too many connections，请帮忙看看是什么原因。",
-    "英文": "The database ran out of connections and the app reports Too many connections. Please help find the cause.",
-    "JSON": '{"root_cause_id": "MYSQL_MAX_CONNECTIONS", "confidence": 0.9, "evidence": ["E2", "E5"]}',
-    "日志": "2026-11-21 14:05:31 [ERROR] HikariPool-1 - Connection is not available, request timed out after 30000ms.",
+    "中文": "这周六从上海飞成都，想中午之前到，帮我挑一班最便宜的航班，顺便看看那晚住哪儿。",
+    "英文": "Fly from Shanghai to Chengdu this Saturday, arriving before noon. Find me the cheapest flight and a hotel for that night.",
+    "JSON": '{"flight": "MU5401", "depart": "08:20", "arrive": "11:25", "price": 640, "seats": 9}',
+    "日志": "2026-12-14T09:21:07+08:00 [INFO] fare_search route=SHA-CTU date=2026-12-19 results=5 latency_ms=132",
     "数字": "12345678901234567890",
 }
 

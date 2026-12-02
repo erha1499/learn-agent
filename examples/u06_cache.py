@@ -18,13 +18,13 @@ from _llm import chat, replay_or_run
 
 DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mini_skills")
 MANUALS = "\n\n".join(open(os.path.join(DIR, n, "SKILL.md"), encoding="utf-8").read() for n in sorted(os.listdir(DIR)))
-BASE = ("你是数据库值班助手。先用工具查清楚，再下结论，不要猜。结论必须引用证据编号。\n\n排查手册：\n\n" + MANUALS) * 2
-STEPS = ["[证据 E1] 监控：连接数 1000/1000，CPU 38%，每分钟慢查询 3 条",
-         "[证据 E2] 慢日志：Query_time 1.21，Rows_examined 3200",
-         "[证据 E3] 错误日志：Too many connections ×40",
-         "[证据 E4] 变更记录：14:00 应用扩容到 40 个实例",
-         "[证据 E5] 连接池配置：每个应用实例最大 30 个连接",
-         "[证据 E6] 告警：14:01 连接数超过 95%"]
+BASE = ("你是出行规划助手。先用工具查清楚再推荐，不要凭印象。推荐必须引用证据编号。\n\n出行手册：\n\n" + MANUALS) * 2
+STEPS = ["[证据 E1] 航班：12-19 上海 → 昆明 4 班，KY8256 06:55 → 10:30 ¥430 余票 7",
+         "[证据 E2] 酒店：12-19 昆明 4 家，翠湖边有房的最便宜是翠湖宾馆 ¥560",
+         "[证据 E3] 天气：12-19 昆明 晴，4～17℃，降水概率 0%",
+         "[证据 E4] 景点：12-20 云南省博物馆开放，余票 120",
+         "[证据 E5] 交通：长水机场到翠湖打车约 50 分钟，约 ¥90",
+         "[证据 E6] 餐厅：翠湖边过桥米线店 12-19 晚可订"]
 PRICE = 0.8  # qwen-plus 输入单价，元/百万 token（2026-11 公开价目，以控制台为准）
 
 
@@ -42,7 +42,7 @@ def conversation(mode, run_id):
             tail = [{"role": "user", "content": state + "下一步查什么？一句话。"}]
         if mode == "C":
             system = {"role": "system", "content": [{"type": "text", "text": system["content"], "cache_control": {"type": "ephemeral"}}]}
-        first = [{"role": "user", "content": "order-mysql-01 下单接口大量报错，帮忙看看"}]
+        first = [{"role": "user", "content": "这周六去昆明住一晚，酒店要在翠湖边上，机票加住宿不超过 1000，帮我安排一下"}]
         msgs = [system] + first + history + (tail or [{"role": "user", "content": "下一步查什么？一句话。"}])
         u = chat(msgs, max_tokens=20)["usage"]
         d = u.get("prompt_tokens_details") or {}

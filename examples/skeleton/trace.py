@@ -8,8 +8,8 @@
 
 def spans(job, events, model, provider="dashscope", capture_content=False):
     t0 = events[0]["ts"]
-    root = {"name": "invoke_agent oncall", "start": 0.0, "end": round(events[-1]["ts"] - t0, 2), "children": [],
-            "attributes": {"gen_ai.operation.name": "invoke_agent", "gen_ai.agent.name": "oncall",
+    root = {"name": "invoke_agent trip-planner", "start": 0.0, "end": round(events[-1]["ts"] - t0, 2), "children": [],
+            "attributes": {"gen_ai.operation.name": "invoke_agent", "gen_ai.agent.name": "trip-planner",
                            "gen_ai.provider.name": provider, "gen_ai.request.model": model,
                            "gen_ai.conversation.id": job["session_id"], "app.job_id": job["job_id"],
                            "app.config_id": job["config_id"], "app.attempts": job["attempts"]}}

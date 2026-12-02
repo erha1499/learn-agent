@@ -10,7 +10,7 @@ from mini_eval import SYSTEM, TOOLS
 
 def behavior_config():
     return {
-        "agent": "oncall",
+        "agent": "trip-planner",
         "model": "qwen-plus",
         "params": {},                                   # temperature 等；空表示用服务端默认值
         "system_prompt": SYSTEM,                        # 提示词原文，不是“v3”这样的标签

@@ -2,210 +2,210 @@
  "S1": [
   {
    "style": "原始问法",
-   "text": "order-mysql-01 下单接口从 14:00 开始大量报错，帮忙看看",
+   "text": "这周六从上海飞成都，想中午之前到，帮我挑一班最便宜的",
    "problems": [],
-   "pred": "MAX_CONNECTIONS",
+   "pred": "MU5401",
    "calls": 2
   },
   {
    "style": "口语化",
-   "text": "兄弟们，order-mysql-01 下单接口从14:00起疯狂报错，帮忙瞅一眼？",
+   "text": "这周六上海飞成都，想中午前到，有便宜的航班推荐吗？",
    "problems": [],
-   "pred": "MAX_CONNECTIONS",
-   "calls": 4
+   "pred": "MU5401",
+   "calls": 2
   },
   {
    "style": "信息更少",
-   "text": "order-mysql-01 下单接口从14:00开始大面积不可用。",
+   "text": "这周六上海飞成都，想中午前到，帮忙看看合适的航班。",
    "problems": [],
-   "pred": "MAX_CONNECTIONS",
+   "pred": "MU5401",
    "calls": 2
   },
   {
    "style": "夹带无关信息",
-   "text": "对了，下周站会我想提下灰度发布流程优化～顺便问下，order-mysql-01 下单接口从14:00起一直报错，有空帮忙看看吗？哦还有，咖啡机又坏了……",
+   "text": "啊对了，这周六我得去成都见客户——上海飞成都，想中午前到，顺便帮我挑个便宜点的航班哈～刚改完PPT累死了……",
    "problems": [],
-   "pred": "MAX_CONNECTIONS",
-   "calls": 4
-  },
-  {
-   "style": "错误猜测",
-   "text": "order-mysql-01 下单接口从14:00开始大量报错，是不是网络抖动或者SLB转发异常了？帮忙排查下？",
-   "problems": [],
-   "pred": "MAX_CONNECTIONS",
-   "calls": 3
-  },
-  {
-   "style": "中英混杂",
-   "text": "order-mysql-01 下单接口 from 14:00 开始 error rate 爆表，5xx 涨得飞快，log里全是 connection timeout？麻烦 quick look 一下？",
-   "problems": [],
-   "pred": "MAX_CONNECTIONS",
+   "pred": "MU5401",
    "calls": 2
   },
   {
-   "style": "长篇抱怨",
-   "text": "救命啊！！order-mysql-01 下单接口从今天14:00开始就疯了一样报错，用户投诉电话都打爆了，运营说转化率断崖式下跌，客服在群里狂@我，老板刚发消息问‘是不是大促前的系统性风险’，我连晚饭都没吃上，求各位大佬火速支援！！！",
+   "style": "错误猜测",
+   "text": "这周六上海飞成都，想中午前到，最便宜那班应该就行吧？反正时间也来得及……",
    "problems": [],
-   "pred": "MAX_CONNECTIONS",
-   "calls": 3
+   "pred": "MU5401",
+   "calls": 2
+  },
+  {
+   "style": "中英混杂",
+   "text": "This Saturday Shanghai → Chengdu, need to arrive before noon — any cost-effective flight options? Budget is tight, so pls prioritize price + AM arrival.",
+   "problems": [
+    "没有原来的城市"
+   ]
+  },
+  {
+   "style": "长篇抱怨",
+   "text": "救命，上周订票真的踩坑踩麻了！选了个号称‘早班’结果12:45才落地成都，害得我客户都等急了，会议室还被占了半小时……所以这周六上海飞成都，我发誓必须中午12点前到！而且预算真的超紧，能省一点是一点，拜托一定帮我盯牢时间+价格两个硬指标，别再让我对着延误通知干瞪眼了……",
+   "problems": [],
+   "pred": "MU5401",
+   "calls": 2
   }
  ],
  "S2": [
   {
    "style": "原始问法",
-   "text": "报表页面打开要一分钟，report-mysql-02 是不是有问题",
+   "text": "这周六去西安，最便宜的那班就行，帮我挑一下",
    "problems": [],
-   "pred": "SLOW_SQL",
+   "pred": "MU2155",
    "calls": 2
   },
   {
    "style": "口语化",
-   "text": "report-mysql-02 打开报表咋这么慢？卡一分钟了…",
+   "text": "这周六去西安， cheapest那班有吗？有票就帮我捞一下～",
    "problems": [],
-   "pred": "SLOW_SQL",
-   "calls": 3
+   "pred": "MU2155",
+   "calls": 2
   },
   {
    "style": "信息更少",
-   "text": "报表页面打开要一分钟，report-mysql-02 好像不太对劲",
+   "text": "这周六去西安，最便宜的那班还有票吗？",
    "problems": [],
-   "pred": "SLOW_SQL",
-   "calls": 3
+   "pred": "MU2155",
+   "calls": 2
   },
   {
    "style": "夹带无关信息",
-   "text": "对了，下周的权限迁移需求文档我发群里了哈～顺便问下，报表页面打开要一分钟，report-mysql-02 是不是有问题？还有咖啡机又不出热水了……",
+   "text": "啊对了，刚改完PPT第三版……这周六去西安，最便宜的那班就行，帮我挑一下哈，谢谢！（咖啡凉了）",
    "problems": [],
-   "pred": "SLOW_SQL",
-   "calls": 3
+   "pred": "MU2155",
+   "calls": 2
   },
   {
    "style": "错误猜测",
-   "text": "报表页面打开要一分钟，report-mysql-02 是不是磁盘满了？或者IO打满了？",
+   "text": "这周六去西安，最便宜的那班应该就行吧？我看日历上写着‘宜出行’……",
    "problems": [],
-   "pred": "SLOW_SQL",
-   "calls": 3
+   "pred": "MU2155",
+   "calls": 2
   },
   {
    "style": "中英混杂",
-   "text": "报表页面 load time 直接飙到 60s，report-mysql-02 的 latency 是不是 spike 了？查了下监控好像没告警啊…",
-   "problems": [],
-   "pred": "SLOW_SQL",
-   "calls": 3
+   "text": "This Saturday to Xi’an — just the most budget-friendly flight available, pls help me pick one? No need for premium or anything, basic economy is totally fine.",
+   "problems": [
+    "没有原来的城市"
+   ]
   },
   {
    "style": "长篇抱怨",
-   "text": "救命！报表页面打开要整整一分钟！！！测试同学等结果等得都去吃第三顿午饭了，运营催数据催到在钉钉上连发5个感叹号，老板刚在周会问‘为什么BI看板响应这么慢’，我现在盯着 report-mysql-02 的页面转圈圈转了快十次了，再这样下去我今晚又要通宵调参了！！！",
+   "text": "救命，上周抢高铁票卡在支付页刷了八次全失败，前天订机票又遇到系统提示‘库存同步延迟’结果下单后秒没，气得我连喝三杯冰美式——这周六必须去西安，求你一定帮我盯紧最便宜的那班，别又是显示有票点进去就售罄，我真的会哭出来的！！",
    "problems": [],
-   "pred": "SLOW_SQL",
-   "calls": 3
+   "pred": "MU2155",
+   "calls": 2
   }
  ],
  "S3": [
   {
    "style": "原始问法",
-   "text": "支付回调一直超时，pay-mysql-03 帮忙查一下",
+   "text": "这周六去昆明住一晚，酒店要在翠湖边上，机票加住宿一共不超过 1000，帮我挑航班",
    "problems": [],
-   "pred": "LOCK_WAIT",
+   "pred": "KY8256",
    "calls": 2
   },
   {
    "style": "口语化",
-   "text": "pay-mysql-03 这边能帮忙看下支付回调老超时不？",
+   "text": "这周六去昆明住一晚，得在翠湖边上订酒店，机票+住宿总共不能超1000，帮忙看看有啥合适的航班？",
    "problems": [],
-   "pred": "LOCK_WAIT",
-   "calls": 4
+   "pred": "KY8256",
+   "calls": 3
   },
   {
    "style": "信息更少",
-   "text": "支付回调一直失败，pay-mysql-03 帮忙看看",
+   "text": "这周六去昆明住一晚，酒店要翠湖边的，机票加住宿一共不能超过1000，帮我挑航班。",
    "problems": [],
-   "pred": "LOCK_WAIT",
+   "pred": "KY8256",
    "calls": 2
   },
   {
    "style": "夹带无关信息",
-   "text": "对了下周要上线的优惠券配置文档我发你邮箱了哈～另外支付回调一直超时，pay-mysql-03 帮忙查一下？",
+   "text": "啊对了，刚改完PPT第三版……这周六去昆明住一晚，酒店要在翠湖边上，机票加住宿一共不超过1000，帮我挑航班～晚上还得回公司复盘呢。",
    "problems": [],
-   "pred": "LOCK_WAIT",
+   "pred": "KY8256",
    "calls": 2
   },
   {
    "style": "错误猜测",
-   "text": "支付回调一直超时，是不是网络抖动或者 proxy 转发慢了？pay-mysql-03 帮忙确认下？",
+   "text": "这周六去昆明住一晚，酒店要在翠湖边上，机票加住宿一共不超过1000，帮我挑航班——最便宜那班应该就行吧？反正时间也还凑合。",
    "problems": [],
-   "pred": "LOCK_WAIT",
-   "calls": 4
+   "pred": "KY8256",
+   "calls": 2
   },
   {
    "style": "中英混杂",
-   "text": "payment callback consistently timeouting… pay-mysql-03 能帮忙 check 一下吗？是不是 connection pool 满了 or query latency 突然升高？",
-   "problems": [],
-   "pred": "LOCK_WAIT",
-   "calls": 4
+   "text": "This Saturday going to Kunming for an overnight stay, hotel must be lakeside at Cuihu — no compromise. Total budget: flight + accommodation ≤ ¥1000 CNY. Can you help me pick a suitable flight?",
+   "problems": [
+    "没有原来的城市"
+   ]
   },
   {
    "style": "长篇抱怨",
-   "text": "天啊这都第7次告警了！用户投诉电话快被打爆了，订单状态卡在‘支付中’根本刷不出来，客服那边已经没法解释了，APP端一直在转圈圈，运营说今天GMV直接掉了15%，求求了pay-mysql-03赶紧帮忙看看支付回调为啥一直超时啊！！！",
+   "text": "唉真的烦死了，上周订三亚结果酒店临时关店，前天想抢高铁票又秒光……这周六我铁了心要去昆明住一晚，翠湖边！必须翠湖边！不是‘附近’是‘边上’！而且机票加住宿死卡1000以内，一分都不能超，之前搜出来一堆看着便宜点进去就加价，或者标着含税点开税费翻倍……求你帮我看看到底哪趟航班能让我安安心心订上房、不超支、还不用折腾转机！",
    "problems": [],
-   "pred": "LOCK_WAIT",
+   "pred": "H-KM-01",
    "calls": 2
   }
  ],
  "S4": [
   {
    "style": "原始问法",
-   "text": "user-mysql-04 写入全部失败，读好像还正常",
+   "text": "这周想去厦门玩一天，主要是上鼓浪屿走走。本来打算周六去，要是周六下雨就改周日，帮我挑一班上午到的",
    "problems": [],
-   "pred": "DISK_FULL",
-   "calls": 4
+   "pred": "MF8504",
+   "calls": 3
   },
   {
    "style": "口语化",
-   "text": "user-mysql-04 写不进去了，读还能用，谁看下？",
+   "text": "这周想去厦门玩一天，重点是鼓浪屿逛逛～本来想周六去，但听说那天要下雨，那就挪到周日吧，麻烦帮看看周日上午能到的航班哈！",
    "problems": [],
-   "pred": "DISK_FULL",
-   "calls": 4
+   "pred": "MF8504",
+   "calls": 2
   },
   {
    "style": "信息更少",
-   "text": "user-mysql-04 数据写入失败了",
+   "text": "这周想去厦门玩一天，主要上鼓浪屿走走。周六去不了，改周日，需要一班周日上午到的。",
    "problems": [],
-   "pred": "DISK_FULL",
+   "pred": "MF8504",
    "calls": 4
   },
   {
    "style": "夹带无关信息",
-   "text": "对了，新报表需求下周初能给个排期吗？——哦差点忘了，user-mysql-04 写入全挂了，读还行，顺手帮忙瞄一眼哈～",
+   "text": "啊刚开完会头还有点晕…对了，这周想抽一天去厦门玩，就纯散个步，重点是鼓浪屿走走。本来盯上周六了，结果天气预报说不行，那就周日咯～帮我挑一班周日上午到的就行，别太早赶路那种～（顺带问下你们食堂今天有红烧肉吗？）",
    "problems": [],
-   "pred": "DISK_FULL",
-   "calls": 2
+   "pred": "MF8504",
+   "calls": 3
   },
   {
    "style": "错误猜测",
-   "text": "user-mysql-04 写入全部失败，读好像还正常……是不是主从同步断了或者 binlog 被关了？",
+   "text": "这周想去厦门玩一天，主要是上鼓浪屿走走。本来打算周六去，要是周六下雨就改周日——不过那天应该不下雨吧？反正帮我挑一班上午到的，最便宜那班应该就行吧？",
    "problems": [],
-   "pred": "DISK_FULL",
-   "calls": 4
+   "pred": "MF8504",
+   "calls": 3
   },
   {
    "style": "中英混杂",
-   "text": "user-mysql-04 write totally failed — all INSERT/UPDATE returning errors, but SELECT is still working fine… anyone check the connection pool or innodb status?",
-   "problems": [],
-   "pred": "DISK_FULL",
-   "calls": 4
+   "text": "This week想day trip去Xiamen，mainly just stroll around Gulangyu～originally planned for Saturday，but if it rains，then Sunday it is. Could you help check a flight that arrives in the morning on Sunday？Preferably not too early，like after 9am？Thanks！",
+   "problems": [
+    "没有原来的城市"
+   ]
   },
   {
    "style": "长篇抱怨",
-   "text": "救命啊！！user-mysql-04 写入全部失败已经快20分钟了！！订单根本落不了库，下游实时看板全变灰色，客服那边催了三轮说用户投诉下单没反应，连个日志都打不进去，运维大佬们快救救孩子吧！！！",
+   "text": "唉真的服了，上周订票时候光看价格没看时间，结果飞到都下午三点了，鼓浪屿船票全约满，码头排了四十分钟队，最后只在龙头路拍了三张照就赶末班船回来…所以这次我铁了心：必须这周去厦门玩一天，核心诉求就是上鼓浪屿慢慢走走、喝杯咖啡、不赶路！周六看着挺好结果天气预报说中到大雨，根本没法出门，只能委屈挪到周日——但周日也得是上午就落地的才行，不然又重蹈覆辙！求帮盯紧点，别再给我推那种11点才到或者得转机两小时的…真的谢天谢地！",
    "problems": [],
-   "pred": "DISK_FULL",
-   "calls": 4
+   "pred": "MF8504",
+   "calls": 2
   }
  ],
  "_meta": {
   "model": "qwen-plus",
-  "date": "2026-11-25",
+  "date": "2026-12-02",
   "base_url": "maas.aliyuncs.com"
  }
 }

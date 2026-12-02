@@ -1,6 +1,6 @@
 """单元七 · 接了一堆 MCP 服务器以后：40 个工具全给模型，还是让它先搜？
 
-工具目录在 examples/mini_catalog.py：40 个工具，来自 12 个“服务器”，有几组故意相近。8 个问题，每个都有该用的工具。
+工具目录在 examples/mini_catalog.py：40 个工具，来自 21 个“服务器”，有几组故意相近。8 个问题，每个都有该用的工具。
   A. 全部给：40 个工具的定义每一轮都发。
   B. 按需搜索：一开始只给一个 search_tools(query) 工具；它按字面相似度返回最像的 5 个工具，
      程序把这 5 个的完整定义加进工具列表，模型下一轮就能调用（Anthropic 的工具搜索、Claude Code 的延迟加载都是这个思路）。
@@ -15,10 +15,10 @@ from _llm import replay_or_run
 from mini_agent import run_agent
 from mini_catalog import CATALOG, QUESTIONS
 
-SYSTEM = "你是运维助手，用工具帮用户查问题或办事。先调用合适的工具，不要先回答。"
+SYSTEM = "你是出行助手，用工具帮用户查信息或办事。今天是 2026-12-14（星期一）。先调用合适的工具，不要先回答。"
 SEARCH = {"type": "function", "function": {
     "name": "search_tools", "description": "按关键词搜索可用的工具，返回最相关的 5 个工具的名字和说明；搜到之后就可以直接调用它们",
-    "parameters": {"type": "object", "properties": {"query": {"type": "string", "description": "想做的事，例如“查 MySQL 慢查询”"}},
+    "parameters": {"type": "object", "properties": {"query": {"type": "string", "description": "想做的事，例如“查高铁余票”"}},
                    "required": ["query"]}}}
 BY_NAME = {t["function"]["name"]: t for t in CATALOG}
 
