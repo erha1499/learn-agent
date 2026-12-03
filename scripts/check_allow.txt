@@ -6,7 +6,6 @@
 08 | 引用：Anthropic《The components of agent memory》，2026 年 11 月 | 0.655 0.838
 14 | 算术：拿平均正确率 86.7% 直接乘方算 pass^3 | 0.867
 15 | 引用：Anthropic 报告的 CORE-Bench 打分问题 | 96.124991 96.12
-16 | 设定：加权分的权重 | 0.25
 16 | 门槛：本书记分卡的 token 上限 | 6,000
 19 | 引用：Anthropic 2026 年 9 月发布 Claude Opus 5.5 的基准表和脚注 | 66.4 57.9 57.8 52.5
 19 | 引用：OpenAI 2026 年 2 月复核 SWE-bench Verified | 138 59.4
@@ -15,8 +14,7 @@
 21 | 门槛：记分卡的 token 上限 | 6,000
 23 | 门槛：门禁底线的 token 上限 | 6,000
 24 | 门槛：SLO 里的 token 上限 | 6,000
-25 | 换算：单元四 u04_harness 合并重复行后的 1,612 token，取整 | 1,600
-28 | 换算：单元四 u04_harness 合并重复行后的 1,612 token，取整 | 1,600
+27 | 换算：单元四 u04_harness 合并重复行后的 1,612 token，取整 | 1,600
 01 | 引用：Thinking Machines《Defeating Nondeterminism in LLM Inference》，2025 年 9 月，前 102 个 token 都一样 | 102
 03 | 算术：预算 1000 减去翠湖边还有房的最便宜酒店 560 | 440
 01 | 引用：百炼 qwen-plus 公开价（2026-11），输入命中缓存每百万 token | 0.16
@@ -24,7 +22,8 @@
 06 | 引用：百炼文档的显式缓存计价，第一次存下时按输入单价的 125% | 125
 14 | 算术：预算 1000 减去栈桥有房的最便宜酒店 560 | 440
 17 | 算术：预算 1000 减去有房的最便宜酒店 560 | 440
-25 | 算术：预算 1000 减去栈桥有房的最便宜酒店 560 | 440
+06 | 算术：预算 1000 减去栈桥有房的最便宜酒店 560 | 440
 09 | 引用：Anthropic《Introducing Contextual Retrieval》，2024 年 9 月，前 20 块检索失败率和知识库大小 | 5.7 500
 10 | 引用：Anthropic《Which Claude model should you build with?》，2026 年 11 月，SWE-bench Pro 子集上 Opus 5.5 的通过率和每题花费 | 95.3 0.29
 07 | 引用：Claude 文档《Skill authoring best practices》，SKILL.md 正文控制在 500 行以内 | 500
+11 | 引用：Anthropic《Safely scaling multi-agent teams with Claude Fable 5.2》，2026 年 11 月，千个 Agent 复现费马大定理的形式化证明用时 | 28.7

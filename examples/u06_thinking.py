@@ -1,4 +1,4 @@
-"""单元二十五 · 推理模型：打开“思考”，Agent 会更准吗？代价是多少？
+"""单元六 · 思考模式：打开“思考”，Agent 会更准吗？代价是多少？
 
 qwen-plus 可以用 enable_thinking 打开思考模式：回答之前先写一段推理（reasoning_content），这段推理也按输出 token 计费。
   A. 简单题：“9.11 和 9.9 哪个大？”开关思考各问 3 遍，看思考了多少 token、多花多少时间。
@@ -7,8 +7,8 @@ qwen-plus 可以用 enable_thinking 打开思考模式：回答之前先写一�
      D2 机票加酒店不超过 1000，栈桥有房的酒店最便宜 560：机票只能 440 以内，上午到的都超了，只有下午那班 430 的够
      D3 周六有雨，周日的天气服务没返回数据：周日下不下雨不知道，应答 UNKNOWN，说明缺周日的预报
 
-    python examples/u25_thinking.py            # 真调模型（36 次，思考模式每次一两千 token）
-    python examples/u25_thinking.py --replay
+    python examples/u06_thinking.py            # 真调模型（36 次，思考模式每次一两千 token）
+    python examples/u06_thinking.py --replay
 """
 from _llm import chat, replay_or_run
 from mini_trip import verdict
@@ -56,7 +56,7 @@ def run():
     return out
 
 
-r = replay_or_run("u25_thinking", run)
+r = replay_or_run("u06_thinking", run)
 avg = lambda xs: sum(xs) / len(xs)  # noqa: E731
 print("=== A. 简单题：9.11 和 9.9 哪个大？")
 for key, label in (("off", "不思考"), ("on", "思考")):

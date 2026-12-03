@@ -1,4 +1,4 @@
-"""单元二十八 · 面经里问什么：牛客上 2026 年的 Agent 面经，每道题有几篇问到？
+"""单元二十七 · 面经里问什么：牛客上 2026 年的 Agent 面经，每道题有几篇问到？
 
 来源是一份公开的牛客面经汇总（1390 篇，2026 年 1 到 11 月，汇总者已经去掉付费专栏、二手整理和更早的帖子），
 用飞书导出成 Markdown。原文带发帖人的学校等信息，不放进仓库；这里只放统计规则，录下的结果只有数字。
@@ -10,8 +10,8 @@
      有些规则容易撞上后端八股（Redis、分布式锁、短链设计），要求同一句里还出现 Agent、模型、工具这类词；
   4. 按发帖或面试月份分上半年（1～6 月）和下半年（7～11 月），比每道题的占比。
 
-    python examples/u28_survey.py 汇总文档.md     # 从汇总文档重新统计
-    python examples/u28_survey.py --replay       # 读录下的结果
+    python examples/u27_survey.py 汇总文档.md     # 从汇总文档重新统计
+    python examples/u27_survey.py --replay       # 读录下的结果
 """
 import json
 import os
@@ -19,7 +19,7 @@ import re
 import sys
 from collections import defaultdict
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "output", "u28_survey.json")
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "output", "u27_survey.json")
 AGENT = re.compile(r"agent|智能体|mcp|react\b|function[ _-]?call|工具调用|tool[ _]?call|harness|langgraph|a2a|多智能体|skill", re.I)
 CTX = re.compile(r"agent|智能体|模型|llm|ai|tool|工具|token|prompt|提示词|rag|mcp|skill|推理|生成|检索|向量|上下文|记忆|对话|助手|客服|评测|langgraph", re.I)
 AGX = re.compile(r"agent|智能体|worker|工具|模型", re.I)
@@ -89,7 +89,7 @@ RULES = [
     ("设计@ctx", "场景设计题：让你设计一个某某 Agent", r"设计一个.{0,10}(agent|智能体|系统|助手|客服)|让你(设计|做|开发|实现).{0,15}(agent|智能体|系统|助手)|从零.{0,6}(设计|搭)|场景(设计)?题", None),
 ]
 
-# 二十八单元的小节：标准题按分组归到哪一节
+# 二十七单元的小节：标准题按分组归到哪一节
 SECTION = {"工具": "工具和协议", "上下文": "上下文和记忆", "记忆": "上下文和记忆", "概念": "循环和架构", "循环": "循环和架构",
            "框架": "循环和架构", "意图": "循环和架构", "RAG": "RAG", "评测": "评测", "多Agent": "多 Agent 和验证",
            "可靠性": "调用、安全和生产", "安全": "调用、安全和生产", "工程": "调用、安全和生产", "Prompt": "调用、安全和生产",
@@ -167,7 +167,7 @@ elif len(sys.argv) > 1:
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(r, f, ensure_ascii=False, indent=1)
 else:
-    sys.exit("用法：python examples/u28_survey.py 汇总文档.md，或者加 --replay 读录下的结果")
+    sys.exit("用法：python examples/u27_survey.py 汇总文档.md，或者加 --replay 读录下的结果")
 
 pct = lambda x: f"{x * 100:.1f}%"  # noqa: E731
 print(f"面经 {r['posts']} 篇，其中 Agent 面经 {r['agent_posts']} 篇（有日期的：上半年 {r['dated']['H1']} 篇，下半年 {r['dated']['H2']} 篇）\n")

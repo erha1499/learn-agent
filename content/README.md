@@ -76,14 +76,13 @@
 
 ### 第五部分 面试专题
 
-写给准备 Agent 相关岗位面试的人，默认读过第一部分。把全书按面试的问法重新组织，补上前面没展开、但常考的两类问题：模型侧（Agent 的能力从哪来）和系统设计。
+写给准备 Agent 相关岗位面试的人，默认读过第一部分。把全书按面试的问法重新组织，补上前面没展开、但常考的两类问题：模型侧（能力从哪来、什么时候微调）和系统设计。
 
 | 单元 | 一句话核心 |
 |---|---|
-| [二十五 模型侧](25-model-side.md) | 判断力来自训练，不来自 harness；思考模式能修正算错，补不了缺失的领域知识，还会把成本放大 |
+| [二十五 模型侧](25-model-side.md) | 判断力来自训练，不来自 harness；知识放进检索，固定的行为才值得微调，微调和换模型都先建评测 |
 | [二十六 系统设计题](26-system-design.md) | 先问清任务、成功标准和出错代价，再决定哪些交给模型、哪些交给程序，最后讲清怎么证明它好用 |
-| [二十七 论文和产品](27-papers-and-products.md) | 每篇论文放进一条主线，说出它留下了什么；每次产品转折背后都是一次模型能力的变化 |
-| [二十八 高频题速查](28-interview-cheatsheet.md) | 按 545 篇 Agent 面经的真实频率排题：问得最多的是 Skill、记忆、上下文和 RAG；每题一两句答案、标出问到的比例和出处 |
+| [二十七 高频题速查](27-interview-cheatsheet.md) | 按 545 篇 Agent 面经的真实频率排题：问得最多的是 Skill、记忆、上下文和 RAG；每题一两句答案、标出问到的比例和出处 |
 
 
 ### 怎么用这份手册
@@ -95,4 +94,33 @@
 3. **带走**：每个单元末尾的「做项目时」是一张清单，做自己的项目时逐条对照。
 4. **检验**：「面试常问」是原理的口述压缩版，读懂原理后再看。里面的“我实测”是示范说法，数字来自本书的实验，面试时换成你自己跑出来的数字和自己的项目。最后合上文档做自测题，答案在 `answers.json`。
 
-文中的模型行为都在 qwen-plus 上实测（2026-11）。框架、基准、价格变化很快，涉及时效的地方注明了日期，以官方文档为准。Agent 的很多做法还没有定论，书里引用的厂商工程文章（以 Anthropic 为主）都注明了日期和模型，读的时候把它们当作某个时间点上的一种做法；单元二十七把这些文章按时间列在了一起。
+文中的模型行为都在 qwen-plus 上实测（2026-11）。框架、基准、价格变化很快，涉及时效的地方注明了日期，以官方文档为准。Agent 的很多做法还没有定论，书里引用的厂商工程文章（以 Anthropic 为主）都注明了日期和模型，读的时候把它们当作某个时间点上的一种做法；导读末尾按时间列了这些文章。
+
+### 厂商的工程文章
+
+| 时间 | 文章 | 核心观点 |
+|---|---|---|
+| 2024-09 | Introducing Contextual Retrieval | 给每块加上下文再建索引 |
+| 2024-11 | A statistical approach to model evaluations | 分数带标准误，按组聚类，配对比较 |
+| 2024-12 | Building effective agents | 先用最简单的形态 |
+| 2025-06 | How we built our multi-agent research system | 并行调研，token 约是对话的 15 倍 |
+| 2025-09 | Effective context engineering；Writing effective tools | 最小的高信号上下文；为 Agent 设计工具 |
+| 2025-10 | Agent Skills；Beyond permission prompts | 技能三层加载；先划沙箱边界 |
+| 2025-11 | Advanced tool use；Effective harnesses for long-running agents | 工具搜索、用代码调工具；功能清单交接 |
+| 2026-01 | Demystifying evals for AI agents | 评测的基本概念和起步规模 |
+| 2026-02 | C compiler with parallel Claudes；Infrastructure noise | 测试当裁判的并行；资源配置让成绩差 6 个点 |
+| 2026-03 | Harness design for long-running apps；Claude Code auto mode | 干活和评审分开；分类器代替审批 |
+| 2026-04 | Scaling Managed Agents；Claude Code quality postmortem | 会话、harness、沙箱解耦；harness 的改动也会让效果变差 |
+| 2026-04 | Seeing like an agent；Prompt caching is everything | 加工具的门槛要高；harness 围着缓存设计 |
+| 2026-05 | How we contain Claude across products | 风险 = 可能性 × 波及范围；白名单就是授权 |
+| 2026-06 | Dynamic workflows in Claude Code | 模型当场写 workflow，对付做一半、偏爱自己、忘目标 |
+| 2026-07 | The new rules of context engineering | 删掉八成系统提示词；新模型少给例子和硬规则 |
+| 2026-09 | Automating eval design and hillclimbing | 好评测集的四个特征；爬坡别改出只对评测有用的东西 |
+| 2026-10 | When to fold subagents；Agent automations | 按上下文拆，能并回主循环就并；定时 Agent 的读写规矩 |
+| 2026-11 | Agent memory；Strong safety evaluations；Automated red-teaming | 记忆分层；安全评测怎么做；自动红队 |
+| 2026-11 | Claude Code verification；Multi-agent teams with Fable 5.2；Which model | 检查放在改动够不着的地方；千个 Agent 靠共享数据库和程序裁判；先调强度再换模型 |
+
+读的时候注意两点：
+
+- **数字多是内部测的。** 样本不大、外人无法复现，说明方向，不是定论，要用自己的评测再验证。
+- **后来的文章会修正前面的。** 2025 年的沙箱文章认为注入即使成功也会被关在沙箱里；2026 年的文章披露了一次从白名单域名外发数据的事故，把白名单重新看成一种授权。
