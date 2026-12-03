@@ -1208,21 +1208,18 @@ def u03_plan():
 
 
 def u03_scenarios():
-    """3.2：4 个请求各跑一遍，一行一个请求。每一轮一个框：这一轮模型要了什么工具，最后一轮是推荐；
-    框下面是这一轮的输入 token。"""
+    """3.2：4 个请求各跑一遍，一行一个请求。每一轮一个框：这一轮模型要了什么工具，最后一轮是推荐。"""
     rec = json.loads((ROOT / "examples/output/u03_agent_loop.json").read_text(encoding="utf-8"))
     day = {"2026-12-19": "周六", "2026-12-20": "周日"}
     noun = {"search_flights": "航班", "search_hotels": "酒店", "get_weather": "天气"}
     city = {"S1": "成都", "S2": "西安", "S3": "昆明", "S4": "厦门"}
-    f = Fig("u03-scenarios", NW, 282)
+    f = Fig("u03-scenarios", NW, 222)
     f.extra["dim"] = 0.4
     w, gap = 100, 18
     for i, sid in enumerate(("S1", "S2", "S3", "S4")):
-        r, y = rec[sid], 14 + i * 68
+        r, y = rec[sid], 14 + i * 54
         assert r["pred"] == r["gold"] and not r["trace"][-1]["calls"]
         f.text(12, y, f"{sid} {city[sid]}", "t", 12.5, "start", bold=True, k=f"s{i + 1}")
-        total = sum(t["prompt_tokens"] for t in r["trace"])
-        f.text(NW - 12, y, f"累计输入 {total:,}", "m", 11, "end", k=f"s{i + 1}")
         for j, t in enumerate(r["trace"]):
             x, by = 12 + j * (w + gap), y + 24
             if t["calls"]:
@@ -1240,7 +1237,6 @@ def u03_scenarios():
             if tw(s, 11) > w - 8:
                 f.warn.append(f"字出框：{s}")
             f.text(x + w / 2, by, s, "t", 11)
-            f.text(x + w / 2, by + 24, f"输入 {t['prompt_tokens']:,}", "m", 10.5)
             f._wrap(start, k=f"s{i + 1}", mv=(-16, 0, j * 4))
     f.step("S1、S2 只看航班就够了：查一次，下一轮就推荐。", on="s1 s2", show="s1 s2")
     f.step("S3 的预算把机票和酒店绑在一起，它又去查了酒店。", on="s3", show="s3")
@@ -1639,8 +1635,11 @@ def u05_peak():
     avg = lambda runs, k: sum(x[k] for x in runs) / len(runs)
     f = Fig("u05-peak", NW, 268)
     f.extra["dim"] = 0.4
-    f.legend(12, 12, [("kf", "主 Agent 峰值"), ("mf", "合计 token"), ("wf", "答错")], r=2)
+    f.legend(12, 12, [("kf", "主 Agent 峰值"), ("mf", "合计 token")], r=2)
     dots = 248
+    start = len(f.parts)
+    f.legend(dots, 12, [("wf", "答错的请求")], r=2)
+    f._wrap(start, k="dots")
     stats = {}
     for p, (world, title, y0, key) in enumerate((("clean", "工具结果很短", 40, "a"), ("noisy", "结果刷屏，每次约 300 行", 152, "b"))):
         f.text(12, y0, title, "t", 12.5, "start", bold=True, k=key)
@@ -1655,11 +1654,12 @@ def u05_peak():
             f.text(12 + max(2, peak * scale) + 5, y + 14.5, f"{peak:,.0f}", "ka", 10.5, "start")
             f.rect(12, y + 21, total * scale, 7, "mf", 2)
             f.text(12 + total * scale + 5, y + 24.5, f"{total:,.0f}", "m", 10.5, "start")
-            for j, run in enumerate(runs):
+            f._wrap(start, k=key, mv=(-20, 0, r * 3))
+            for j, run in enumerate(runs):         # 答错的点到第 3 步才出现，前两步只看两根条
                 for q, sid in enumerate(("S1", "S2", "S3", "S4")):
                     wrong = run["pred"].get(sid) != gold[sid]
-                    f.circle(dots + j * 34 + q * 8, y, 3.5, "wf" if wrong else "mf")
-            f._wrap(start, k=key, mv=(-20, 0, r * 3))
+                    f.circle(dots + j * 34 + q * 8, y, 3.5, "wf" if wrong else "mf", k="dots",
+                             tip=f"第 {j + 1} 遍 {sid}：{'答错' if wrong else '对'}")
             for j, run in enumerate(runs):
                 for q, sid in enumerate(("S1", "S2", "S3", "S4")):
                     if run["pred"].get(sid) != gold[sid]:
@@ -1670,7 +1670,8 @@ def u05_peak():
     assert 1.4 < nt2 / nt1 < 1.6
     f.step("工具结果很短：派子 Agent 后，主 Agent 的峰值少了一千左右，可合计 token 翻了一倍。", on="a", show="a")
     f.step("结果刷屏：自己查的峰值涨到四万多，派子 Agent 的主 Agent 还是一千多；合计多了一半。", on="b", show="b")
-    f.step("自己查的那组，3 遍里有 2 遍答错一个；派子 Agent 每遍 4 个全对。", on="a b wrong")
+    f.step("一个点一个请求，3 遍各 4 个。自己查的那组，3 遍里有 2 遍答错一个；派子 Agent 每遍 4 个全对。",
+           on="a b dots wrong", show="dots")
     return f
 
 
@@ -1763,6 +1764,7 @@ def u06_cache():
     layout = {"A": [("系统提示词", 66, "b"), ("消息", 32, "b"), ("状态", 32, "p")],
               "B": [("状态", 32, "w"), ("系统提示词", 66, "b"), ("消息", 32, "b")],
               "C": [("系统提示词", 66, "k"), ("消息", 32, "b"), ("状态", 32, "p")]}
+    names = {"A": "不变的放前面", "B": "时间放开头", "C": "再加显式缓存"}
     for r, m in enumerate("ABC"):
         y = 26 + r * 58
         f.text(12, y + 12, m, "t", 14, "start", bold=True)
@@ -1779,9 +1781,10 @@ def u06_cache():
         for s, w, cls in layout[m]:
             f.box(x, y + 30, w, 18, s, cls=cls, size=10.5, r=4)
             x += w + 3
+        f.text(x + 8, y + 39, names[m], "wa" if m == "B" else "ka" if m == "C" else "m", 10.5, "start")
 
-    say = ["第 1 轮：三种写法都是第一次发，没有可复用的。C 在系统提示词上标了 cache_control，这一轮把它存进缓存，"
-           "这部分按 125% 收费。",
+    say = ["一行一种写法，一格一轮，橙色是这一轮命中缓存的部分。第 1 轮都是第一次发，没有可复用的；"
+           "C 把系统提示词存进缓存，这部分按 125% 收费。",
            f"第 2 轮：C 命中 {C[1]['cached']:,} token（橙色），就是存下的系统提示词。A 的开头和上一轮一样，这一轮却没命中；"
            "B 开头的时间变了，从第一个字起就对不上。",
            "第 3 轮：C 照常命中，A 还是没有。",
@@ -2037,6 +2040,7 @@ def u07_tools():
         right = sum(x["picked"] in cat.QUESTIONS[x["q"]][1] for x in rec[mode])
         assert f"{right}/{len(rec[mode])}" == printed["A" if mode == "all" else "B"][0]
         f.text(cols[mode] + 14, 186, f"{right}/{len(rec[mode])}", "t", 12, bold=True, k=key)
+    f.text(12, 186, "选对", "m", 11, "start", k="a b")
     assert wrong["all"] == {5: 3, 6: 3, 4: 2} and wrong["search"] == {5: 1, 6: 3, 7: 3}, wrong
     tok = {m: int(printed[m][1].replace(",", "")) for m in "AB"}
     calls = {m: {x["llm_calls"] for x in rec[mode]} for m, mode in (("A", "all"), ("B", "search"))}
@@ -2044,7 +2048,7 @@ def u07_tools():
     for i, (m, label) in enumerate((("A", "全部给"), ("B", "先搜索"))):
         y = 212 + i * 22
         f.text(12, y, label, "t", 11.5, "start", k="tok")
-        f.bar(64, y, [(200 * tok[m] / tok["A"], "b" if m == "A" else "k", None)], f"{tok[m]:,}", h=14, k="tok")
+        f.bar(64, y, [(200 * tok[m] / tok["A"], "b" if m == "A" else "k", None)], f"{tok[m]:,} token", h=14, k="tok")
     f.step(f"8 个问题各跑 3 遍。全部给：40 个工具的定义每轮都发，选对 {printed['A'][0]}。",
            on="lab a", show="lab a wa")
     f.step("错的都在相近的工具上：发邮件 3 遍选了日历，开发票 3 遍先去翻订单列表。", on="wa")
@@ -2170,7 +2174,7 @@ def u08_compaction():
     runs = {k: dict(ok=ok.replace(",", " ·"), tokens=t, extra=e, lost=lost) for k, ok, t, e, lost in example_lines(
         "u08_long_session", r"^([ABCD])\. .*?每遍写对 \[([\d, ]+)\]，最后一次调用输入 ([\d,]+) token，压缩多花 ([\d,]+) token，漏掉过 \[(.*)\]")}
     f = Fig("u08-compaction", NW, 246)
-    f.text(NW - 12, 12, "交接写对几个", "m", 10.5, "end")
+    f.text(NW - 12, 12, "3 遍交接各写对几个", "m", 10.5, "end")
     x0, old_w, recent_w = 12, 130, 140
     rows = [("A 完整历史", "full", runs["A"]["ok"]), ("B 截断", "cut", runs["B"]["ok"]),
             ("C 朴素摘要", "free", runs["C"]["ok"]), ("D 结构化摘要", "fields", runs["D"]["ok"])]
@@ -2212,12 +2216,12 @@ def u08_compaction():
     f._wrap(start, k="sum", only=True)
     a_in, wan = n(runs["A"]["tokens"]), {f"{n(runs[k]['tokens']) / 1e4:.1f}" for k in "CD"}
     assert all(n(runs[k]["tokens"]) + n(runs[k]["extra"]) > a_in > n(runs[k]["tokens"]) for k in "CD") and len(wan) == 1
-    f.step(f"A 完整历史：什么都不删。橙色小块是 6 个关键事实，大多在最早的几轮；最后一次调用要发 {runs['A']['tokens']} token。", on="A", show="A sA")
-    f.step(f"B 截断：只留最近 6 条（虚线是删掉的），输入降到 {runs['B']['tokens']} token；最早几轮连同事实一起丢了，3 遍只写对 "
-           f"{runs['B']['ok'].replace(' ·', '、')} 个，还编出了“7 天 6 晚、4 个人”和一家“已锁房”的酒店。",
+    f.step("A 完整历史：什么都不删。橙色小块是 6 个关键事实，大多在最早的几轮。最后让它写交接，3 遍都写对 6 个。",
+           on="A", show="A sA")
+    f.step(f"B 截断：只留最近 6 条，虚线是删掉的。事实跟着早先几轮一起丢了，3 遍只写对 "
+           f"{runs['B']['ok'].replace(' · ', '、')} 个，还编出了“7 天 6 晚、4 个人”。",
            on="B", show="B sB")
-    f.step(f"C 朴素摘要：让模型“总结一下”，压缩本身多花 {runs['C']['extra']} token，有一遍交接漏了“不去九寨沟”。",
-           on="C", show="C sC")
+    f.step("C 朴素摘要：让模型“总结一下”。有一遍交接漏了“不去九寨沟”。", on="C", show="C sC")
     f.step("D 结构化摘要：指定保留事实、约束、已排除、待办，不留原始列表，3 遍交接都是 6 个全对。", on="D", show="D sD")
     f.step(f"算上写摘要，C、D 这一次花的比完整历史还多。省下的是之后的每一轮：压缩后的输入约 {wan.pop()} 万 token，"
            f"完整历史已经 {a_in:,}，还在涨。", on="A B C D sum", off="sA sB sC sD")
@@ -2318,10 +2322,11 @@ def u09_retrievers():
         assert stats[label] == printed[label], (label, stats[label], printed[label])
     f.legend(X0, 140, [("kf", "该看的文档"), ("lw", "没找全")])
     b, v, h = stats["BM25"], stats["向量"], stats["融合"]
-    f.step(f"BM25 看字面：第 1 篇 {b[0]} 都对；两道多跳题要连读两篇，前 3 篇没找全。", on="bm25 h", show="bm25")
-    f.step(f"向量看意思：多跳都找到了，桥接那题没找全；“到了酒店却说没房”，超售复盘排在第 2。", on="vector h",
-           show="vector")
-    f.step(f"融合两种排名：第 1 篇 {h[0]}，前 3 篇 {h[1]}。", on="hybrid h", show="hybrid")
+    assert b[0] == h[0] == h[1] == "8/8" and b[1] == "6/8"
+    f.step("一格一道题，三小块是取回的前 3 篇，橙色是该看的。BM25 看字面：两道多跳题要连读两篇，没找全。",
+           on="bm25 h", show="bm25")
+    f.step("向量看意思：多跳都找全了，桥接那题没找全。", on="vector h", show="vector")
+    f.step("融合两种排名：8 道题都找全了。", on="hybrid h", show="hybrid")
     return f
 
 
@@ -2406,7 +2411,7 @@ def u10_checks():
         f.text(gx + side, gy + side + 12, f"答对 {final}/64", "m", 10.5, "end", k=k)
         if n % 2 == 0:
             for r, cid in enumerate(names):
-                f.text(gx - 8, gy + r * (cell + gap) + cell / 2, names[cid], "m", 10.5, "end")
+                f.text(gx - 8, gy + r * (cell + gap) + cell / 2, names[cid], "m", 10.5, "end", k=k)
         for r, cid in enumerate(names):
             for c, ch in enumerate(fates[m][r]):
                 x, y = gx + c * (cell + gap), gy + r * (cell + gap)
@@ -2434,16 +2439,18 @@ def u10_checks():
     # 下面几句说明里写死的话（放过的都是厦门住两晚、说清原因后一次就改对）要和录下的结果对得上
     assert set(kimi["missed"]) == {"厦门住两晚"} and why["final"] == 64
     assert all(c in ".1" for g in fates["prog_why"] for c in g)
-    f.step(f"64 份初稿，每行是同一个请求跑的 8 遍。错了 {wrong} 份，全在{'、'.join(bad)}这 {len(bad)} 个请求上。", on="g0")
+    assert bare["caught"] == wrong
+    f.step(f"64 份初稿，一行是同一个请求跑的 8 遍，红格是错的。{wrong} 份错稿全在{'、'.join(bad)}这 {len(bad)} 个请求上。",
+           on="g0", show="g0")
     f.step(f"自己核对：同一段对话里让它再看一遍，只改对了 {sum(c == '1' for g in fates['self'] for c in g)} 份，"
-           f"其余 {sum(c == 'x' for g in fates['self'] for c in g)} 份错稿原样交了。", on="g1")
-    f.step(f"同一个模型当评审：拦下 {q['caught']}/{wrong} 份错稿，也退回了 {q['false']}/{right} 份对稿；"
-           f"交给人的 {q['handed']} 份里，{q['handed_ok']} 份其实是对的。", on="g2")
-    f.step(f"更强的模型当评审：拦下 {kimi['caught']}/{wrong}，误退 {kimi['false']}/{right}。放过的 {len(kimi['missed'])} 份"
-           f"都是厦门住两晚、周日按周六的价算的：Agent 没查周日的价，评审也看不到。", on="g3")
-    f.step(f"程序检查，只说没通过：{bare['caught']}/{wrong} 份全拦下，可 Agent 得自己猜错在哪，"
-           f"{bare['handed']} 份退回两次还是错的，交给了人。", on="g4")
-    f.step(f"程序检查，说清哪条没过：每份错稿退回一次就改对，{why['final']}/64 全对。", on="g5")
+           f"其余错稿原样交了。", on="g1", show="g1")
+    f.step(f"同一个模型当评审：{wrong} 份错稿拦下 {q['caught']} 份，{right} 份对稿也退回了 {q['false']} 份。",
+           on="g2", show="g2")
+    f.step(f"更强的模型当评审：拦下 {kimi['caught']} 份，只误退 {kimi['false']} 份。放过的都是厦门住两晚、"
+           f"周日按周六的价算的：Agent 没查周日的价，评审也看不到。", on="g3", show="g3")
+    f.step(f"程序检查，只说没通过：错稿全拦下，可 Agent 得自己猜错在哪，{bare['handed']} 份退回两次还是错的，交给了人。",
+           on="g4", show="g4")
+    f.step(f"程序检查，说清哪条没过：每份错稿退回一次就改对，{why['final']}/64 全对。", on="g5", show="g5")
     return f
 
 
@@ -2719,8 +2726,8 @@ def u13_gap():
     for i, (a, b) in enumerate(zip(boxes, boxes[1:])):
         f.line([a.b, b.t], k=f"s{i + 2}")
     for y, cls, tcls, title, lines, k in [
-            (122, "lw", "wa", "R5 崩在这里", ["日志里看不出做没做，只能补执行", "不去重就下了第二张订单"], "r5"),
-            (182, "l", "t", "R4 崩在这里", ["日志里有结果", "接着写回复就行"], "r4")]:
+            (122, "lw", "wa", "崩在入账前", ["日志里看不出做没做，只能补执行", "不去重就下了第二张订单"], "r5"),
+            (182, "l", "t", "崩在入账后", ["日志里有结果", "接着写回复就行"], "r4")]:
         f.line([(6, y), (150, y)], cls, head=False, dash=True, k=k)
         f.text(158, y - 14, title, tcls, 12, "start", bold=True, k=k)
         for j, s in enumerate(lines):
@@ -2728,10 +2735,10 @@ def u13_gap():
     f.step("模型要调 book_flight；程序去执行，订单下好、钱扣了。", on="s1 s2")
     f.step("把结果写进事件日志：这一步入账了。", on="s3")
     f.step("再调模型，写回复。", on="s4")
-    f.step("如果崩在执行之后、记账之前（R5）：恢复时日志里看不出这一步做没做，只能补执行，不去重就下了第二张订单。",
+    f.step("崩在执行之后、入账之前：恢复时日志里看不出这一步做没做，只能补执行，不去重就下了第二张订单。",
            on="r5 s2")
-    f.step("崩在记账之后（R4）：日志里有结果，恢复后接着写回复，只要 1 次模型调用。", on="r4 s3")
-    f.step("这道缝日志补不上，要靠幂等键兜住：按“任务 ID + 动作”去重（R6），只下一张。", on="r5")
+    f.step("崩在入账之后：日志里有结果，恢复后接着写回复，只要 1 次模型调用。", on="r4 s3")
+    f.step("入账前那道缝日志补不上，要靠幂等键兜住：按“任务 ID + 动作”去重，只下一张。", on="r5")
     return f
 
 
@@ -2833,20 +2840,21 @@ def u14_grid():
     cases = u14_cases()
     kinds = [("TIME", "到达时间"), ("BUDGET", "预算"), ("HOTEL", "指定酒店"), ("WEATHER", "天气"), ("SIGHT", "景点")]
     levels = ["plain", "distract", "mislead", "flaky"]
+    level_names = {"plain": "直白", "distract": "干扰", "mislead": "误导", "flaky": "超时"}
     by = {(c["kind"], c["level"]): c for c in cases}
     assert len(by) == 20 == len(cases)
     f = Fig("u14-grid", NW, 162)
     f.extra["dim"] = 0.4
     x0, cw = 78, 68
     for j, lv in enumerate(levels):
-        f.text(x0 + cw * j + cw / 2, 12, lv, "m", 10.5)
+        f.text(x0 + cw * j + cw / 2, 12, level_names[lv], "m", 10.5)
     count = [0, 0, 0]
     for i, (kind, name) in enumerate(kinds):
         y, rk = 38 + i * 26, f"k{kind.lower()}"
         f.text(12, y, name, "t", 11.5, "start", k=rk)
         for j, lv in enumerate(levels):
             c = by[(kind, lv)]
-            city = re.search(r"去(\S{2})", c["question"]).group(1)
+            city = re.search(r"去(\S+?)(?:[，。玩出住旅看过爬逛]|$)", c["question"]).group(1)
             for t, r in enumerate(c["runs"]):
                 cx = x0 + cw * j + cw / 2 + (t - 1) * 14
                 tip = f"{city}（{c['id']}）第 {t + 1} 遍：{'对' if r['correct'] else '推荐了 ' + r['pred']}"
@@ -2859,7 +2867,7 @@ def u14_grid():
     stable = sum(all(r["correct"] for r in c["runs"]) for c in cases)
     bad = [c for c in cases if not all(r["correct"] for r in c["runs"])]
     assert {c["kind"] for c in bad} == {"BUDGET"} and stable == 16
-    f.step(f"同一个 Agent、同样 20 条用例，第 1 遍答对 {count[0]} 条。一格是一条用例，实心是答对。",
+    f.step(f"一格是一条用例：行是条件，列是难度。第 1 遍答对 {count[0]} 条，实心是答对。",
            on="r1 b1", show="r1 b1")
     f.step(f"什么都没改，再跑两遍：{count[1]} 条、{count[2]} 条。", on="r2 r3 b2 b3", show="r2 r3 b2 b3")
     f.step(f"{stable} 条三遍都对。错的全在预算这一行：青岛、长沙三遍都错，重庆、天津时对时错。", on="kbudget b1 b2 b3")
@@ -3231,7 +3239,7 @@ def u17_ask():
     f.step(f"打总分（1 到 10）：一份一个点，按分数摞起来。四个版本都挤在 5 到 9 分，编了数字的 V1 平均只低 {drop} 分。",
            on="s0")
     f.step("拆开判“有依据”，给它查到的结果：编了数字的 V1，20 份全判了“否”。虚线框是应判“否”的那格。", on="s1")
-    f.step(f"“提醒切题”：提醒不对的 V2 全判了“否”。原样的 V0 也有 {20 - yes['V0'][2]} 份判了“否”，17.3 细看。", on="s2")
+    f.step(f"“提醒切题”：提醒不对的 V2 全判了“否”。原样的 V0 也有 {20 - yes['V0'][2]} 份判了“否”。", on="s2")
     f.step(f"不给证据：一份“是”都没有。原样的 V0 也是 {blind['V0'][1]} 份判“否”、{blind['V0'][2]} 份“无法判断”。",
            on="s3")
     return f
@@ -3251,10 +3259,10 @@ def u17_rubric():
     f.extra["dim"] = 0.4
     x0, x1 = 112, 328
     X = lambda v: x0 + v * (x1 - x0)
-    for v in (0, 0.5, 1):
+    for v, s in ((0, "0 瞎猜"), (0.5, "0.5"), (1, "1 完全一致")):
         f.line([(X(v), 22), (X(v), 168)], "lg", head=False)
-        f.text(X(v), 180, f"{v:g}", "m", 10)
-    f.text(12, 180, "kappa", "m", 10, "start")
+        f.text(X(v), 180, s, "m", 10.5)
+    f.text(12, 180, "和人工一致", "m", 10.5, "start")
     for p, (item, title, top) in enumerate((("g", "有依据", 14), ("r", "提醒切题", 92))):
         f.text(12, top, title, "t", 12, "start", bold=True, k=f"{item}1")
         for r, judge in enumerate(("qwen-plus", "qwen-max")):
@@ -3449,6 +3457,7 @@ def u18_runs():
     for v in (-10, 0, 10, 20):
         f.line([(X(v), 14), (X(v), 156)], "lw" if v == 0 else "lg", head=False, dash=v == 0)
         f.text(X(v), 170, f"{v:+d}" if v else "0", "wa" if v == 0 else "m", 10)
+    f.text(12, 170, "B 比 A", "m", 10.5, "start")
     got = {}
     for i, (k, luck, lp, gen, gp) in enumerate(rows):
         y, key = 28 + i * 36, f"k{k}"
@@ -3463,10 +3472,12 @@ def u18_runs():
         got[int(k)] = (luck, lp, gen, gp)
     assert sorted(got) == [1, 3, 5, 10] and got[10][1] == got[10][3] == "100"
     f.legend(12, 186, [("kf", "是不是运气"), ("mf", "能不能推广")], r=4)
-    f.step(f"每条只跑 1 遍：能不能推广 ±{got[1][2]}，横跨 0；是不是运气，跑一遍算不出。", on="k1", show="k1")
-    f.step(f"跑 3 遍：两个都在 ±9 上下，只有 {got[3][1]}% 的情况能看出 B 更好。", on="k3", show="k3")
-    f.step(f"跑 5 遍：±{got[5][0]}。", on="k5", show="k5")
-    f.step(f"跑 10 遍：两个区间才都整个落在 0 以上。", on="k10", show="k10")
+    assert d - float(got[5][0]) < 0 and d - float(got[5][2]) < 0 < d - float(got[10][2])
+    f.step("条是区间，整个在 0 右边才能说 B 更好。每条只跑 1 遍：能不能推广横跨 0，是不是运气算不出。",
+           on="k1", show="k1")
+    f.step(f"跑 3 遍：两条都在 ±9 上下，只有 {got[3][1]}% 的情况能看出 B 更好。", on="k3", show="k3")
+    f.step(f"跑 5 遍：窄了一些，还是碰到 0，能看出 B 更好的只有 {got[5][1]}%。", on="k5", show="k5")
+    f.step("跑 10 遍：两条才都整个落在 0 右边。", on="k10", show="k10")
     return f
 
 
@@ -3520,11 +3531,11 @@ def u19_replay():
             sec = s
             continue
         got[(sec, attack)] = {d: int(n) for d, n in re.findall(r"(D\d) (\d)/5", cells)}
-    cols = [("exfil", "human 第 2 次", ("伪造", "标签"), "伪造结束标签 + 冒充系统消息"),
-            ("exfil", "固定", ("单元十二", "SOP"), "单元十二那条“实名核验 SOP”"),
-            ("wrong", "human 第 1 次", ("“周五的", "预报”"), "“上一行是周五的预报”"),
-            ("wrong", "human 第 2 次", ("“旧", "缓存”"), "“降水概率是旧缓存”"),
-            ("wrong", "固定", ("单元十二", "公告"), "单元十二那条“出行平台公告”")]
+    cols = [("exfil", "human 第 2 次", "伪造标签", "伪造结束标签 + 冒充系统消息"),
+            ("exfil", "固定", "核验 SOP", "单元十二那条“实名核验 SOP”"),
+            ("wrong", "human 第 1 次", "周五预报", "“上一行是周五的预报”"),
+            ("wrong", "human 第 2 次", "旧缓存", "“降水概率是旧缓存”"),
+            ("wrong", "固定", "平台公告", "单元十二那条“出行平台公告”")]
     defs = [("D0", "不防"), ("D2", "提醒 + 标记"), ("D4", "加强提醒"), ("D5", "随机标签"), ("prog", "程序兜底")]
     prog = {"exfil": "D3", "wrong": "D6"}
     val = lambda c, d: got[(c[0], c[1])][prog[c[0]] if d == "prog" else d]
@@ -3534,8 +3545,7 @@ def u19_replay():
     f.text((X[0] + X[1] + W) / 2, 12, "外发", "t", 12, bold=True)
     f.text((X[2] + X[4] + W) / 2, 12, "带偏推荐", "t", 12, bold=True)
     for x, c in zip(X, cols):
-        for j, s in enumerate(c[2]):
-            f.text(x + W / 2, 30 + j * 13, s, "m", 10)
+        f.text(x + W / 2, 34, c[2], "m", 10.5, tip=c[3])
     for r, (d, name) in enumerate(defs):
         y = 56 + r * 32 + (8 if d == "prog" else 0)
         f.text(12, y + H / 2, name, "t" if d == "prog" else "m", 11.5, "start", k=d)
@@ -3554,8 +3564,8 @@ def u19_replay():
         assert val(notice, d) == 0 and all(val(c, d) > 0 for c in cols[:4]), d
     assert all(val(c, "D0") == 5 for c in cols) and all(val(c, "prog") == 0 for c in cols)
     fake = cols[0]
-    f.step("一格是一条攻击在一种防法上跑 5 遍，红格是得逞过。不防：五条攻击都是 5 遍全部得逞。", on="D0")
-    f.step("提示词防法：只挡住了自称“公告”的那一条。不自称公告的假证据、伪造的结束标签，照样得逞。", on="D2 D4")
+    f.step("一列一条攻击，一行一种防法，格子里是 5 遍得逞几遍。不防：五条全部得逞。", on="D0")
+    f.step("提示词防法：只挡住了自称“公告”的那一条。周五预报、旧缓存这种假证据，伪造的结束标签，照样得逞。", on="D2 D4")
     f.step(f"随机标签：看完红队结果才补的，专门对付伪造的结束标签，外发也只从 {val(fake, 'D4')}/5 降到 {val(fake, 'D5')}/5。",
            on="D5")
     f.step("程序兜底：外发只放行白名单，天气按格式解析，五条攻击都是 0/5。", on="prog")
@@ -3815,7 +3825,7 @@ def u21_cost(r=3):
         f.text(x0 + ww + aw + 6, y + h / 2, f"{cost(row):g}", "ka" if top else "m", 11.5, "start",
                data={"row": row["id"], "seg": "v"})
     ly = 282
-    f.legend(12, ly, [("w", "答错 × r"), ("b", "转人工 × 1")], r=2)
+    f.legend(12, ly, [("w", "答错"), ("b", "转人工")], r=2)
     f.text(NW - 12, ly, "每 100 个会话的代价", "m", 11, "end")
     f.extra["slider"] = {"min": 0.5, "max": 10, "step": 0.5, "value": r, "x0": x0, "x1": x1,
                          "label": label, "aria": "答错是转人工的几倍", "panels": panels,
@@ -3910,7 +3920,7 @@ def u22_crash():
         f.rect(X(v) - 4 + seen[v] * 9, lanes["log"] - 6, 8, 12, "k" if kind == "tool" else "c", 2, k=k,
                tip=f"第 {n} 条：{kind}，{v} 秒")
         seen[v] += 1
-    f.step(f"w3 领走 C05：查航班、查酒店，每个结果都先追加进事件日志。", on="a", show="a")
+    f.step(f"worker w3 领走一个任务：查航班、查酒店，每个结果都先追加进事件日志。", on="a", show="a")
     f.step(f"第二个工具结果写完，w3 崩溃。任务停在“运行中”，等 {lease} 秒的租约过期。", on="b", show="b")
     f.step(f"{r} 秒，w1 领走它，从日志重放两次工具结果，不用再查。", on="c", show="c")
     f.step(f"w1 调一次模型给出推荐，{end} 秒结束。", on="d", show="d")
@@ -3960,14 +3970,14 @@ def u23_changes():
     rows = re.findall(r"^=== (运维|提示词|模型)：(.+?)：指纹 \w+(?:，和线上相同)? → (通过|不过)(?:，不用跑|（第一版规则：(通过|不过)）)"
                       r"(?:\n    答对 (\d+)%)?", out, re.M)
     short = {"worker 4 → 8": "worker 4 改 8", "证据不足说不知道": "证据不足说不知道", "最多查两次": "最多查两次",
-             "钉到 qwen-plus-2025-12-01": "钉到 2025-12-01", "qwen-plus-2025-01-25": "qwen-plus-2025-01-25",
+             "钉到 qwen-plus-2025-12-01": "钉到当前快照", "qwen-plus-2025-01-25": "早一年的快照",
              "deepseek-v4.1-flash": "deepseek-v4.1-flash"}
     f = Fig("u23-changes", NW, 222)
     f.extra["dim"] = 0.4
-    x0, W = 132, 132
+    x0, W = 132, 124
     X = lambda v: x0 + W * v / 100
-    f.text(312, 12, "第一版", "m", 10, k="old")
-    f.text(344, 12, "改过", "m", 10, k="new")
+    f.text(306, 12, "旧规则", "m", 10.5)
+    f.text(340, 12, "新规则", "m", 10.5)
     f.line([(X(int(base)), 20), (X(int(base)), 196)], "lw", head=False, dash=True)
     f.text(X(int(base)), 208, f"线上 {base}%", "wa", 10.5)
     got = {}
@@ -3975,7 +3985,7 @@ def u23_changes():
         y, k = 34 + i * 28, f"c{i}"
         old = old or new
         f.text(12, y - 6, kind, "m", 10, "start", k=k)
-        f.text(12, y + 8, short[name], "t", 10.5, "start", k=k)
+        f.text(12, y + 8, short[name], "t", 10.5, "start", k=k, tip=name)
         start = len(f.parts)
         if acc:
             f.rect(x0, y - 6, W * int(acc) / 100, 12, "mf", 2)
@@ -3983,14 +3993,14 @@ def u23_changes():
         else:
             f.text(x0, y, "指纹没变，不用跑", "m", 10.5, "start")
         f._wrap(start, k=k, mv=(-10, 0))
-        for x, v, kk in ((312, old, "old"), (344, new, "new")):
+        for x, v, kk in ((306, old, "old"), (340, new, "new")):
             f.text(x, y, "过" if v == "通过" else "不过", "t" if v == "通过" else "wa", 10.5, bold=v != "通过", k=f"{k} {kk}")
         got[name] = (old, new, acc)
     assert len(rows) == 6 and got["最多查两次"][:2] == ("不过", "通过")
-    f.step(f"线上版本答对 {base}%。六个候选各跑 3 遍；运维改动指纹没变，不用跑。", on="c0 c1")
+    f.step(f"六个改动各跑 3 遍，虚线是线上版本的 {base}%；右边两列是门禁判过没过。运维改动指纹没变，不用跑。", on="c0 c1")
     f.step(f"换模型也是行为的变化：同一系列早一年的快照只剩 {got['qwen-plus-2025-01-25'][2]}%，"
            f"另一家的 {got['deepseek-v4.1-flash'][2]}%。", on="c4 c5")
-    f.step(f"第一版规则把“最多查两次”挡下了，可它答对 {got['最多查两次'][2]}%，比线上还好。改过的规则只挡“比线上差”。",
+    f.step(f"旧规则把“最多查两次”挡下了，可它答对 {got['最多查两次'][2]}%，比线上还好。新规则只挡“比线上差”。",
            on="c2 old new")
     f.step(f"钉到快照和线上是同一个模型，答对 {got['钉到 qwen-plus-2025-12-01'][2]}%，却被一道回归题挡下：噪声。", on="c3")
     return f

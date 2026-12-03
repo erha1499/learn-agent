@@ -43,7 +43,7 @@ def run_agent(question, system, tools, execute, max_turns=10):
 
 每个请求跑一遍：
 
-![4 个请求各跑一遍：S1、S2 查一次航班就推荐，S3 又查了酒店，S4 先查两天的天气再查周日的航班；每一轮的输入都比上一轮长](img/u03-scenarios.svg)
+![4 个请求各跑一遍：S1、S2 查一次航班就推荐，S3 又查了酒店，S4 先查两天的天气再查周日的航班](img/u03-scenarios.svg)
 
 代码：`examples/u03_agent_loop.py`
 

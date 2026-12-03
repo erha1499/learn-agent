@@ -140,7 +140,7 @@
     const vals = [...svg.querySelectorAll("[data-v]")].map((e) => ({ e, key: e.dataset.v, init: e.textContent }));
     if (spec.dim) fig.style.setProperty("--dg-dim", spec.dim);
     const paths = spec.paths || [{ steps: spec.steps }];
-    let path = spec.paths ? -1 : 0, i = -1, timer = null;
+    let path = spec.paths ? -1 : 0, i = -1, timer = null, touched = false;
     const mark = svg.querySelector("[data-spark]");
     const mood = mark ? spark(fig, mark) : null;
 
@@ -196,9 +196,9 @@
         count(v.e, t);
         v.e.classList.toggle("chg", !!before && before[v.key] !== t);
       }
-      caption(st ? st.say : "", true);
-      if (mood) mood((st && st.spark) || "idle");
-      fresh.forEach(appear);
+      caption(st ? st.say : "", touched);
+      if (mood) mood((st && st.spark) || "idle", touched);
+      if (touched) fresh.forEach(appear);
       reveal(svg, items.filter((x) => x.e.classList.contains("on")).map((x) => x.e));
       [...dots.children].forEach((d, k) => {
         d.classList.toggle("cur", k === i);
@@ -235,8 +235,11 @@
       stop();
       go(i + (e.key === "ArrowRight" ? 1 : -1));
     });
-    if (path >= 0) buildDots();
-    render();          // 一开始是整张图、不动；读者点播放或下一步才一步步走
+    // 一开始停在第 1 步、不动：说明先交代这张图在看什么；读者动了控件以后，打字、滑入、流动和星的动作才开始
+    const wake = () => { touched = true; fig.classList.add("live"); };
+    bar.addEventListener("click", wake, true);
+    bar.addEventListener("keydown", wake, true);
+    if (path >= 0) { buildDots(); go(0); } else render();
   }
 
   /* 模型的状态标记（diagrams.py 的 spark()）：四角星和斜角上四个小点，每一步换一种动作。
@@ -297,13 +300,14 @@
     }
     new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; run(); }).observe(fig);
     document.addEventListener("visibilitychange", run);
-    return (m) => {
+    return (m, moving = true) => {
       if (m === mood) return;
       base = Math.round(pose.rot / 90) * 90;   // 新动作从最近的正位开始转
       mood = m;
-      live = true;       // 第一次换状态（读者开始放）以后才动
       since = now();
-      if (still.matches) settle(m); else run();
+      if (still.matches || !moving) return settle(m);
+      live = true;       // 读者开始放以后才动
+      run();
     };
   }
 

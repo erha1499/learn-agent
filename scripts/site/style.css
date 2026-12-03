@@ -224,10 +224,12 @@ figure.dg .on .k,figure.dg .on .w,figure.dg .on.k,figure.dg .on.w{stroke-width:2
 figure.dg .on .l{stroke:var(--dg-acc)}
 figure.dg .on .hl{fill:var(--dg-acc)}
 figure.dg .on polyline{stroke-width:2.2}
-figure.dg .on polyline.ar{stroke-dasharray:7 5;animation:dg-flow .7s linear infinite}
+figure.dg .on polyline.ar{stroke-dasharray:7 5}
+figure.dg.live .on polyline.ar{animation:dg-flow .7s linear infinite}
 figure.dg .on text.m,figure.dg text.on.m{fill:var(--dg-fg)}
 @keyframes dg-flow{to{stroke-dashoffset:-12}}
-figure.dg .pk.on{animation:dg-pk 1.4s var(--ease) infinite}
+figure.dg .pk.on{transform:translate(calc(var(--dx) * .6),calc(var(--dy) * .6))}
+figure.dg.live .pk.on{transform:none;animation:dg-pk 1.4s var(--ease) infinite}
 @keyframes dg-pk{0%{transform:translate(0,0);opacity:0}15%,80%{opacity:1}100%{transform:translate(var(--dx),var(--dy));opacity:0}}
 figure.dg text.chg{fill:var(--dg-acc)}
 figure.dg .arrive{animation:dg-mv .6s var(--ease) both;animation-delay:calc(var(--i,0) * 55ms)}
@@ -334,8 +336,8 @@ html:not(.js) .pager{display:none}
 @media (prefers-reduced-motion:reduce){
   *,::before,::after{transition-duration:0s!important}
   .js article.unit.on,.flash,.copy.swap svg.i,.dg-say.in{animation:none}
-  figure.dg .on polyline.ar,figure.dg .arrive{animation:none}
-  figure.dg .pk.on{animation:none;transform:translate(calc(var(--dx) * .6),calc(var(--dy) * .6))}
+  figure.dg.live .on polyline.ar,figure.dg .arrive{animation:none}
+  figure.dg.live .pk.on{animation:none;transform:translate(calc(var(--dx) * .6),calc(var(--dy) * .6))}
 }
 
 @media print{
