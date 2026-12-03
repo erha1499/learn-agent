@@ -267,6 +267,11 @@ def main():
         v0_first = sum(pick(i, p) == "V0" for i, p in rows if p["A"] == "V0")
         v0_second = sum(pick(i, p) == "V0" for i, p in rows if p["B"] == "V0")
         print(f"    V0 排前面时选 V0 {v0_first}/{len(rows) // 2}，V0 排后面时选 V0 {v0_second}/{len(rows) // 2}")
+        # 逐对的选择（1 选了 V0，0 选了另一份），scripts/diagrams.py 拿它画单元十七的图
+        ids = sorted(by_case)
+        for pos, side in (("前", "A"), ("后", "B")):
+            got = {p["case"]: int(pick(i, p) == "V0") for i, p in rows if p[side] == "V0"}
+            print(f"    逐对 {pair} V0 排{pos} " + "".join(str(got[c]) for c in ids) + "  " + " ".join(ids))
 
     print("\n=== 五、每次判定的输入 token（平均）")
     for kind in ("holistic", "grounded", "grounded_noev", "targeted", "pair"):

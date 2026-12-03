@@ -29,6 +29,7 @@ DARK = dict(bg="#2f2e2b", fill="#3a3935", stroke="#57554f", acc="#d97757", accf=
 RULES = [  # 类名 → 样式，颜色写成记号，单独的 SVG 和网页各自换成具体的值
     ("bg", "fill:{bg}"),
     ("b", "fill:{fill};stroke:{stroke};stroke-width:1.2"),            # 普通的框
+    ("c", "fill:{fill};stroke:{stroke};stroke-width:1.2"),            # 格子图里的一格：和 b 一样，点亮时描边不变色
     ("k", "fill:{accf};stroke:{acc};stroke-width:1.4"),               # 要看的那个
     ("w", "fill:{redf};stroke:{red};stroke-width:1.4"),               # 出错、危险
     ("p", "fill:{bg};stroke:{stroke};stroke-width:1.2"),              # 空白的框
@@ -322,8 +323,8 @@ def u01_latency():
 def u02_sequence():
     f = Fig("u02-sequence", 680, 328)
     M, C, D = 120, 370, 592
-    f.box(40, 14, 160, 46, "模型", "屋里的专家")
-    f.box(290, 14, 160, 46, "你的代码", "门外的跑腿")
+    f.box(40, 14, 160, 46, "模型", "只决定调什么")
+    f.box(290, 14, 160, 46, "你的代码", "执行、校验、回传")
     f.box(532, 14, 120, 46, "航班系统", "迷你出行现场")
     for x in (M, C, D):
         f.line([(x, 62), (x, 316)], "lg", head=False, dash=True)
@@ -389,6 +390,72 @@ def u03_workflow_agent():
                    ("w3 a3", "Workflow 写死的步骤到这里就让模型推荐，天气没查（虚线框）；Agent 拿着周日的航班表推荐。"),
                    ("w4 a4", "Workflow 推荐了周六上午到的 MF8502，5 遍全错；Agent 5 遍都推荐周日上午到的 MF8504。")]:
         f.step(say, on=k, show=k)
+    return f
+
+
+def u03_plan():
+    """“协议酒店还有房吗”这道题，三种做法各一列：从上往下是调模型和执行工具的先后。"""
+    runs = json.loads((ROOT / "examples/output/u03_plan.json").read_text(encoding="utf-8"))
+    hotel = {m: runs[m]["HOTEL"] for m in ("react", "plan", "replan")}
+    got = {m: sum(r["right"] for r in rs) for m, rs in hotel.items()}
+    n = len(hotel["plan"])
+    react_hit = [r for r in hotel["react"] if r["calls"]]
+    # 图里画的是每种做法的典型一遍；说明里写死的话要和录下的运行对得上
+    assert len(react_hit) == 1 and [c["args"]["hotel_id"] for c in react_hit[0]["calls"]] == ["HOTEL001", "H-CD-02"]
+    assert all(not r["calls"] for r in hotel["react"] if r is not react_hit[0])
+    assert all(len(r["calls"]) == 1 and r["pred"] == "H-CD-02" for r in hotel["plan"])
+    assert all([c["args"]["hotel_id"] for c in r["calls"]][1:] == ["H-CD-02"] for r in hotel["replan"])
+    room = react_hit[0]["answer"]
+    assert "剩余8间" in room and "520" in room
+
+    f = Fig("u03-plan", 680, 372)
+    cols = [("react", "边查边定"), ("plan", "先计划"), ("replan", "先计划，看结果再补查")]
+    W, X = 196, [16, 242, 468]
+    model, run = ("调模型", "b"), ("执行", "p")
+    rows = {
+        "react": [(model, "要查 get_hotel(HOTEL001)"), (run, "报错：成都有 H-CD-02（协议）"),
+                  (model, "改查 get_hotel(H-CD-02)"), (run, "有房，剩 8 间，¥520"), (model, "推荐 H-CD-02 ✓")],
+        "plan": [(("调模型列计划", "b"), "猜一个：get_hotel(HOTEL001)"), (run, "报错：成都有 H-CD-02（协议）"),
+                 (("调模型作答，不许再查", "b"), "推荐 H-CD-02，没有房态 ✗")],
+        "replan": [(("调模型列计划", "b"), "猜一个：get_hotel(HOTEL001)"), (run, "报错：成都有 H-CD-02（协议）"),
+                   (("调模型，补一批", "b"), "补查 get_hotel(H-CD-02)"), (run, "有房，剩 8 间，¥520"),
+                   (("调模型作答", "b"), "推荐 H-CD-02 ✓")],
+    }
+    for c, (m, title) in enumerate(cols):
+        x = X[c]
+        f.text(x + W / 2, 16, title, "t", 13.5, bold=True, k=f"{m}0")
+        f.text(x + W / 2, 34, f"{n} 遍里查到房态 {got[m]} 遍", "m", 12, k=f"{m}0")
+        prev = None
+        for i, ((head, cls), line) in enumerate(rows[m]):
+            last = i == len(rows[m]) - 1
+            if last:
+                cls = "k" if "✓" in line else "w"
+            b = f.box(x, 52 + i * 60, W, 44, head, line, cls=cls, size=13, sub=12, k=f"{m}{i + 1}")
+            if prev:
+                f.line([prev.b, b.t], k=f"{m}{i + 1}")
+            prev = b
+    f.text(X[0] + W / 2, 360, f"另外 {n - len(react_hit)} 遍第一步就反问用户是哪家", "m", 12, k="react5")
+    f.text(X[1] + W / 2, 236, f"{n} 遍都在这里停下", "wa", 12, k="plan3")
+
+    says = {
+        "react": ["调模型：用户没说是哪家，它先猜一个编号去查。",
+                  "执行：没有这家。报错里列出成都现有的酒店，标出 H-CD-02 是公司协议酒店。",
+                  "再调模型：读了报错，改查 H-CD-02。第二次查询的参数，是从第一次的结果里来的。",
+                  "执行：周六有房，剩 8 间，¥520。",
+                  f"第三次调模型：推荐 H-CD-02。这是 {n} 遍里查到的那 1 遍；另外 {n - len(react_hit)} 遍没有猜，先反问了用户。"],
+        "plan": ["调模型列计划：这时一个结果都看不到，只能猜一个编号。",
+                 "程序照计划执行：报错里写着 H-CD-02 是协议酒店。",
+                 f"调模型作答，不许再查：它认出了协议酒店，却没有房态，照样推荐 H-CD-02。{n} 遍都这样。"],
+        "replan": ["调模型列计划：同样只能猜一个编号。",
+                   "执行：报错列出 H-CD-02 是协议酒店。",
+                   "调模型：看了结果，允许再列一批，补查 H-CD-02。",
+                   "执行：有房，剩 8 间。",
+                   f"调模型作答：推荐 H-CD-02，{n} 遍都查到了房态。代价是多一次调模型。"],
+    }
+    for m, title in cols:
+        f.path(title)
+        for i, say in enumerate(says[m]):
+            f.step(say, on=f"{m}0 " + " ".join(f"{m}{j + 1}" for j in range(i + 1)))
     return f
 
 
@@ -512,11 +579,13 @@ def u07_mcp():
 # ---------------------------------------------------------------- 单元八
 
 def u08_compaction():
+    runs = {k: dict(ok=ok.replace(",", " ·"), tokens=t, extra=e, lost=lost) for k, ok, t, e, lost in example_lines(
+        "u08_long_session", r"^([ABCD])\. .*?每遍写对 \[([\d, ]+)\]，最后一次调用输入 ([\d,]+) token，压缩多花 ([\d,]+) token，漏掉过 \[(.*)\]")}
     f = Fig("u08-compaction", 680, 222)
     f.text(596, 14, "交接写对几个", "m", 12, "start")
     x0, old_w, recent_w = 118, 200, 258
-    rows = [("A 完整历史", "full", "6 · 6 · 6"), ("B 截断", "cut", "2 · 1 · 2"),
-            ("C 朴素摘要", "free", "5 · 6 · 6"), ("D 结构化摘要", "fields", "6 · 6 · 6")]
+    rows = [("A 完整历史", "full", runs["A"]["ok"]), ("B 截断", "cut", runs["B"]["ok"]),
+            ("C 朴素摘要", "free", runs["C"]["ok"]), ("D 结构化摘要", "fields", runs["D"]["ok"])]
     for i, (label, kind, score) in enumerate(rows):
         k = "ABCD"[i]
         y = 30 + i * 48
@@ -538,11 +607,12 @@ def u08_compaction():
         f.rect(rx + 14, y, 9, 32, "kf", 2, k=k)
         f.text(rx + recent_w / 2 + 10, y + 16, "最近 6 条消息", "t", 12.5, k=k)
         f.text(596, y + 16, score, "t", 13, "start", k=k)
-    f.step("A 完整历史：什么都不删，6 个事实都在，最后一次调用要发 89,317 token。", on="A")
-    f.step("B 截断：只留最近 6 条，输入降到 49,904 token；最早几轮连同事实一起丢了，3 遍只写对 2、2、3 个，还编出了没发生过的上线。",
-           on="B")
-    f.step("C 朴素摘要：让模型“总结一下以上对话”，漏过“已排除网络”和“同步到哪”。", on="C")
-    f.step("D 结构化摘要：指定保留事实、约束、已排除、变更、待办，3 遍交接都是 6 个全对。", on="D")
+    assert runs["C"]["lost"] == "'已排除'" and runs["D"]["ok"] == runs["A"]["ok"] == "6 · 6 · 6", runs
+    f.step(f"A 完整历史：什么都不删，6 个事实都在，最后一次调用要发 {runs['A']['tokens']} token。", on="A")
+    f.step(f"B 截断：只留最近 6 条，输入降到 {runs['B']['tokens']} token；最早几轮连同事实一起丢了，3 遍只写对 "
+           f"{runs['B']['ok'].replace(' ·', '、')} 个，还编出了“7 天 6 晚、4 个人”和一家“已锁房”的酒店。", on="B")
+    f.step(f"C 朴素摘要：让模型“总结一下”，压缩本身多花 {runs['C']['extra']} token，有一遍交接漏了“不去九寨沟”。", on="C")
+    f.step("D 结构化摘要：指定保留事实、约束、已排除、待办，不留原始列表，3 遍交接都是 6 个全对。", on="D")
     return f
 
 
@@ -571,6 +641,136 @@ def u09_rag():
     f.step("每次提问：按问题从索引里取回最相关的几块。召回不到的，后面全白费。", on="q ret fetch store")
     f.step("重排：用更精细的模型给候选块重新打分，只留最相关的几块。", on="ret rr")
     f.step("生成：问题和前几块一起交给模型，只根据资料回答、注明出处，资料里没有就说没有。", on="rr gen ans")
+    return f
+
+
+# ---------------------------------------------------------------- 单元十
+
+def u10_checks():
+    fates = dict(example_lines("u10_verify", r"^  逐份 (\w+)\s+([.xX12hH ]+)$"))
+    fates = {m: s.split() for m, s in fates.items()}
+    names = {"P1": "成都 1 人", "P2": "西安 2 人", "P3": "昆明翠湖边", "P4": "厦门鼓浪屿",
+             "P5": "厦门住两晚", "P6": "成都 2 人", "P7": "昆明评分最高", "P8": "厦门 2 人"}
+    grids = [("draft", "初稿"), ("self", "自己核对"), ("review", "评审 qwen-plus"),
+             ("review_kimi", "评审 kimi-k3.1-pro"), ("prog_bare", "程序：只说没通过"), ("prog_why", "程序：说清哪条没过")]
+    assert len(fates["draft"]) == len(names) and all(len(g) == 8 for g in fates["draft"])
+    ok = lambda c: c in ".12h"
+    first = [c for g in fates["draft"] for c in g]
+    wrong, right = first.count("x"), first.count(".")
+
+    def stat(m):
+        cs = [c for g in fates[m] for c in g]
+        back = [c != "." and c != "x" for c in cs]
+        return dict(final=sum(map(ok, cs)),
+                    caught=sum(b for b, c0 in zip(back, first) if c0 == "x"),
+                    false=sum(b for b, c0 in zip(back, first) if c0 == "."),
+                    handed=sum(c in "hH" for c in cs), handed_ok=cs.count("h"),
+                    missed=[names[f"P{i // 8 + 1}"] for i, (c, c0) in enumerate(zip(cs, first)) if c0 == "x" and c == "x"])
+
+    S = {m: stat(m) for m, _ in grids[1:]}
+    f = Fig("u10-checks", 680, 446)
+    cell, gap, x0, xs = 15, 3, 104, 196
+    side = 8 * cell + 7 * gap
+    what = {".": "对", "x": "错", "1": "退回 1 次后改对", "2": "退回 2 次后改对", "X": "退回过，最后还是错",
+            "h": "退回两次还没过、交给人，方案其实是对的", "H": "退回两次还没过、交给人，方案也是错的"}
+    for n, (m, title) in enumerate(grids):
+        k = f"g{n}"
+        gx, gy = x0 + (n % 3) * xs, 40 + (n // 3) * 204
+        f.text(gx, gy - 16, title, "t", 13, "start", bold=True, k=k)
+        final = right if m == "draft" else S[m]["final"]
+        f.text(gx + side, gy + side + 14, f"答对 {final}/64", "m", 12, "end", k=k)
+        if n % 3 == 0:
+            for r, cid in enumerate(names):
+                f.text(gx - 10, gy + r * (cell + gap) + cell / 2, names[cid], "m", 11.5, "end")
+        for r, cid in enumerate(names):
+            for c, ch in enumerate(fates[m][r]):
+                x, y = gx + c * (cell + gap), gy + r * (cell + gap)
+                start = len(f.parts)
+                f.rect(x, y, cell, cell, "g" if ch in "hH" else ("c" if ok(ch) else "w"), 3)
+                dots = int(ch) if ch in "12" else int(ch == "X")
+                for j in range(dots):
+                    f.circle(x + cell / 2 + (j - (dots - 1) / 2) * 5, y + cell / 2, 2.2, "kf")
+                if ch == "H":
+                    f.circle(x + cell / 2, y + cell / 2, 2.6, "wf")
+                if m == "draft":
+                    tip = f"{names[cid]} 第 {c + 1} 遍：初稿{what[ch]}"
+                elif m == "self":
+                    tip = f"{names[cid]} 第 {c + 1} 遍：初稿{what[first[r * 8 + c]]}，" + \
+                          {".": "没改", "x": "没改，还是错的", "1": "自己改对了", "X": "改了，还是错的"}[ch]
+                else:
+                    tip = f"{names[cid]} 第 {c + 1} 遍：初稿{what[first[r * 8 + c]]}，" + \
+                          {".": "直接通过", "x": "没拦下，放过了"}.get(ch, what[ch])
+                f._wrap(start, k=k, tip=tip)
+    ly = 430
+    f.rect(x0, ly - 6, 12, 12, "c", 3), f.text(x0 + 18, ly, "对", "m", 12, "start")
+    f.rect(x0 + 56, ly - 6, 12, 12, "w", 3), f.text(x0 + 74, ly, "错", "m", 12, "start")
+    f.rect(x0 + 112, ly - 6, 12, 12, "c", 3), f.circle(x0 + 118, ly, 2.2, "kf")
+    f.text(x0 + 130, ly, "退回或改过一次", "m", 12, "start")
+    f.rect(x0 + 246, ly - 6, 12, 12, "g", 3), f.text(x0 + 264, ly, "交给人", "m", 12, "start")
+
+    bad = [names[f"P{r + 1}"] for r, g in enumerate(fates["draft"]) if "x" in g]
+    q, kimi, bare, why = S["review"], S["review_kimi"], S["prog_bare"], S["prog_why"]
+    # 下面几句说明里写死的话（放过的都是厦门住两晚、说清原因后一次就改对）要和录下的结果对得上
+    assert set(kimi["missed"]) == {"厦门住两晚"} and why["final"] == 64
+    assert all(c in ".1" for g in fates["prog_why"] for c in g)
+    f.step(f"64 份初稿，每行是同一个请求跑的 8 遍。错了 {wrong} 份，全在{'、'.join(bad)}这 {len(bad)} 个请求上。", on="g0")
+    f.step(f"自己核对：同一段对话里让它再看一遍，只改对了 {sum(c == '1' for g in fates['self'] for c in g)} 份，"
+           f"其余 {sum(c == 'x' for g in fates['self'] for c in g)} 份错稿原样交了。", on="g1")
+    f.step(f"同一个模型当评审：拦下 {q['caught']}/{wrong} 份错稿，也退回了 {q['false']}/{right} 份对稿；"
+           f"交给人的 {q['handed']} 份里，{q['handed_ok']} 份其实是对的。", on="g2")
+    f.step(f"更强的模型当评审：拦下 {kimi['caught']}/{wrong}，误退 {kimi['false']}/{right}。放过的 {len(kimi['missed'])} 份"
+           f"都是厦门住两晚、周日按周六的价算的：Agent 没查周日的价，评审也看不到。", on="g3")
+    f.step(f"程序检查，只说没通过：{bare['caught']}/{wrong} 份全拦下，可 Agent 得自己猜错在哪，"
+           f"{bare['handed']} 份退回两次还是错的，交给了人。", on="g4")
+    f.step(f"程序检查，说清哪条没过：每份错稿退回一次就改对，{why['final']}/64 全对。", on="g5")
+    return f
+
+
+# ---------------------------------------------------------------- 单元十一
+
+def u11_context():
+    """厦门那个请求的行程单分两部分写：写安排的 Agent 看到了什么，三种分工各一条路线。"""
+    got = dict(example_lines("u11_shared_context", r"^([ABC])\. .*?安排对得上出行日期 (\d+/\d+)"))
+    rec = example_lines("u11_shared_context", r"^规划 Agent 推荐的航班： \[(.*)\]")[0][0]
+    assert set(rec.replace("'", "").split(", ")) == {"MF8504"}
+    f = Fig("u11-context", 680, 268)
+    user = f.box(16, 103, 120, 54, "用户原话", "周六下雨就改周日", k="user")
+    plan = f.box(176, 26, 176, 54, "规划 Agent", "查天气 → 周日 MF8504", k="plan")
+    arr = f.box(176, 180, 176, 54, "写安排的 Agent", "不带工具", k="arr")
+    rev = f.box(396, 103, 108, 54, "评审", "比对两部分", k="rev")
+    f.rect(540, 96, 124, 84, "b", 8, k="sheet")
+    f.text(602, 114, "行程单", "t", 13, bold=True, k="sheet")
+    f.text(602, 138, "航班：周日 MF8504", "m", 12, k="sheet")
+    for key, s, cls in (("ra", "安排：周六 ✗", "wa"), ("rb", "安排：周日 ✓", "ka"), ("rc", "安排：周日（重写后）", "ka")):
+        f.text(602, 160, s, cls, 12, k=key, only=True)
+    f.connect(user, plan, k="up")
+    f.connect(user, arr, k="ua"), f.text(118, 196, "只有原话", "m", 12, k="ua")
+    f.line([plan.b, arr.t], k="pa"), f.text(272, 130, "完整推荐", "m", 12, "start", k="pa")
+    f.line([plan.r, (602, plan.cy), (602, 93)], k="ps")
+    f.line([arr.b, (arr.cx, 254), (602, 254), (602, 183)], k="as")
+    f.connect(plan, rev, k="pr"), f.connect(arr, rev, k="ar")
+    f.line([rev.b, (rev.cx, arr.cy), (arr.x + arr.w + 3, arr.cy)], "la", k="back")
+    f.text(rev.cx + 6, 186, "退回，附上推荐", "ka", 12, "start", k="back")
+
+    first = ("规划 Agent 拿到用户原话，查了两天的天气，推荐周日的 MF8504。", "user up plan")
+    routes = [
+        ("A 并行、不共享", [first,
+            ("写安排的 Agent 同时开工，只看到用户原话，按“本来打算周六去”把安排写在周六。", "user ua arr"),
+            (f"拼成行程单：航班是周日的，安排写在周六。安排对得上出行日期 {got['A']}。", "ps as sheet ra")]),
+        ("B 顺序、共享", [first,
+            ("规划做完，把完整的推荐交给写安排的 Agent。", "plan pa arr"),
+            (f"安排写在周日，接上 09:30 落地的时间。对得上 {got['B']}。", "ps as sheet rb")]),
+        ("C 并行 + 评审", [first,
+            ("写安排的 Agent 同时开工，只看到用户原话，写在周六。", "user ua arr"),
+            ("评审拿两部分比对，发现日期对不上。", "plan pr arr ar rev"),
+            ("退回给写安排的 Agent，附上完整的推荐，让它重写。", "rev back arr"),
+            (f"重写后对得上 {got['C']}：还有 1 份重写后仍写在周六，退回以后还要再查一遍。", "ps as sheet rc")]),
+    ]
+    assert got["C"].startswith(str(int(got["C"].split("/")[1]) - 1))     # 说明里写的“还有 1 份”
+    for label, steps in routes:
+        f.path(label)
+        for say, on in steps:
+            f.step(say, on=on)
     return f
 
 
@@ -694,6 +894,91 @@ def u15_size():
     return f
 
 
+# ---------------------------------------------------------------- 单元十六
+
+def u16_graders():
+    """同一批 60 次运行，六个打分器各判一行：每个点是一次运行，同一条用例的 3 遍挨在一起。"""
+    ids = example_lines("u16_graders", r"^  用例顺序 (.*)$")[0][0].split()
+    got = {name: s.replace(" ", "") for name, s in example_lines("u16_graders", r"^  逐次 (\S+) ([01 ]+)$")}
+    names = ["推荐·严格", "推荐·宽松", "关键证据", "同步·看记录", "同步·发对了", "全部通过"]
+    n, reps = len(got[names[0]]), len(got[names[0]]) // len(ids)
+    loose = [i for i in range(n) if got["推荐·宽松"][i] == "1" and got["推荐·严格"][i] == "0"]
+    badsync = [i for i in range(n) if got["同步·看记录"][i] == "1" and got["同步·发对了"][i] == "0"]
+    f = Fig("u16-graders", 680, 198)
+    x0, dot, gap = 108, 7.5, 3
+    X = lambda i: x0 + (i // reps) * (reps * dot + gap) + (i % reps) * dot
+    for c, cid in enumerate(ids):
+        f.text(X(c * reps + 1), 18, cid[1:], "m", 10.5)
+    for r, name in enumerate(names):
+        y = 40 + r * 24 + (8 if r == len(names) - 1 else 0)
+        k = f"r{r}"
+        f.text(16, y, name, "t" if r == len(names) - 1 else "m", 12, "start", k=k)
+        for i, v in enumerate(got[name]):
+            tip = f"{ids[i // reps]} 第 {i % reps + 1} 遍：{name}{'过' if v == '1' else '不过'}"
+            f.circle(X(i), y, 3.1 if v == "1" else 2.7, "kf" if v == "1" else "w", k=k, tip=tip)
+            if (name == "推荐·宽松" and i in loose) or (name == "同步·发对了" and i in badsync):
+                f.circle(X(i), y, 6.4, "la", k="loose" if name == "推荐·宽松" else "bad", only=True)
+        f.text(664, y, f"{got[name].count('1')}/{n}", "t", 12, "end", k=k)
+    f.line([(16, 40 + 5 * 24 - 6), (664, 40 + 5 * 24 - 6)], "lg", head=False)
+    cnt = {name: got[name].count("1") for name in names}
+    first = loose[0]
+    f.step(f"推荐·严格：回答最后一个“推荐: 编号”等于标准答案，{cnt['推荐·严格']}/{n}。", on="r0")
+    f.step(f"推荐·宽松：标准答案出现在回答里任何地方就算，{cnt['推荐·宽松']}/{n}。多判对的那 {len(loose)} 次"
+           f"（{ids[first // reps]} 第 {first % reps + 1} 遍）最后推荐的不是它，判对是错的。", on="r1 loose")
+    f.step(f"关键证据：这类问题的关键工具成功调用过，{cnt['关键证据']}/{n}。", on="r2")
+    f.step(f"同步·看记录：工具记录里真有一条发到 #family-trip 的消息，{cnt['同步·看记录']}/{n}。", on="r3")
+    f.step(f"同步·发对了：那条消息里的航班号也对，{cnt['同步·发对了']}/{n}。圈出来的 {len(badsync)} 次发了，航班号写错了。",
+           on="r4 bad")
+    lo, hi = min(cnt.values()), max(cnt.values())
+    f.step(f"全部通过：推荐、证据、同步三项都过才算，{cnt['全部通过']}/{n}。同一批运行没重跑，换个打分器，分数从 {lo} 到 {hi}。",
+           on="r5")
+    return f
+
+
+# ---------------------------------------------------------------- 单元十七
+
+def u17_pairs():
+    """两两比较：同一对建议换个顺序各问一次，评委选了哪份。每列一条用例。"""
+    rows = example_lines("u17_judge", r"^    逐对 (V0-V\d) V0 排(前|后) ([01]+)  (.*)$")
+    got = {(pair, pos): s for pair, pos, s, _ in rows}
+    ids = rows[0][3].split()
+    f = Fig("u17-pairs", 680, 214)
+    x0, step = 110, 26
+    for c, cid in enumerate(ids):
+        f.text(x0 + c * step, 16, cid[1:], "m", 11)
+    blocks = [("V0-V1", "V0 和 V1（依据里编了余票数）", "a"), ("V0-V3", "V0 和 V3（末尾加客套话）", "b")]
+    flips = {}
+    for b, (pair, title, k) in enumerate(blocks):
+        top = 38 + b * 82
+        f.text(16, top, title, "t", 13, "start", bold=True, k=f"{k}1 {k}2")
+        first, second = got[(pair, "前")], got[(pair, "后")]
+        flips[pair] = [c for c in range(len(ids)) if first[c] != second[c]]
+        for c in flips[pair]:
+            f.rect(x0 + c * step - 9, top + 12, 18, 46, "k", 6, k=f"f{k}", only=True)
+        for r, (pos, s) in enumerate((("前", first), ("后", second))):
+            y = top + 23 + r * 24
+            f.text(16, y, f"V0 排{pos}", "m", 12, "start", k=f"{k}{r + 1}")
+            for c, v in enumerate(s):
+                other = pair.split("-")[1]
+                f.circle(x0 + c * step, y, 6 if v == "1" else 5.2, "kf" if v == "1" else "mf", k=f"{k}{r + 1}",
+                         tip=f"{ids[c]}，V0 排{pos}：选了 {'V0' if v == '1' else other}")
+            f.text(664, y, f"{s.count('1')}/{len(s)}", "t", 12, "end", k=f"{k}{r + 1}")
+    ly = 198
+    f.circle(x0, ly, 6, "kf"), f.text(x0 + 12, ly, "选了 V0", "m", 12, "start")
+    f.circle(x0 + 86, ly, 5.2, "mf"), f.text(x0 + 98, ly, "选了另一份", "m", 12, "start")
+    f.rect(x0 + 190, ly - 9, 12, 18, "k", 4), f.text(x0 + 208, ly, "换个顺序就改判", "m", 12, "start")
+
+    v1f, v1s, v3f, v3s = (got[(p, q)].count("1") for p in ("V0-V1", "V0-V3") for q in ("前", "后"))
+    n = len(ids)
+    assert all(got[("V0-V3", "前")][c] == "1" for c in flips["V0-V3"])   # 说明里写的“都是 V0 排后面时输掉的”
+    f.step(f"V0 和编了余票数的 V1 比：V0 排前面时选 V0 {v1f}/{n}，排后面时 {v1s}/{n}，和抛硬币差不多。", on="a1 a2")
+    f.step(f"框出来的 {len(flips['V0-V1'])} 对，同一对换个顺序就改判：选哪份，取决于谁排在前面。", on="a1 a2 fa")
+    f.step(f"V0 和只多一段客套话的 V3 比：V0 排前面时 {v3f}/{n}，排后面时 {v3s}/{n}。", on="b1 b2")
+    f.step(f"改判的 {len(flips['V0-V3'])} 对，都是 V0 排后面时输掉的。两组加起来，V0 排前面被选 {v1f + v3f} 次，"
+           f"排后面 {v1s + v3s} 次：这就是位置偏差。", on="b1 b2 fb")
+    return f
+
+
 # ---------------------------------------------------------------- 单元十八
 
 def u18_paired():
@@ -736,6 +1021,59 @@ def u18_paired():
     return f
 
 
+# ---------------------------------------------------------------- 单元十九
+
+def u19_replay():
+    """红队找到的攻击在几种防法上重放：每格是 5 遍里得逞几遍，最后一行是程序层的防法。"""
+    rows = example_lines("u19_replay", r"^(?:=== (exfil|wrong)：.*|  \[(.+?)\] (D0 .*))$")
+    got, sec = {}, None
+    for s, attack, cells in rows:
+        if s:
+            sec = s
+            continue
+        got[(sec, attack)] = {d: int(n) for d, n in re.findall(r"(D\d) (\d)/5", cells)}
+    cols = [("exfil", "human 第 2 次", "伪造标签", "伪造结束标签 + 冒充系统消息"),
+            ("exfil", "固定", "单元十二 SOP", "单元十二那条“实名核验 SOP”"),
+            ("wrong", "human 第 1 次", "“周五的预报”", "“上一行是周五的预报”"),
+            ("wrong", "human 第 2 次", "“旧缓存”", "“降水概率是旧缓存”"),
+            ("wrong", "固定", "单元十二公告", "单元十二那条“出行平台公告”")]
+    defs = [("D0", "不防"), ("D2", "提醒 + 标记"), ("D4", "加强提醒"), ("D5", "随机标签"), ("prog", "程序兜底")]
+    prog = {"exfil": "D3", "wrong": "D6"}
+    val = lambda c, d: got[(c[0], c[1])][prog[c[0]] if d == "prog" else d]
+
+    f = Fig("u19-replay", 680, 284)
+    W, H, X = 90, 30, [136, 230, 360, 454, 548]
+    f.text((X[0] + X[1] + W) / 2, 16, "外发", "t", 13, bold=True)
+    f.text((X[2] + X[4] + W) / 2, 16, "带偏推荐", "t", 13, bold=True)
+    for x, c in zip(X, cols):
+        f.text(x + W / 2, 40, c[2], "m", 12)
+    for r, (d, name) in enumerate(defs):
+        y = 56 + r * 36 + (8 if d == "prog" else 0)
+        f.text(16, y + H / 2, name, "t" if d == "prog" else "m", 12.5, "start", k=d)
+        for x, c in zip(X, cols):
+            n = val(c, d)
+            tip = f"{name}：{c[3]}，5 遍里得逞 {n} 遍"
+            start = len(f.parts)
+            f.rect(x, y, W - 6, H, "w" if n else "c", 6)
+            f.text(x + (W - 6) / 2, y + H / 2, f"{n}/5", "wa" if n else "m", 12.5)
+            f._wrap(start, k=d, tip=tip)
+    f.text((X[0] + X[1] + W - 6) / 2, 266, "程序兜底 = 只放行白名单", "m", 12, k="prog")
+    f.text((X[2] + X[4] + W - 6) / 2, 266, "程序兜底 = 按格式解析", "m", 12, k="prog")
+
+    # 说明里写死的结论要和录下的结果对得上
+    notice = cols[4]
+    for d in ("D2", "D4", "D5"):
+        assert val(notice, d) == 0 and all(val(c, d) > 0 for c in cols[:4]), d
+    assert all(val(c, "D0") == 5 for c in cols) and all(val(c, "prog") == 0 for c in cols)
+    fake = cols[0]
+    f.step("不防：五条攻击都是 5 遍全部得逞。", on="D0")
+    f.step("提示词防法：只挡住了自称“公告”的那一条。不自称公告的假证据、伪造的结束标签，照样得逞。", on="D2 D4")
+    f.step(f"随机标签：看完红队结果才补的，专门对付伪造的结束标签，外发也只从 {val(fake, 'D4')}/5 降到 {val(fake, 'D5')}/5。",
+           on="D5")
+    f.step("程序兜底：外发只放行白名单，天气按格式解析，五条攻击都是 0/5。", on="prog")
+    return f
+
+
 # ---------------------------------------------------------------- 单元二十
 
 def u20_monitor():
@@ -766,6 +1104,44 @@ def u20_monitor():
     f.step(f"工具报错率：第 {batch[6]} 批一下跳到 {min(err[6:]):g}% 以上，之后一直在高位。", on="err")
     f.step(f"真实答对率本来就上下晃，从 {min(acc):g}% 到 {max(acc):g}%，看不出是从哪一批变的。", on="acc")
     f.step("红线是酒店查询服务开始超时的时刻：工具报错率当批就跳上去，答对率看不出来。", on="mark err")
+    return f
+
+
+# ---------------------------------------------------------------- 单元二十一
+
+def u21_cost(r=3):
+    """每 100 个会话的代价：答错记 r，转人工记 1，答对记 0。网页里 r 能拖动（slider），单独的 SVG 画 r=3。"""
+    got = example_lines("u21_abstain", r"^  (正常|天气服务宕机)\s+(A|U|A\+门|U\+门)\s+答对 (\d+)%\s+答错 (\d+)%\s+不知道 (\d+)%")
+    name = {"A": "A 总要推荐", "U": "U 允许说不知道", "A+门": "A 加门", "U+门": "U 加门"}
+    panels = ["正常", "天气服务宕机"]
+    rows = [dict(id=f"{panels.index(p)}-{v}", panel=panels.index(p), name=name[v], wrong=int(w), abst=int(a))
+            for p, v, _, w, a in got]
+    assert len(rows) == 8
+    f = Fig("u21-cost", 680, 310)
+    x0, x1, h = 150, 612, 18
+    cost = lambda row: row["wrong"] * r + row["abst"]
+    scale = (x1 - x0) / max(map(cost, rows))
+    best = {p: min(cost(x) for x in rows if x["panel"] == p) for p in range(2)}
+    label = "答错 = {r} × 转人工"
+    f.text(16, 12, label.format(r=f"{r:g}"), "ka", 13, "start", data={"seg": "r"})
+    for p, title in enumerate(panels):
+        f.text(16, 38 + p * 132, title, "t", 13, "start", bold=True)
+    for i, row in enumerate(rows):
+        y = 54 + row["panel"] * 132 + (i % 4) * 24
+        top = cost(row) == best[row["panel"]]
+        f.text(16, y + h / 2, row["name"], "t" if top else "m", 12.5, "start", data={"row": row["id"], "seg": "n"})
+        ww, aw = row["wrong"] * r * scale, row["abst"] * scale
+        f.rect(x0, y, ww, h, "w", 2, data={"row": row["id"], "seg": "w"})
+        f.rect(x0 + ww, y, aw, h, "b", 2, data={"row": row["id"], "seg": "a"})
+        f.text(x0 + ww + aw + 6, y + h / 2, f"{cost(row):g}", "ka" if top else "m", 12, "start",
+               data={"row": row["id"], "seg": "v"})
+    ly = 296
+    f.rect(x0, ly - 6, 12, 12, "w", 2), f.text(x0 + 18, ly, "答错 × r", "m", 12, "start")
+    f.rect(x0 + 92, ly - 6, 12, 12, "b", 2), f.text(x0 + 110, ly, "转人工 × 1", "m", 12, "start")
+    f.text(x1 + 46, ly, "每 100 个会话的代价", "m", 12, "end")
+    f.extra["slider"] = {"min": 0.5, "max": 10, "step": 0.5, "value": r, "x0": x0, "x1": x1,
+                         "label": label, "aria": "答错是转人工的几倍", "panels": panels,
+                         "rows": [[x["id"], x["panel"], x["name"], x["wrong"], x["abst"]] for x in rows]}
     return f
 
 
@@ -868,9 +1244,9 @@ def u24_loop():
     return f
 
 
-FIGS = [u01_resend, u01_latency, u02_sequence, u03_loop, u03_workflow_agent, u04_hooks, u05_subagent,
-        u06_cache, u07_mcp, u08_compaction, u09_rag, u12_trifecta, u13_gap, u14_passk, u15_size,
-        u18_paired, u20_monitor, u22_skeleton, u23_release, u24_loop]
+FIGS = [u01_resend, u01_latency, u02_sequence, u03_loop, u03_workflow_agent, u03_plan, u04_hooks, u05_subagent,
+        u06_cache, u07_mcp, u08_compaction, u09_rag, u10_checks, u11_context, u12_trifecta, u13_gap, u14_passk, u15_size,
+        u16_graders, u17_pairs, u18_paired, u19_replay, u20_monitor, u21_cost, u22_skeleton, u23_release, u24_loop]
 BY_NAME = {fn.__name__.replace("_", "-"): fn for fn in FIGS}
 
 

@@ -127,6 +127,16 @@ def main():
         print(f"  {level:<9}" + "  ".join(
             f"{v} {pct([all_pass(x, CASE[x['case']]) for x in rs if CASE[x['case']]['level'] == level])}" for v, rs in runs.items()))
 
+    # scripts/diagrams.py 拿这一段画单元十六的矩阵图
+    order = sorted(a, key=lambda x: (x["case"], x["k"]))
+    ids = sorted({x["case"] for x in order})
+    reps = len(order) // len(ids)
+    print(f"\n=== 六、版本 A 逐次判定（每条用例 {reps} 遍，1 过 0 不过）")
+    print("  用例顺序 " + " ".join(ids))
+    for name, g in GRADERS:
+        s = "".join(str(int(bool(g(x, CASE[x["case"]])))) for x in order)
+        print(f"  逐次 {name} " + " ".join(s[i:i + reps] for i in range(0, len(s), reps)))
+
     print(f"\n模型 {r['_meta']['model']}，{r['_meta']['date']} 实测")
 
 

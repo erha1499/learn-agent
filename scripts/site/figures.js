@@ -39,6 +39,42 @@
     if (spec.steps || spec.paths) stepper(fig, svg, bar, caption, spec);
     if (spec.clock) clock(fig, svg, bar, caption, spec.clock);
     if (spec.sample) sampler(svg, bar, caption, spec.sample);
+    if (spec.slider) slider(svg, bar, caption, spec.slider);
+  }
+
+  /* 拖动一个参数：每一行按“答错数 × r + 转人工数”重画，每组最短的那一行标出来 */
+  function slider(svg, bar, caption, s) {
+    const part = (id, seg) => svg.querySelector(`[data-row="${id}"][data-seg="${seg}"]`);
+    const rows = s.rows.map(([id, panel, name, wrong, abst]) =>
+      ({ panel, name, wrong, abst, n: part(id, "n"), w: part(id, "w"), a: part(id, "a"), v: part(id, "v") }));
+    const label = svg.querySelector('[data-seg="r"]');
+    const input = el("input", "dg-range");
+    Object.assign(input, { type: "range", min: s.min, max: s.max, step: s.step, value: s.value });
+    input.setAttribute("aria-label", s.aria);
+    bar.append(input);
+    const fmt = (x) => String(Math.round(x * 10) / 10);
+
+    function draw() {
+      const r = +input.value;
+      const cost = (x) => x.wrong * r + x.abst;
+      const scale = (s.x1 - s.x0) / Math.max(...rows.map(cost));
+      const best = s.panels.map((_, p) => Math.min(...rows.filter((x) => x.panel === p).map(cost)));
+      label.textContent = s.label.replace("{r}", fmt(r));
+      for (const x of rows) {
+        const ww = x.wrong * r * scale, aw = x.abst * scale, top = cost(x) === best[x.panel];
+        x.w.setAttribute("width", ww.toFixed(1));
+        x.a.setAttribute("x", (s.x0 + ww).toFixed(1));
+        x.a.setAttribute("width", aw.toFixed(1));
+        x.v.setAttribute("x", (s.x0 + ww + aw + 6).toFixed(1));
+        x.v.textContent = fmt(cost(x));
+        x.v.setAttribute("class", top ? "ka" : "m");
+        x.n.setAttribute("class", top ? "t" : "m");
+      }
+      caption(s.panels.map((p, k) => `${p}时最划算：` +
+        rows.filter((x) => x.panel === k && cost(x) === best[k]).map((x) => x.name).join("、")).join("；"));
+    }
+    input.addEventListener("input", draw);
+    draw();
   }
 
   /* 分步：每一步点亮几个键，其余变淡；show 里的键到那一步才出现，off 里的键这一步藏起来 */

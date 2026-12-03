@@ -284,6 +284,29 @@ wrong_self = [d for d, ok in zip(D, right) if not ok and not correct(d["case"], 
 if wrong_self:
     print("  一份没改对的核对结果（节选）：\n" + wrong_self[0]["self"]["final"][-360:])
 
+
+
+def fate(d, m):
+    """一份初稿在一种检查下的结局，一个字符：. 没退回、对　x 没退回、错　1/2 退回 1/2 次后对
+    X 退回过、最后还错　h/H 退回两次还没过、交给人（方案对 / 错）。自己核对没有退回，改过就记 1 或 X。"""
+    if m == "draft":
+        return "." if correct(d["case"], d["answer"]) else "x"
+    x = d[m]
+    ok = correct(d["case"], x["final"])
+    if m == "self":
+        changed = parse(x["final"]) != parse(d["answer"])
+        return ("1" if ok else "X") if changed else ("." if ok else "x")
+    if x["handed_over"]:
+        return "h" if ok else "H"
+    back = len(x["rounds"]) - 1
+    return ("." if ok else "x") if back == 0 else (str(back) if ok else "X")
+
+
+print(f"\n逐份结局（每组是同一个请求的 {REPS} 遍，{'、'.join(CASES)}）：")
+for m in ["draft"] + METHODS:
+    s = "".join(fate(d, m) for d in D)
+    print(f"  逐份 {m:<12}" + " ".join(s[i:i + REPS] for i in range(0, len(s), REPS)))
+
 ex = next((d for d, ok in zip(D, right) if not ok and d["case"] == "P5"), None) or next(d for d, ok in zip(D, right) if not ok)
 print(f"\n一份错的初稿（{ex['case']}，节选）：\n{ex['answer'][-300:]}")
 print(f"程序检查的意见：{check(ex['case'], ex['answer'])}")
