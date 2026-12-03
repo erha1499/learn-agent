@@ -8,7 +8,10 @@ scripts/build.py 把它们内联进网页时去掉这份样式，换成跟着网
 
 网页版的图能动。画的时候给元素一个或几个键（k="call e1"），再用 step() 写每一步亮哪些键（on）、
 从这一步起才出现哪些键（show）、这一步藏起哪些键（off）、图下面说什么（say）；path() 把步骤分成
-几条可选的路线。数据图另外可以带 tip（悬停提示）、hit（整列的悬停区域）、clock（按时间回放）、
+几条可选的路线。一个元素带几个键时，只要有一个键不归 show 管，它就从第一步起一直在，所以要么都写进
+show、要么都不写，spec() 发现只写了一部分会报出来。会变的数用 value() 画、step(vals=…) 改，
+顶上一排计数器、带字的横条、一行图例分别用 counters()、bar()、legend()。
+数据图另外可以带 tip（悬停提示）、hit（整列的悬停区域）、clock（按时间回放）、
 sample（现场抽样）。这些只在网页里起作用（scripts/site/figures.js），单独的 SVG 还是一张静态图。
 """
 import html
@@ -88,7 +91,7 @@ class Box:
 class Fig:
     def __init__(self, name, w, h):
         self.name, self.w, self.h, self.parts, self.warn = name, w, h, [], []
-        self.keys, self.vkeys = set(), set()
+        self.keys, self.vkeys, self.combos = set(), set(), set()   # combos：同一个元素上的几个键
         self.paths = [{"label": None, "steps": []}]
         self.extra = {}            # clock、sample 这类网页专用的数据
 
@@ -102,6 +105,8 @@ class Fig:
         a = ""
         if k:
             self.keys.update(k.split())
+            if len(k.split()) > 1:
+                self.combos.add(tuple(k.split()))
             a += f' data-k="{k}"'
         if tip:
             a += f' data-tip="{html.escape(tip)}"'
@@ -143,6 +148,35 @@ class Fig:
         """会随步骤变的字：step(vals={key: 文字}) 写每一步显示什么；SVG 里放的是最后一步的值。"""
         self.vkeys.add(key)
         self.text(x, y, s, cls, size, anchor, bold, data={"v": key})
+
+    def counters(self, cells, x=16, y=14, w=150, gap=16):
+        """顶上一排计数器：cells 是 (键, 名字, 单独的 SVG 里显示的值)，网页里随 step(vals=…) 变。"""
+        for i, (key, name, s) in enumerate(cells):
+            cx = x + i * (w + gap)
+            self.rect(cx, y, w, 44, "b")
+            self.text(cx + 12, y + 13, name, "m", 11.5, "start")
+            self.value(cx + 12, y + 31, s, key, size=15, bold=True)
+
+    def bar(self, x, cy, segs, label=None, h=22, **kw):
+        """一根横条：segs 是 (宽, 样式, 条里的字)，几段首尾相接、隔 2 像素；label 写在条的右边。"""
+        for i, (w, cls, s) in enumerate(segs):
+            x += 2 if i else 0
+            self.rect(x, cy - h / 2, w, h, cls, 4, **kw)
+            if s:
+                self.text(x + w / 2, cy, s, "t", 12, **kw)
+            x += w
+        if label:
+            self.text(x + 8, cy, label, "t", 12.5, "start", **kw)
+
+    def legend(self, x, y, items, r=3):
+        """一行图例：items 是 (格子的样式, 字)，挨个往右排；样式也可以是 (样式, 画在格子中间的函数)。"""
+        for cls, s in items:
+            cls, mark = cls if isinstance(cls, tuple) else (cls, None)
+            self.rect(x, y - 6, 12, 12, cls, r)
+            if mark:
+                mark(x + 6, y)
+            self.text(x + 18, y, s, "m", 12, "start")
+            x += 18 + tw(s, 12) + 22
 
     def hit(self, x, y, w, h, tip):
         """看不见的悬停区域，比如一整列数据。"""
@@ -239,6 +273,12 @@ class Fig:
                         self.warn.append(f"步骤里的键没有对应的元素：{key}")
                 if self.vkeys and set(s.get("vals", {})) != self.vkeys:
                     self.warn.append(f"这一步没写全会变的字：{s['say'][:12]}")
+            # 元素只要有一个键没被 show 管着，就从第一步起一直在；几个键里只管了一部分，多半是漏写了
+            gated = {k for s in p["steps"] for k in s.get("show", [])}
+            for combo in sorted(self.combos):
+                if gated & set(combo) and set(combo) - gated:
+                    self.warn.append(f"{' '.join(combo)}：{'、'.join(sorted(gated & set(combo)))} 到某一步才出现，"
+                                     f"{'、'.join(sorted(set(combo) - gated))} 没写 show，元素会从第一步就在")
         return out
 
     def svg(self, inline=False, label=None):
@@ -291,11 +331,7 @@ def u01_resend():
     sent = [{"calls": f"{r + 1} 次", "now": f"{len(c)} 条", "sum": f"{sum(map(len, calls[:r + 1]))} 条"}
             for r, c in enumerate(calls)]
     total, new_n = sum(map(len, calls)), len(calls[0]) + len(calls) - 1
-    for i, (key, name) in enumerate([("calls", "调用"), ("now", "这次发出"), ("sum", "累计发出")]):
-        x = 16 + i * 166
-        f.rect(x, 14, 150, 44, "b")
-        f.text(x + 12, 27, name, "m", 11.5, "start")
-        f.value(x + 12, 45, sent[-1][key], key, size=15, bold=True)
+    f.counters([(key, name, sent[-1][key]) for key, name in [("calls", "调用"), ("now", "这次发出"), ("sum", "累计发出")]])
     prev = None
     for row, names in enumerate(calls):
         k = f"c{row + 1}"
@@ -431,13 +467,8 @@ def u03_run():
 
     f = Fig("u03-run", 680, 386)
     f.extra["dim"] = 0.4
-    cells = [("calls", "调模型", f"{len(run['trace'])} 次"), ("tools", "执行工具", f"{len(results)} 次"),
-             ("now", "本轮输入", f"{num(p3)} token"), ("sum", "累计输入", f"{num(p1 + p2 + p3)} token")]
-    for i, (key, name, last) in enumerate(cells):
-        x = 16 + i * 166
-        f.rect(x, 14, 150, 44, "b")
-        f.text(x + 12, 27, name, "m", 11.5, "start")
-        f.value(x + 12, 45, last, key, size=15, bold=True)
+    f.counters([("calls", "调模型", f"{len(run['trace'])} 次"), ("tools", "执行工具", f"{len(results)} 次"),
+                ("now", "本轮输入", f"{num(p3)} token"), ("sum", "累计输入", f"{num(p1 + p2 + p3)} token")])
 
     f.rect(16, 72, 360, 300, "p", 10)
     f.text(28, 89, "你的代码里的 messages", "t", 13, "start", bold=True)
@@ -462,9 +493,7 @@ def u03_run():
         mid = (top + bot) / 2
         f.line([(274, top), (280, top), (280, bot), (274, bot)], "lg", head=False, k="sum", only=True)
         f.text(288, mid, f"发 {k} 遍", "t", 12.5, "start", bold=True, k="sum", only=True)
-        w = 180 * n * k / widest
-        f.rect(400, mid - 11, w, 22, "kf", 4, k="sum", only=True)
-        f.text(400 + w + 8, mid, f"{num(n * k)} token", "t", 12.5, "start", k="sum", only=True)
+        f.bar(400, mid, [(180 * n * k / widest, "kf", None)], f"{num(n * k)} token", k="sum", only=True)
 
     f.box(456, 100, 208, 56, "模型", model_name, k="model")
     f.box(456, 196, 208, 44, "get_weather", "查天气", size=13, sub=11.5, k="wx")
@@ -794,13 +823,11 @@ def u08_compaction():
     widest = max(n(r["tokens"]) + n(r["extra"]) for r in runs.values())
     for i, k in enumerate("ABCD"):
         y, r = 30 + i * 48, runs[k]
-        w1, w2 = 330 * n(r["tokens"]) / widest, 330 * n(r["extra"]) / widest
-        f.rect(x0, y + 6, w1, 20, "b", 4, k="sum", only=True)
-        if w2:
-            f.rect(x0 + w1 + 2, y + 6, w2, 20, "k", 4, k="sum", only=True)
-            f.text(x0 + w1 + 2 + w2 / 2, y + 16, "写摘要", "t", 12, k="sum", only=True)
-        label = r["tokens"] + (f" + {r['extra']}" if w2 else "")
-        f.text(x0 + w1 + w2 + 10, y + 16, label, "t", 12.5, "start", k="sum", only=True)
+        segs = [(330 * n(r["tokens"]) / widest, "b", None)]
+        if n(r["extra"]):
+            segs.append((330 * n(r["extra"]) / widest, "k", "写摘要"))
+        label = r["tokens"] + (f" + {r['extra']}" if n(r["extra"]) else "")
+        f.bar(x0, y + 16, segs, label, h=20, k="sum", only=True)
     a_in, wan = n(runs["A"]["tokens"]), {f"{n(runs[k]['tokens']) / 1e4:.1f}" for k in "CD"}
     assert all(n(runs[k]["tokens"]) + n(runs[k]["extra"]) > a_in > n(runs[k]["tokens"]) for k in "CD") and len(wan) == 1
     f.step(f"A 完整历史：什么都不删，6 个事实都在，最后一次调用要发 {runs['A']['tokens']} token。", on="A", show="A sA")
@@ -900,12 +927,8 @@ def u10_checks():
                     tip = f"{names[cid]} 第 {c + 1} 遍：初稿{what[first[r * 8 + c]]}，" + \
                           {".": "直接通过", "x": "没拦下，放过了"}.get(ch, what[ch])
                 f._wrap(start, k=k, tip=tip)
-    ly = 430
-    f.rect(x0, ly - 6, 12, 12, "c", 3), f.text(x0 + 18, ly, "对", "m", 12, "start")
-    f.rect(x0 + 56, ly - 6, 12, 12, "w", 3), f.text(x0 + 74, ly, "错", "m", 12, "start")
-    f.rect(x0 + 112, ly - 6, 12, 12, "c", 3), f.circle(x0 + 118, ly, 2.2, "kf")
-    f.text(x0 + 130, ly, "退回或改过一次", "m", 12, "start")
-    f.rect(x0 + 246, ly - 6, 12, 12, "g", 3), f.text(x0 + 264, ly, "交给人", "m", 12, "start")
+    f.legend(x0, 430, [("c", "对"), ("w", "错"), (("c", lambda x, y: f.circle(x, y, 2.2, "kf")), "退回或改过一次"),
+                       ("g", "交给人")])
 
     bad = [names[f"P{r + 1}"] for r, g in enumerate(fates["draft"]) if "x" in g]
     q, kimi, bare, why = S["review"], S["review_kimi"], S["prog_bare"], S["prog_why"]
@@ -1335,8 +1358,7 @@ def u21_cost(r=3):
         f.text(x0 + ww + aw + 6, y + h / 2, f"{cost(row):g}", "ka" if top else "m", 12, "start",
                data={"row": row["id"], "seg": "v"})
     ly = 296
-    f.rect(x0, ly - 6, 12, 12, "w", 2), f.text(x0 + 18, ly, "答错 × r", "m", 12, "start")
-    f.rect(x0 + 92, ly - 6, 12, 12, "b", 2), f.text(x0 + 110, ly, "转人工 × 1", "m", 12, "start")
+    f.legend(x0, ly, [("w", "答错 × r"), ("b", "转人工 × 1")], r=2)
     f.text(x1 + 46, ly, "每 100 个会话的代价", "m", 12, "end")
     f.extra["slider"] = {"min": 0.5, "max": 10, "step": 0.5, "value": r, "x0": x0, "x1": x1,
                          "label": label, "aria": "答错是转人工的几倍", "panels": panels,
