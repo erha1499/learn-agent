@@ -282,24 +282,42 @@ def u14_cases():
 # ---------------------------------------------------------------- 单元一
 
 def u01_resend():
-    f = Fig("u01-resend", 680, 176)
+    """三次调用一行一次：发出去的消息沿箭头到回复，回复落到下一行变成 assistant；上面数发了几条。"""
+    f = Fig("u01-resend", 680, 230)
+    f.extra["dim"] = 0.4
     seg = {"system": 72, "user": 58, "assistant": 92}
-    for row in range(3):
+    calls = [["system"] + [f"{m} {j + 1}" for j in range(row) for m in ("user", "assistant")] + [f"user {row + 1}"]
+             for row in range(3)]
+    sent = [{"calls": f"{r + 1} 次", "now": f"{len(c)} 条", "sum": f"{sum(map(len, calls[:r + 1]))} 条"}
+            for r, c in enumerate(calls)]
+    total, new_n = sum(map(len, calls)), len(calls[0]) + len(calls) - 1
+    for i, (key, name) in enumerate([("calls", "调用"), ("now", "这次发出"), ("sum", "累计发出")]):
+        x = 16 + i * 166
+        f.rect(x, 14, 150, 44, "b")
+        f.text(x + 12, 27, name, "m", 11.5, "start")
+        f.value(x + 12, 45, sent[-1][key], key, size=15, bold=True)
+    prev = None
+    for row, names in enumerate(calls):
         k = f"c{row + 1}"
-        y = 20 + row * 52
+        y = 76 + row * 52
         f.text(16, y + 17, f"第 {row + 1} 次调用", "m", 13, "start", k=k)
         x = 104
-        msgs = ["system"] + [m for j in range(row) for m in ("user", "assistant")] + ["user"]
-        names = ["system"] + [f"{m} {j + 1}" for j in range(row) for m in ("user", "assistant")] + [f"user {row + 1}"]
-        for i, (m, s) in enumerate(zip(msgs, names)):
-            new = row == 0 or i == len(msgs) - 1
-            f.box(x, y, seg[m], 34, s, cls="k" if new else "b", size=13, k=k)
+        for i, s in enumerate(names):
+            m = s.split()[0]
+            new = row == 0 or i == len(names) - 1
+            f.box(x, y, seg[m], 34, s, cls="k" if new else "b", size=13, k=f"{k} n{row + 1}" if new else k)
+            if prev and s == f"assistant {row}":      # 上一行的回复落到这一格
+                cx = (max(x, prev.x) + min(x + seg[m], prev.x + prev.w)) / 2
+                f.line([(cx, prev.y + prev.h + 2), (cx, y - 3)], "l", dash=True, k=k)
             x += seg[m] + 4
-        f.line([(x + 4, y + 17), (x + 30, y + 17)], k=k)
-        f.box(x + 34, y, 76, 34, f"回复 {row + 1}", cls="p", size=13, k=k)
-    f.step("第 1 次调用：发 system 和 user 1，模型写出回复 1。", on="c1", show="c1")
-    f.step("第 2 次：system、user 1、回复 1 原样再发一遍，末尾加上 user 2。", on="c2", show="c2")
-    f.step("第 3 次：前面 4 条再发一遍。三次一共发了 12 条消息，新写的只有 4 条。", on="c3", show="c3")
+        f.line([(x + 4, y + 17), (x + 30, y + 17)], flow=False, k=k)
+        f.packet((x + 4, y + 17), (x + 26, y + 17), k)
+        prev = f.box(x + 34, y, 76, 34, f"回复 {row + 1}", cls="p", size=13, k=k)
+    f.step("第 1 次调用：发 system 和 user 1，模型写出回复 1。", on="c1", show="c1 n1", vals=sent[0])
+    f.step("第 2 次：回复 1 成了 assistant 1，和前面两条一起原样再发，末尾加上 user 2。", on="c2", show="c2 n2",
+           vals=sent[1])
+    f.step("第 3 次：前面 4 条再发一遍，末尾加上 user 3。", on="c3", show="c3 n3", vals=sent[2])
+    f.step(f"三次一共发了 {total} 条，新写的只有 {new_n} 条，其余都是重发。", on="n1 n2 n3", vals=sent[2])
     return f
 
 
@@ -639,25 +657,76 @@ def u05_subagent():
 # ---------------------------------------------------------------- 单元六
 
 def u06_cache():
-    f = Fig("u06-cache", 680, 204)
-    W = {"sys": 200, "old": 84, "new": 84, "state": 64, "time": 64}
-    name = {"sys": "系统提示词和 5 份手册", "old": "旧工具结果", "new": "新工具结果", "state": "当前状态", "time": "当前时间"}
-    rows = [("A 第 1 轮", 20, [("sys", "b"), ("old", "b"), ("state", "b")], None, "a1"),
-            ("A 第 2 轮", 58, [("sys", "k"), ("old", "k"), ("new", "p"), ("state", "p")], ("命中缓存", "ka"), "a2"),
-            ("B 第 1 轮", 118, [("time", "b"), ("sys", "b"), ("old", "b")], None, "b1"),
-            ("B 第 2 轮", 156, [("time", "w"), ("sys", "w"), ("old", "w"), ("new", "p")], ("全部重算", "wa"), "b2")]
-    for label, y, segs, note, k in rows:
-        f.text(16, y + 15, label, "m", 13, "start", k=k)
-        x = 96
-        for key, cls in segs:
-            f.box(x, y, W[key], 30, name[key], cls=cls, size=12.5, k=k)
-            x += W[key] + 4
-        if note:
-            f.text(x + 8, y + 15, note[0], note[1], 12.5, "start", k=k)
-    f.step("A 第 1 轮：系统提示词和手册在最前面，会变的当前状态放在最后。", on="a1")
-    f.step("A 第 2 轮：开头和上一轮一模一样，系统提示词和旧工具结果命中缓存。实测 6 轮命中 2～3 轮。", on="a2")
-    f.step("B 第 1 轮：每轮在最开头插入当前时间。", on="b1")
-    f.step("B 第 2 轮：时间变了，第一段就对不上，后面全部重算。实测 6 轮一次都没命中。", on="b2")
+    """第一次运行的 6 轮：一行一种写法，一格一轮，格子里橙色的长短是这一轮命中缓存的比例；右边两列随轮累计。"""
+    rec = json.loads((ROOT / "examples/output/u06_cache.json").read_text(encoding="utf-8"))
+    runs = {m: rec[m][0] for m in "ABC"}
+    price = float(re.search(r"^PRICE = ([\d.]+)", (ROOT / "examples/u06_cache.py").read_text(encoding="utf-8"),
+                            re.M).group(1))
+
+    def cost(m, recs):     # 和 examples/u06_cache.py 的 cost() 同一套计费，下面拿它打印的结果核对
+        if m == "C":
+            t = sum((x["prompt"] - x["cached"] - x["created"]) + x["created"] * 1.25 + x["cached"] * 0.10 for x in recs)
+        else:
+            t = sum((x["prompt"] - x["cached"]) + x["cached"] * 0.20 for x in recs)
+        return t * price / 1e6
+
+    printed = example_lines("u06_cache", r"^\s+命中率 (\d+)%，输入花费 ¥([\d.]+)（不缓存要 ¥([\d.]+)）")
+    for (rate, spent, plain), m in zip(printed[::2], "ABC"):
+        recs = runs[m]
+        assert f"{sum(x['cached'] for x in recs) / sum(x['prompt'] for x in recs):.0%}" == rate + "%"
+        assert f"{cost(m, recs):.5f}" == spent, (m, spent)
+    A, B, C = runs["A"], runs["B"], runs["C"]
+    hits = lambda recs: [i for i, x in enumerate(recs) if x["cached"]]
+    assert hits(A) == [3, 5] and hits(B) == [] and hits(C) == [1, 2, 3, 4, 5]
+    assert C[0]["created"] and all(x["cached"] == C[0]["created"] for x in C[1:])
+    assert printed[2][1] == printed[2][2]           # B 花的和不缓存一样
+
+    def vals(n):           # 前 n 轮累计的命中率和花费
+        out = {}
+        for m in "ABC":
+            recs = runs[m][:n]
+            out[f"rate{m}"] = f"{sum(x['cached'] for x in recs) / sum(x['prompt'] for x in recs):.0%}"
+            out[f"cost{m}"] = f"¥{cost(m, recs):.4f}"
+        return out
+    last = vals(6)
+
+    f = Fig("u06-cache", 680, 190)
+    f.extra["dim"] = 0.55            # 前几轮要一直看得清
+    X = [246 + i * 52 for i in range(6)]
+    for i, x in enumerate(X):
+        f.text(x + 22, 22, f"第 {i + 1} 轮", "m", 11)
+    f.text(562, 22, "命中率", "m", 11, "start")
+    f.text(610, 22, "花费", "m", 11, "start")
+    layout = {"A": [("系统提示词", 104, "b"), ("消息", 40, "b"), ("状态", 40, "p")],
+              "B": [("状态", 40, "w"), ("系统提示词", 104, "b"), ("消息", 40, "b")],
+              "C": [("系统提示词", 104, "k"), ("消息", 40, "b"), ("状态", 40, "p")]}
+    for r, m in enumerate("ABC"):
+        y = 40 + r * 50
+        f.text(16, y + 17, m, "t", 14, "start", bold=True)
+        x = 36
+        for s, w, cls in layout[m]:
+            f.box(x, y + 2, w, 30, s, cls=cls, size=12)
+            x += w + 4
+        for i, rd in enumerate(runs[m]):
+            cls = "k" if rd["created"] else "w" if m == "B" and i else "b"
+            start = len(f.parts)
+            f.rect(X[i], y + 4, 44, 26, cls, 4)
+            if rd["cached"]:
+                f.rect(X[i], y + 4, 44 * rd["cached"] / rd["prompt"], 26, "kf", 4)
+            f._wrap(start, k=f"r{i + 1}", tip=f"命中 {rd['cached']:,} / 输入 {rd['prompt']:,} token")
+        f.value(562, y + 17, last[f"rate{m}"], f"rate{m}", size=13, bold=True)
+        f.value(610, y + 17, last[f"cost{m}"], f"cost{m}", size=13)
+
+    say = ["第 1 轮：三种写法都是第一次发，没有可复用的。C 在系统提示词上标了 cache_control，这一轮把它存进缓存，"
+           "这部分按 125% 收费。",
+           f"第 2 轮：C 命中 {C[1]['cached']:,} token，就是存下的系统提示词。A 的开头和上一轮一样，这一轮却没命中；"
+           "B 开头的时间变了，从第一个字起就对不上。",
+           "第 3 轮：C 照常命中，A 还是没有。",
+           f"第 4 轮：A 命中 {A[3]['cached']:,} token。隐式缓存命不命中由服务端决定，不保证。",
+           "第 5 轮：A 又没命中。",
+           f"第 6 轮：A 命中 {A[5]['cached']:,}。B 六轮一次都没命中，花的和不缓存一样。"]
+    for i, s in enumerate(say):
+        f.step(s, on=f"r{i + 1}", show=f"r{i + 1}", vals=vals(i + 1))
     return f
 
 
@@ -699,31 +768,50 @@ def u08_compaction():
             ("C 朴素摘要", "free", runs["C"]["ok"]), ("D 结构化摘要", "fields", runs["D"]["ok"])]
     for i, (label, kind, score) in enumerate(rows):
         k = "ABCD"[i]
+        s = f"{k} s{k}"            # 示意部分：最后一步让给 token 条
         y = 30 + i * 48
         f.text(16, y + 16, label, "t", 13, "start", k=k)
         if kind in ("full", "cut"):
             for j in range(5):
                 xx = x0 + j * 40
-                f.rect(xx, y, 9, 32, "kf" if kind == "full" else "g", 2, k=k)
-                f.rect(xx + 11, y, 27, 32, "b" if kind == "full" else "g", 3, k=k)
+                f.rect(xx, y, 9, 32, "kf" if kind == "full" else "g", 2, k=s)
+                f.rect(xx + 11, y, 27, 32, "b" if kind == "full" else "g", 3, k=s)
             rx = x0 + old_w + 4
         else:
-            f.rect(x0, y, 150, 32, "p", 6, k=k)
-            f.text(x0 + 34, y + 16, "摘要" if kind == "free" else "按字段", "t", 12.5, k=k)
+            f.rect(x0, y, 150, 32, "p", 6, k=s)
+            f.text(x0 + 34, y + 16, "摘要" if kind == "free" else "按字段", "t", 12.5, k=s)
             for j in range(5):
                 lost = kind == "free" and j == 3
-                f.rect(x0 + 66 + j * 16, y + 4, 9, 24, "g" if lost else "kf", 2, k=k)
+                f.rect(x0 + 66 + j * 16, y + 4, 9, 24, "g" if lost else "kf", 2, k=s)
             rx = x0 + 154
-        f.rect(rx, y, recent_w, 32, "b", 6, k=k)
-        f.rect(rx + 14, y, 9, 32, "kf", 2, k=k)
-        f.text(rx + recent_w / 2 + 10, y + 16, "最近 6 条消息", "t", 12.5, k=k)
+        f.rect(rx, y, recent_w, 32, "b", 6, k=s)
+        f.rect(rx + 14, y, 9, 32, "kf", 2, k=s)
+        f.text(rx + recent_w / 2 + 10, y + 16, "最近 6 条消息", "t", 12.5, k=s)
         f.text(596, y + 16, score, "t", 13, "start", k=k)
     assert runs["C"]["lost"] == "'已排除'" and runs["D"]["ok"] == runs["A"]["ok"] == "6 · 6 · 6", runs
-    f.step(f"A 完整历史：什么都不删，6 个事实都在，最后一次调用要发 {runs['A']['tokens']} token。", on="A")
+    # 最后一步：最后一次调用的输入，加上写摘要多花的，画成条
+    n = lambda s: int(s.replace(",", ""))
+    widest = max(n(r["tokens"]) + n(r["extra"]) for r in runs.values())
+    for i, k in enumerate("ABCD"):
+        y, r = 30 + i * 48, runs[k]
+        w1, w2 = 330 * n(r["tokens"]) / widest, 330 * n(r["extra"]) / widest
+        f.rect(x0, y + 6, w1, 20, "b", 4, k="sum", only=True)
+        if w2:
+            f.rect(x0 + w1 + 2, y + 6, w2, 20, "k", 4, k="sum", only=True)
+            f.text(x0 + w1 + 2 + w2 / 2, y + 16, "写摘要", "t", 12, k="sum", only=True)
+        label = r["tokens"] + (f" + {r['extra']}" if w2 else "")
+        f.text(x0 + w1 + w2 + 10, y + 16, label, "t", 12.5, "start", k="sum", only=True)
+    a_in, wan = n(runs["A"]["tokens"]), {f"{n(runs[k]['tokens']) / 1e4:.1f}" for k in "CD"}
+    assert all(n(runs[k]["tokens"]) + n(runs[k]["extra"]) > a_in > n(runs[k]["tokens"]) for k in "CD") and len(wan) == 1
+    f.step(f"A 完整历史：什么都不删，6 个事实都在，最后一次调用要发 {runs['A']['tokens']} token。", on="A", show="A sA")
     f.step(f"B 截断：只留最近 6 条，输入降到 {runs['B']['tokens']} token；最早几轮连同事实一起丢了，3 遍只写对 "
-           f"{runs['B']['ok'].replace(' ·', '、')} 个，还编出了“7 天 6 晚、4 个人”和一家“已锁房”的酒店。", on="B")
-    f.step(f"C 朴素摘要：让模型“总结一下”，压缩本身多花 {runs['C']['extra']} token，有一遍交接漏了“不去九寨沟”。", on="C")
-    f.step("D 结构化摘要：指定保留事实、约束、已排除、待办，不留原始列表，3 遍交接都是 6 个全对。", on="D")
+           f"{runs['B']['ok'].replace(' ·', '、')} 个，还编出了“7 天 6 晚、4 个人”和一家“已锁房”的酒店。",
+           on="B", show="B sB")
+    f.step(f"C 朴素摘要：让模型“总结一下”，压缩本身多花 {runs['C']['extra']} token，有一遍交接漏了“不去九寨沟”。",
+           on="C", show="C sC")
+    f.step("D 结构化摘要：指定保留事实、约束、已排除、待办，不留原始列表，3 遍交接都是 6 个全对。", on="D", show="D sD")
+    f.step(f"算上写摘要，C、D 这一次花的比完整历史还多。省下的是之后的每一轮：压缩后的输入约 {wan.pop()} 万 token，"
+           f"完整历史已经 {a_in:,}，还在涨。", on="A B C D sum", off="sA sB sC sD")
     return f
 
 
