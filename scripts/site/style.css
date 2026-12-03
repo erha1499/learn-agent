@@ -86,14 +86,22 @@ nav{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;min-wi
 .toc .u .n{flex:none;width:18px;text-align:right;color:var(--mut);font-variant-numeric:tabular-nums}
 .toc .u.on{background:var(--active);color:var(--fg);font-weight:500}
 .toc .u.on .n{color:var(--acc-fg)}
-.secs{list-style:none;margin:4px 0 10px 37px;padding:0;border-left:1px solid var(--line)}
+.secs{position:relative;list-style:none;margin:4px 0 10px 37px;padding:0;border-left:1px solid var(--line)}
+/* 左边那根线：浅色填到读到的位置，深色标记滑到当前小节（位置由 app.js 的 rail() 写进变量） */
+.secs::before,.secs::after{content:"";position:absolute;left:-1px;top:0;pointer-events:none}
+.secs::before{width:1px;height:var(--fill,0px);background:color-mix(in srgb,var(--acc) 45%,transparent);
+  transition:height .18s var(--ease)}
+.secs::after{width:2px;height:var(--mark-h,0px);border-radius:1px;background:var(--acc);opacity:0;
+  transform:translateY(var(--mark-y,0px));transition:transform .32s var(--ease),height .32s var(--ease),opacity .2s var(--ease)}
+.secs.marked::after{opacity:1}
 .js .secs{display:none}
 .js .secs.on{display:block}
 .toc .secs a{gap:6px;margin-left:-1px;padding:4px 8px 4px 12px;border-left:2px solid transparent;border-radius:0 8px 8px 0;
   font-size:13px;line-height:19px;color:var(--mut)}
 .secs .n{flex:none;min-width:2.1em;font-variant-numeric:tabular-nums}
 .toc .secs a:hover{background:none;color:var(--fg)}
-.toc .secs a.on{border-left-color:var(--acc);color:var(--fg)}
+.toc .secs a.on{color:var(--fg)}
+html:not(.js) .toc .secs a.on{border-left-color:var(--acc)}
 .repo{flex:none;display:flex;align-items:center;gap:8px;height:48px;padding:0 20px;border-top:1px solid var(--line);
   font-size:13px;color:var(--mut);transition:color .15s var(--ease)}
 .repo:hover{color:var(--fg)}
@@ -140,6 +148,8 @@ pre code{background:none;padding:0;border-radius:0;font-size:inherit;overflow-wr
 .copy svg.i{width:14px;height:14px}
 .copy:hover{color:var(--fg)}
 .copy.ok{color:var(--acc-fg)}
+.copy.swap svg.i{animation:icon-in .22s var(--ease)}
+@keyframes icon-in{from{opacity:0;transform:scale(.6)}}
 .code:hover .copy,.copy:focus-visible,.copy.ok{opacity:1}
 
 /* 表：无衬线、没有竖线，表头一条深一点的线；首尾列和正文对齐；全是数字的列右对齐、等宽数字 */
@@ -163,6 +173,13 @@ blockquote{margin:28px 0;padding:2px 0 2px 22px;border-left:2px solid var(--acc)
 /* 折叠：深入一层、自测题 */
 details>summary{list-style:none;cursor:pointer}
 details>summary::-webkit-details-marker{display:none}
+/* 展开、收起：高度和透明度一起过渡；不支持 ::details-content 的浏览器照旧直接开合 */
+@supports selector(::details-content){
+  details.deep,details.qz{interpolate-size:allow-keywords}
+  details.deep::details-content,details.qz::details-content{height:0;opacity:0;overflow:clip;
+    transition:height .3s var(--ease),opacity .3s var(--ease),content-visibility .3s allow-discrete}
+  details.deep[open]::details-content,details.qz[open]::details-content{height:auto;opacity:1}
+}
 details.deep{margin:32px 0;background:var(--raise);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
 details.deep>summary{display:flex;align-items:center;gap:14px;padding:16px 22px;font-weight:500;line-height:1.6}
 details.deep>summary::before,details.qz>summary::after{content:"";flex:none;width:7px;height:7px;
@@ -237,6 +254,8 @@ figure.dg .dg-sample circle{fill:var(--dg-fg);fill-opacity:.35}
 .dg-dot.done::before{background:color-mix(in srgb,var(--acc) 45%,transparent)}
 .dg-dot.cur::before{width:18px;background:var(--acc)}
 .dg-say{margin-top:10px;padding-left:14px;border-left:2px solid var(--acc);font:15px/1.75 var(--sans);color:var(--fg2)}
+.dg-say.in{animation:say-in .35s var(--ease)}
+@keyframes say-in{from{opacity:0;transform:translateY(3px)}}
 .dg-tip{position:absolute;z-index:5;padding:5px 9px;border-radius:8px;background:var(--fg);color:var(--bg);
   font-size:12.5px;line-height:1.5;white-space:nowrap;pointer-events:none;box-shadow:var(--shadow)}
 
@@ -306,9 +325,12 @@ html:not(.js) .pager{display:none}
   .pager a{padding:14px 16px;font-size:14.5px}
 }
 
+/* 切深浅色：整页交叉淡入 */
+::view-transition-old(root),::view-transition-new(root){animation-duration:.32s;animation-timing-function:var(--ease)}
+
 @media (prefers-reduced-motion:reduce){
   *,::before,::after{transition-duration:0s!important}
-  .js article.unit.on,.flash{animation:none}
+  .js article.unit.on,.flash,.copy.swap svg.i,.dg-say.in{animation:none}
   figure.dg .on polyline.ar{animation:none}
   figure.dg .pk.on{animation:none;transform:translate(calc(var(--dx) * .6),calc(var(--dy) * .6))}
 }

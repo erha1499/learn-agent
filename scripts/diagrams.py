@@ -11,6 +11,8 @@ scripts/build.py 把它们内联进网页时去掉这份样式，换成跟着网
 几条可选的路线。一个元素带几个键时，只要有一个键不归 show 管，它就从第一步起一直在，所以要么都写进
 show、要么都不写，spec() 发现只写了一部分会报出来。会变的数用 value() 画、step(vals=…) 改，
 顶上一排计数器、带字的横条、一行图例分别用 counters()、bar()、legend()。
+模型框里可以放一个状态标记 spark()，step(spark=…) 写这一步模型在做什么（think 调用中、call 交出工具调用、
+wait 等工具、done 给出回复），网页里它跟着换动作。
 数据图另外可以带 tip（悬停提示）、hit（整列的悬停区域）、clock（按时间回放）、
 sample（现场抽样）。这些只在网页里起作用（scripts/site/figures.js），单独的 SVG 还是一张静态图。
 """
@@ -178,6 +180,15 @@ class Fig:
             self.text(x + 18, y, s, "m", 12, "start")
             x += 18 + tw(s, 12) + 22
 
+    def spark(self, cx, cy, r, **kw):
+        """模型的状态标记：四个尖角的星，斜角上四个小点。单独的 SVG 里是静止的；
+        网页里 figures.js 按 step(spark=…) 重画星的形状、转角和小点（形状公式两边要一致）。"""
+        self._check(cx - r, cy - r), self._check(cx + r, cy + r)
+        dots = "".join(f'<circle cx="{x:.3f}" cy="{y:.3f}" r="0.09" class="kf" opacity="0.3"/>'
+                       for x, y in ((0.44, -0.44), (0.44, 0.44), (-0.44, 0.44), (-0.44, -0.44)))
+        self.parts.append(f'<g class="spark" data-spark="" aria-hidden="true" transform="translate({cx:.1f} {cy:.1f}) '
+                          f'scale({r})"{self._attrs(**kw)}><g><path class="kf" d="{star_path()}"/>{dots}</g></g>')
+
     def hit(self, x, y, w, h, tip):
         """看不见的悬停区域，比如一整列数据。"""
         self.parts.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" class="hit" '
@@ -249,8 +260,11 @@ class Fig:
         else:
             self.paths[-1]["label"] = label
 
-    def step(self, say, on="", show="", off="", vals=None):
+    def step(self, say, on="", show="", off="", vals=None, spark=None):
         s = {"say": say}
+        if spark:
+            assert spark in ("idle", "think", "call", "wait", "done"), spark
+            s["spark"] = spark
         for name, v in (("on", on), ("show", show), ("off", off)):
             if v.split():
                 s[name] = v.split()
@@ -297,6 +311,12 @@ class Fig:
         self.spec()
         (OUT / f"{self.name}.svg").write_text(self.svg(), encoding="utf-8")
         return self.warn
+
+
+def star_path(a=(1, 1, 1, 1), k=0.16):
+    """四角星：四个尖角在上右下左，长度 a，k 越大腰越粗。和 figures.js 的 starPath() 是同一个公式。"""
+    t, r, b, l = a
+    return (f"M0 {-t:g}Q{k:g} {-k:g} {r:g} 0Q{k:g} {k:g} 0 {b:g}Q{-k:g} {k:g} {-l:g} 0Q{-k:g} {-k:g} 0 {-t:g}Z")
 
 
 def example_lines(stem, pattern):
@@ -496,6 +516,7 @@ def u03_run():
         f.bar(400, mid, [(180 * n * k / widest, "kf", None)], f"{num(n * k)} token", k="sum", only=True)
 
     f.box(456, 100, 208, 56, "模型", model_name, k="model")
+    f.spark(484, 128, 12, k="model")
     f.box(456, 196, 208, 44, "get_weather", "查天气", size=13, sub=11.5, k="wx")
     f.box(456, 268, 208, 44, "search_flights", "查航班", size=13, sub=11.5, k="fl")
     for key, y in (("req", 116), ("wxq", 210), ("flq", 282)):
@@ -509,21 +530,21 @@ def u03_run():
     v = lambda calls, tools, now, total: {"calls": f"{calls} 次", "tools": f"{tools} 次",
                                           "now": f"{num(now)} token" if now else "—", "sum": f"{num(total)} token"}
     f.step("请求进来：代码把 system 和用户的话放进 messages，工具的定义随每次请求一起发。",
-           on=sent(3), show=sent(3), vals=v(0, 0, 0, 0))
-    f.step(f"第 1 轮：这三样发给模型，输入 {num(p1)} token。", on=sent(3) + " req model", vals=v(1, 0, p1, p1))
+           on=sent(3), show=sent(3), vals=v(0, 0, 0, 0), spark="idle")
+    f.step(f"第 1 轮：这三样发给模型，输入 {num(p1)} token。", on=sent(3) + " req model", vals=v(1, 0, p1, p1), spark="think")
     f.step(f"模型的回复里有 {len(t1['calls'])} 个工具调用：查周六、周日的天气。回复追加进 messages。",
-           on="rep model c3", show="c3", vals=v(1, 0, p1, p1))
+           on="rep model c3", show="c3", vals=v(1, 0, p1, p1), spark="call")
     f.step(f"代码执行 get_weather，两条结果追加进 messages：周六{sat_sky}，周日{sun_sky}。",
-           on="wxq wxr wx c4 c5", show="wx wxq wxr c4 c5", vals=v(1, 2, p1, p1))
+           on="wxq wxr wx c4 c5", show="wx wxq wxr c4 c5", vals=v(1, 2, p1, p1), spark="wait")
     f.step(f"第 2 轮：前面的全部原样重发，输入涨到 {num(p2)} token。", on=sent(6) + " req model",
-           vals=v(2, 2, p2, p1 + p2))
-    f.step("周六有雨，模型改查周日的航班。", on="rep model c6", show="c6", vals=v(2, 2, p2, p1 + p2))
+           vals=v(2, 2, p2, p1 + p2), spark="think")
+    f.step("周六有雨，模型改查周日的航班。", on="rep model c6", show="c6", vals=v(2, 2, p2, p1 + p2), spark="call")
     f.step(f"代码执行 search_flights：周日 {len(rows)} 班，上午到、还有票的只有 MF8504。",
-           on="flq flr fl c7", show="fl flq flr c7", vals=v(2, 3, p2, p1 + p2))
+           on="flq flr fl c7", show="fl flq flr c7", vals=v(2, 3, p2, p1 + p2), spark="wait")
     f.step(f"第 3 轮：再全部重发一遍，输入 {num(p3)} token。", on=sent(8) + " req model",
-           vals=v(3, 3, p3, p1 + p2 + p3))
+           vals=v(3, 3, p3, p1 + p2 + p3), spark="think")
     f.step(f"模型不再要工具，推荐周日 {arrive} 到的 MF8504，循环结束。", on="rep model c8", show="c8",
-           vals=v(3, 3, p3, p1 + p2 + p3))
+           vals=v(3, 3, p3, p1 + p2 + p3), spark="done")
     f.step(f"3 轮累计输入 {num(p1 + p2 + p3)} token，其中 {num(p1 * 3)} 是开头那三样：每轮都原样再发一遍。",
            on=sent(8) + " sum", off="model wx fl req rep wxq wxr flq flr", vals=v(3, 3, p3, p1 + p2 + p3))
     return f

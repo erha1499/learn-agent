@@ -18,11 +18,16 @@
   /* 深浅色；手机浏览器的地址栏颜色跟着底色走 */
   const themeColor = $('meta[name="theme-color"]');
   const syncBar = () => themeColor.setAttribute("content", getComputedStyle(root).getPropertyValue("--bg").trim());
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
   function toggleTheme() {
-    const now = root.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-    root.dataset.theme = now === "dark" ? "light" : "dark";
-    try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
-    syncBar();
+    const flip = () => {
+      const now = root.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      root.dataset.theme = now === "dark" ? "light" : "dark";
+      try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+      syncBar();
+    };
+    if (document.startViewTransition && !still.matches) document.startViewTransition(flip);   // 新旧两张整页画面交叉淡入
+    else flip();
   }
   $$(".theme").forEach((b) => b.addEventListener("click", toggleTheme));
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", syncBar);
@@ -53,6 +58,7 @@
     pin = /^H[23]$/.test(el.tagName) && el.id ? { el, y: scrollY } : null;
     spyId = null;
     spy();
+    rail();
   }
 
   function go(hash, el) {
@@ -92,11 +98,42 @@
     const href = h2 ? "#" + h2.id : "";
     $$(".secs.on a").forEach((a) => a.classList.toggle("on", a.getAttribute("href") === href));
   }
+
+  /* 小节目录左边那根线：标记滑到正在读的小节，线从上往下填到读到的位置（当前小节读了几成，就填它那一行的几成） */
+  function rail() {
+    const list = $(".secs.on");
+    if (!list || !current || toc.hidden) return;
+    const links = $$("a", list);
+    const h2s = [...current.querySelectorAll("h2[id]")];
+    const on = $("a.on", list);
+    let fill, a = on;
+    if (on) {
+      const h = document.getElementById(decode(on.getAttribute("href").slice(1)));
+      const next = h2s[h2s.indexOf(h) + 1];
+      const top = h.getBoundingClientRect().top;
+      const end = next ? next.getBoundingClientRect().top : current.getBoundingClientRect().bottom;
+      const atEnd = innerHeight + scrollY >= root.scrollHeight - 2;
+      const p = atEnd ? 1 : Math.max(0, Math.min(1, (SPY - top) / Math.max(1, end - top)));
+      fill = on.offsetTop + p * on.offsetHeight;
+    } else {
+      const first = links[0] && document.getElementById(decode(links[0].getAttribute("href").slice(1)));
+      const before = !first || first.getBoundingClientRect().top > SPY;   // 还在单元开头，或已经读到小结之后
+      fill = before ? 0 : list.scrollHeight;
+      a = null;
+    }
+    list.style.setProperty("--fill", fill.toFixed(1) + "px");
+    if (a) {
+      list.style.setProperty("--mark-y", a.offsetTop + "px");
+      list.style.setProperty("--mark-h", a.offsetHeight + "px");
+    }
+    list.classList.toggle("marked", !!a);
+  }
+
   let ticking = false;
   addEventListener("scroll", () => {
     if (ticking) return;
     ticking = true;
-    requestAnimationFrame(() => { ticking = false; spy(); });
+    requestAnimationFrame(() => { ticking = false; spy(); rail(); });
   }, { passive: true });
 
   function revealInNav() {
@@ -150,7 +187,7 @@
     const terms = q.value.toLowerCase().split(/\s+/).filter(Boolean);
     toc.hidden = !!terms.length;
     results.hidden = !terms.length;
-    if (!terms.length) return revealInNav();
+    if (!terms.length) { rail(); return revealInNav(); }
     if (!index) buildIndex();
     const match = index.filter((it) => terms.every((t) => it.low.includes(t)));
     const hits = [...match.filter((it) => it.head), ...match.filter((it) => !it.head)].slice(0, 100);
@@ -198,6 +235,7 @@
     b.innerHTML = icon("copy");
     b.addEventListener("click", async () => {
       const pre = $("pre", box);
+      b.classList.add("swap");
       try {
         await navigator.clipboard.writeText(pre.innerText);
         b.innerHTML = icon("check");

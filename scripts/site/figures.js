@@ -23,6 +23,32 @@
   }
   function setIcon(b, icon, label) { b.innerHTML = ICON[icon]; b.setAttribute("aria-label", label); }
   const visible = (fig) => fig.offsetParent !== null;
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const starPath = (a, k) =>            // 和 diagrams.py 的 star_path() 同一个公式
+    `M0 ${-a[0]}Q${k} ${-k} ${a[1]} 0Q${k} ${k} 0 ${a[2]}Q${-k} ${k} ${-a[3]} 0Q${-k} ${-k} 0 ${-a[0]}Z`;
+  const DOTS = [[1, -1], [1, 1], [-1, 1], [-1, -1]];
+
+  /* 计数器换值时从旧数走到新数（单位相同才走，比如 6 条 → 12 条、¥0.0109 → ¥0.0052），0.4 秒 */
+  const NUM = /-?\d[\d,]*(?:\.\d+)?/, counting = new WeakMap();
+  function count(e, to) {
+    const from = e.textContent;
+    cancelAnimationFrame(counting.get(e));
+    const a = from.match(NUM), b = to.match(NUM);
+    const pre = b && to.slice(0, b.index), post = b && to.slice(b.index + b[0].length);
+    if (still.matches || from === to || !a || !b ||
+        from.slice(0, a.index) !== pre || from.slice(a.index + a[0].length) !== post) { e.textContent = to; return; }
+    const x0 = +a[0].replace(/,/g, ""), x1 = +b[0].replace(/,/g, "");
+    const dec = (b[0].split(".")[1] || "").length;
+    const fmt = (x) => x.toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec,
+      useGrouping: /,/.test(a[0] + b[0]) });
+    const t0 = performance.now();
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / 400), ease = 1 - Math.pow(1 - k, 3);
+      e.textContent = k < 1 ? pre + fmt(x0 + (x1 - x0) * ease) + post : to;
+      if (k < 1) counting.set(e, requestAnimationFrame(step));
+    };
+    counting.set(e, requestAnimationFrame(step));
+  }
   const dwell = (text) => Math.min(6500, 1500 + (text || "").length * 85);
 
   for (const fig of document.querySelectorAll("figure.dg")) {
@@ -35,7 +61,11 @@
     say.setAttribute("aria-live", "polite");
     say.hidden = true;
     fig.append(bar, say);
-    const caption = (text) => { say.textContent = text || ""; say.hidden = !text; };
+    const caption = (text, fade) => {           // 分步换说明时淡入；回放每帧都在改，不淡
+      if (fade && text && text !== say.textContent) { say.classList.remove("in"); void say.offsetWidth; say.classList.add("in"); }
+      say.textContent = text || "";
+      say.hidden = !text;
+    };
     if (spec.steps || spec.paths) stepper(fig, svg, bar, caption, spec);
     if (spec.clock) clock(fig, svg, bar, caption, spec.clock);
     if (spec.sample) sampler(svg, bar, caption, spec.sample);
@@ -85,6 +115,8 @@
     if (spec.dim) fig.style.setProperty("--dg-dim", spec.dim);
     const paths = spec.paths || [{ steps: spec.steps }];
     let path = spec.paths ? -1 : 0, i = -1, timer = null;
+    const mark = svg.querySelector("[data-spark]");
+    const mood = mark ? spark(fig, mark) : null;
 
     const ctl = el("div", "dg-steps");
     const play = button("播放", "play"), prev = button("上一步", "prev"), next = button("下一步", "next");
@@ -131,10 +163,11 @@
       const now = st && st.vals, before = i > 0 && ss[i - 1].vals;
       for (const v of vals) {
         const t = now ? now[v.key] : v.init;
-        v.e.textContent = t;
+        count(v.e, t);
         v.e.classList.toggle("chg", !!before && before[v.key] !== t);
       }
-      caption(st ? st.say : "");
+      caption(st ? st.say : "", true);
+      if (mood) mood((st && st.spark) || "idle");
       reveal(svg, items.filter((x) => x.e.classList.contains("on")).map((x) => x.e));
       [...dots.children].forEach((d, k) => {
         d.classList.toggle("cur", k === i);
@@ -173,6 +206,73 @@
     });
     if (path >= 0) buildDots();
     render();
+  }
+
+  /* 模型的状态标记（diagrams.py 的 spark()）：四角星和斜角上四个小点，每一步换一种动作。
+     idle 慢慢呼吸；think 四个角轮流伸缩、慢慢转，小点跟着一圈圈亮；call 交出工具调用：一收一放、转过 45 度、
+     小点往外弹；wait 等工具，缩小静止；done 转正、腰变粗、轻轻胀一下，小点散掉。
+     每帧把当前姿态往目标姿态拉一点，所以换状态时是接着上一个姿态过渡，不会跳。 */
+  function spark(fig, g) {
+    const inner = g.firstElementChild, star = inner.querySelector("path"), dots = [...inner.querySelectorAll("circle")];
+    const pose = { a: [1, 1, 1, 1], k: 0.16, rot: 0, s: 1, r: 0.62, o: [0.3, 0.3, 0.3, 0.3] };
+    let mood = "idle", since = 0, base = 0, raf = 0, last = 0, onScreen = false;
+    const now = () => performance.now() / 1000;
+    const W = Math.PI / 2;
+
+    function aim(m, T, t) {          // T：全局时间；t：进入这个状态多久了
+      const hold = (a, k, rot, s, r, o) => ({ a: [a, a, a, a], k, rot, s, r, o: [o, o, o, o] });
+      if (m === "think") return {
+        a: [0, 1, 2, 3].map((i) => 0.78 + 0.22 * Math.sin(3.4 * T - i * W)), k: 0.13, rot: base + 38 * t, s: 1, r: 0.66,
+        o: [0, 1, 2, 3].map((i) => 0.18 + 0.5 * Math.max(0, Math.sin(3.4 * T - i * W - W / 2))) };
+      if (m === "call") return hold(t < 0.16 ? 0.55 : 1.04, 0.15, base + 45, 1, t < 0.5 ? 0.86 : 0.7, t < 0.5 ? 0.6 : 0.3);
+      if (m === "wait") return hold(0.82, 0.15, base, 0.92, 0.6, 0.18);
+      if (m === "done") return hold(1, 0.21, base, 1 + 0.13 * Math.exp(-(((t - 0.28) / 0.14) ** 2)), 0.74, 0);
+      return hold(1 + 0.035 * Math.sin(1.3 * T), 0.16, base, 1, 0.62, 0.3);
+    }
+    function draw() {
+      const f = (x) => +x.toFixed(3);
+      star.setAttribute("d", starPath(pose.a.map(f), f(pose.k)));
+      inner.setAttribute("transform", `rotate(${f(pose.rot)}) scale(${f(pose.s)})`);
+      dots.forEach((d, i) => {
+        const r = pose.r / Math.SQRT2;
+        d.setAttribute("cx", f(DOTS[i][0] * r));
+        d.setAttribute("cy", f(DOTS[i][1] * r));
+        d.setAttribute("opacity", f(pose.o[i]));
+      });
+    }
+    function settle(m) {             // 不动的时候：直接摆到这个状态的代表姿态
+      const p = aim(m, 0.9, 0.9);
+      Object.assign(pose, p, { a: [...p.a], o: [...p.o] });
+      draw();
+    }
+    function frame(ms) {
+      raf = 0;
+      if (!onScreen || document.hidden || still.matches) return;
+      const T = ms / 1000, dt = Math.min(0.05, last ? T - last : 0.016);
+      last = T;
+      const p = aim(mood, T, T - since), pull = 1 - Math.exp(-dt / 0.09);
+      for (let i = 0; i < 4; i++) {
+        pose.a[i] += (p.a[i] - pose.a[i]) * pull;
+        pose.o[i] += (p.o[i] - pose.o[i]) * pull;
+      }
+      for (const key of ["k", "rot", "s", "r"]) pose[key] += (p[key] - pose[key]) * pull;
+      draw();
+      raf = requestAnimationFrame(frame);
+    }
+    function run() {
+      if (raf || !onScreen || document.hidden || still.matches) return;
+      last = 0;
+      raf = requestAnimationFrame(frame);
+    }
+    new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; run(); }).observe(fig);
+    document.addEventListener("visibilitychange", run);
+    return (m) => {
+      if (m === mood) return;
+      base = Math.round(pose.rot / 90) * 90;   // 新动作从最近的正位开始转
+      mood = m;
+      since = now();
+      if (still.matches) settle(m); else run();
+    };
   }
 
   /* 窄屏上图比屏幕宽、可以横向滚动：把点亮的部分滚进视野 */

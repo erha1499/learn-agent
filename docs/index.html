@@ -99,14 +99,22 @@ nav{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;min-wi
 .toc .u .n{flex:none;width:18px;text-align:right;color:var(--mut);font-variant-numeric:tabular-nums}
 .toc .u.on{background:var(--active);color:var(--fg);font-weight:500}
 .toc .u.on .n{color:var(--acc-fg)}
-.secs{list-style:none;margin:4px 0 10px 37px;padding:0;border-left:1px solid var(--line)}
+.secs{position:relative;list-style:none;margin:4px 0 10px 37px;padding:0;border-left:1px solid var(--line)}
+/* 左边那根线：浅色填到读到的位置，深色标记滑到当前小节（位置由 app.js 的 rail() 写进变量） */
+.secs::before,.secs::after{content:"";position:absolute;left:-1px;top:0;pointer-events:none}
+.secs::before{width:1px;height:var(--fill,0px);background:color-mix(in srgb,var(--acc) 45%,transparent);
+  transition:height .18s var(--ease)}
+.secs::after{width:2px;height:var(--mark-h,0px);border-radius:1px;background:var(--acc);opacity:0;
+  transform:translateY(var(--mark-y,0px));transition:transform .32s var(--ease),height .32s var(--ease),opacity .2s var(--ease)}
+.secs.marked::after{opacity:1}
 .js .secs{display:none}
 .js .secs.on{display:block}
 .toc .secs a{gap:6px;margin-left:-1px;padding:4px 8px 4px 12px;border-left:2px solid transparent;border-radius:0 8px 8px 0;
   font-size:13px;line-height:19px;color:var(--mut)}
 .secs .n{flex:none;min-width:2.1em;font-variant-numeric:tabular-nums}
 .toc .secs a:hover{background:none;color:var(--fg)}
-.toc .secs a.on{border-left-color:var(--acc);color:var(--fg)}
+.toc .secs a.on{color:var(--fg)}
+html:not(.js) .toc .secs a.on{border-left-color:var(--acc)}
 .repo{flex:none;display:flex;align-items:center;gap:8px;height:48px;padding:0 20px;border-top:1px solid var(--line);
   font-size:13px;color:var(--mut);transition:color .15s var(--ease)}
 .repo:hover{color:var(--fg)}
@@ -153,6 +161,8 @@ pre code{background:none;padding:0;border-radius:0;font-size:inherit;overflow-wr
 .copy svg.i{width:14px;height:14px}
 .copy:hover{color:var(--fg)}
 .copy.ok{color:var(--acc-fg)}
+.copy.swap svg.i{animation:icon-in .22s var(--ease)}
+@keyframes icon-in{from{opacity:0;transform:scale(.6)}}
 .code:hover .copy,.copy:focus-visible,.copy.ok{opacity:1}
 
 /* 表：无衬线、没有竖线，表头一条深一点的线；首尾列和正文对齐；全是数字的列右对齐、等宽数字 */
@@ -176,6 +186,13 @@ blockquote{margin:28px 0;padding:2px 0 2px 22px;border-left:2px solid var(--acc)
 /* 折叠：深入一层、自测题 */
 details>summary{list-style:none;cursor:pointer}
 details>summary::-webkit-details-marker{display:none}
+/* 展开、收起：高度和透明度一起过渡；不支持 ::details-content 的浏览器照旧直接开合 */
+@supports selector(::details-content){
+  details.deep,details.qz{interpolate-size:allow-keywords}
+  details.deep::details-content,details.qz::details-content{height:0;opacity:0;overflow:clip;
+    transition:height .3s var(--ease),opacity .3s var(--ease),content-visibility .3s allow-discrete}
+  details.deep[open]::details-content,details.qz[open]::details-content{height:auto;opacity:1}
+}
 details.deep{margin:32px 0;background:var(--raise);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
 details.deep>summary{display:flex;align-items:center;gap:14px;padding:16px 22px;font-weight:500;line-height:1.6}
 details.deep>summary::before,details.qz>summary::after{content:"";flex:none;width:7px;height:7px;
@@ -250,6 +267,8 @@ figure.dg .dg-sample circle{fill:var(--dg-fg);fill-opacity:.35}
 .dg-dot.done::before{background:color-mix(in srgb,var(--acc) 45%,transparent)}
 .dg-dot.cur::before{width:18px;background:var(--acc)}
 .dg-say{margin-top:10px;padding-left:14px;border-left:2px solid var(--acc);font:15px/1.75 var(--sans);color:var(--fg2)}
+.dg-say.in{animation:say-in .35s var(--ease)}
+@keyframes say-in{from{opacity:0;transform:translateY(3px)}}
 .dg-tip{position:absolute;z-index:5;padding:5px 9px;border-radius:8px;background:var(--fg);color:var(--bg);
   font-size:12.5px;line-height:1.5;white-space:nowrap;pointer-events:none;box-shadow:var(--shadow)}
 
@@ -319,9 +338,12 @@ html:not(.js) .pager{display:none}
   .pager a{padding:14px 16px;font-size:14.5px}
 }
 
+/* 切深浅色：整页交叉淡入 */
+::view-transition-old(root),::view-transition-new(root){animation-duration:.32s;animation-timing-function:var(--ease)}
+
 @media (prefers-reduced-motion:reduce){
   *,::before,::after{transition-duration:0s!important}
-  .js article.unit.on,.flash{animation:none}
+  .js article.unit.on,.flash,.copy.swap svg.i,.dg-say.in{animation:none}
   figure.dg .on polyline.ar{animation:none}
   figure.dg .pk.on{animation:none;transform:translate(calc(var(--dx) * .6),calc(var(--dy) * .6))}
 }
@@ -622,7 +644,7 @@ r = chat(messages, tools=TOOLS)</code></pre></div>
 <p>每个请求跑一遍：</p>
 <div class="tbl"><table><thead><tr><th>场景</th><th>每一轮做了什么</th><th class="num">累计输入 token</th><th>推荐</th></tr></thead><tbody><tr><td>S1 成都</td><td>① 查航班 ② 推荐</td><td class="num">1,361</td><td>✓</td></tr><tr><td>S2 西安</td><td>① 查航班 ② 推荐</td><td class="num">1,283</td><td>✓</td></tr><tr><td>S3 昆明</td><td>① 查航班 ② 查酒店 ③ 推荐</td><td class="num">2,461</td><td>✓</td></tr><tr><td>S4 厦门</td><td>① 查周六、周日的天气 ② 查周日的航班 ③ 推荐</td><td class="num">2,308</td><td>✓</td></tr></tbody></table></div>
 <p class="src"><span class="vh">代码：</span><a href="https://github.com/erha1499/learn-agent/blob/main/examples/u03_agent_loop.py" target="_blank" rel="noopener">examples/u03_agent_loop.py</a></p>
-<figure class="dg" data-play="{&quot;dim&quot;:0.4,&quot;steps&quot;:[{&quot;say&quot;:&quot;请求进来：代码把 system 和用户的话放进 messages，工具的定义随每次请求一起发。&quot;,&quot;on&quot;:[&quot;c0&quot;,&quot;c1&quot;,&quot;c2&quot;],&quot;show&quot;:[&quot;c0&quot;,&quot;c1&quot;,&quot;c2&quot;],&quot;vals&quot;:{&quot;calls&quot;:&quot;0 次&quot;,&quot;tools&quot;:&quot;0 次&quot;,&quot;now&quot;:&quot;—&quot;,&quot;sum&quot;:&quot;0 token&quot;}},{&quot;say&quot;:&quot;第 1 轮：这三样发给模型，输入 563 token。&quot;,&quot;on&quot;:[&quot;c0&quot;,&quot;c1&quot;,&quot;c2&quot;,&quot;req&quot;,&quot;model&quot;],&quot;vals&quot;:{&quot;calls&quot;:&quot;1 次&quot;,&quot;tools&quot;:&quot;0 次&quot;,&quot;now&quot;:&quot;563 token&quot;,&quot;sum&quot;:&quot;563 token&quot;}},{&quot;say&quot;:&quot;模型的回复里有 2 个工具调用：查周六、周日的天气。回复追加进 messages。&quot;,&quot;on&quot;:[&quot;rep&quot;,&quot;model&quot;,&quot;c3&quot;],&quot;show&quot;:[&quot;c3&quot;],&quot;vals&quot;:{&quot;calls&quot;:&quot;1 次&quot;,&quot;tools&quot;:&quot;0 次&quot;,&quot;now&quot;:&quot;563 token&quot;,&quot;sum&quot;:&quot;563 token&quot;}},{&quot;say&quot;:&quot;代码执行 get_weather，两条结果追加进 messages：周六中到大雨，周日晴。&quot;,&quot;on&quot;:[&quot;wxq&quot;,&quot;wxr&quot;,&quot;wx&quot;,&quot;c4&quot;,&quot;c5&quot;],&quot;show&quot;:[&quot;wx&quot;,&quot;wxq&quot;,&quot;wxr&quot;,&quot;c4&quot;,&quot;c5&quot;],&quot;vals&quot;:{&quot;calls&quot;:&quot;1 次&quot;,&quot;tools&quot;:&quot;2 次&quot;,&quot;now&quot;:&quot;563 token&quot;,&quot;sum&quot;:&quot;563 token&quot;}},{&quot;say&quot;:&quot;第 2 轮：前面的全部原样重发，输入涨到 746 token。&quot;,&quot;on&quot;:[&quot;c0&quot;,&quot;c1&quot;,&quot;c2&quot;,&quot;c3&quot;,&quot;c4&quot;,&quot;c5&quot;,&quot;req&quot;,&quot;model&quot;],&quot;vals&quot;:{&quot;calls&quot;:&quot;2 次&quot;,&quot;tools&quot;:&quot;2 次&quot;,&quot;now&quot;:&quot;746 token&quot;,&quot;sum&quot;:&quot;1,309 token&quot;}},{&quot;say&quot;:&quot;周六有雨，模型改查周日的航班。&quot;,&quot;on&quot;:[&quot;rep&quot;,&quot;model&quot;,&quot;c6&quot;],&quot;show&quot;:[&quot;c6&quot;],&quot;vals&quot;:{&quot;calls&quot;:&quot;2 次&quot;,&quot;tools&quot;:&quot;2 次&quot;,&quot;now&quot;:&quot;746 token&quot;,&quot;sum&quot;:&quot;1,309 token&quot;}},{&quot;say&quot;:&quot;代码执行 search_flights：周日 3 班，上午到、还有票的只有 MF8504。&quot;,&quot;on&quot;:[&quot;flq&quot;,&quot;flr&quot;,&quot;fl&quot;,&quot;c7&quot;],&quot;show&quot;:[&quot;fl&quot;,&quot;flq&quot;,&quot;flr&quot;,&quot;c7&quot;],&quot;vals&quot;:{&quot;calls&quot;:&quot;2 次&quot;,&quot;tools&quot;:&quot;3 次&quot;,&quot;now&quot;:&quot;746 token&quot;,&quot;sum&quot;:&quot;1,309 token&quot;}},{&quot;say&quot;:&quot;第 3 轮：再全部重发一遍，输入 999 token。&quot;,&quot;on&quot;:[&quot;c0&quot;,&quot;c1&quot;,&quot;c2&quot;,&quot;c3&quot;,&quot;c4&quot;,&quot;c5&quot;,&quot;c6&quot;,&quot;c7&quot;,&quot;req&quot;,&quot;model&quot;],&quot;vals&quot;:{&quot;calls&quot;:&quot;3 次&quot;,&quot;tools&quot;:&quot;3 次&quot;,&quot;now&quot;:&quot;999 token&quot;,&quot;sum&quot;:&quot;2,308 token&quot;}},{&quot;say&quot;:&quot;模型不再要工具，推荐周日 09:30 到的 MF8504，循环结束。&quot;,&quot;on&quot;:[&quot;rep&quot;,&quot;model&quot;,&quot;c8&quot;],&quot;show&quot;:[&quot;c8&quot;],&quot;vals&quot;:{&quot;calls&quot;:&quot;3 次&quot;,&quot;tools&quot;:&quot;3 次&quot;,&quot;now&quot;:&quot;999 token&quot;,&quot;sum&quot;:&quot;2,308 token&quot;}},{&quot;say&quot;:&quot;3 轮累计输入 2,308 token，其中 1,689 是开头那三样：每轮都原样再发一遍。&quot;,&quot;on&quot;:[&quot;c0&quot;,&quot;c1&quot;,&quot;c2&quot;,&quot;c3&quot;,&quot;c4&quot;,&quot;c5&quot;,&quot;c6&quot;,&quot;c7&quot;,&quot;sum&quot;],&quot;off&quot;:[&quot;model&quot;,&quot;wx&quot;,&quot;fl&quot;,&quot;req&quot;,&quot;rep&quot;,&quot;wxq&quot;,&quot;wxr&quot;,&quot;flq&quot;,&quot;flr&quot;],&quot;vals&quot;:{&quot;calls&quot;:&quot;3 次&quot;,&quot;tools&quot;:&quot;3 次&quot;,&quot;now&quot;:&quot;999 token&quot;,&quot;sum&quot;:&quot;2,308 token&quot;}}]}"><div class="dg-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 386" role="img" aria-label="S4 厦门那一遍：messages 从 system、user 两条长到九条；每一轮把当时的全部 messages 连同工具定义发给模型，三轮输入 563、746、999 token" style="max-width:680px"><rect class="bg" width="680" height="386" rx="14"/><rect x="16.0" y="14.0" width="150.0" height="44.0" rx="8" class="b"/><text x="28.0" y="27.0" class="m" font-size="11.5" text-anchor="start" dominant-baseline="central">调模型</text><text x="28.0" y="45.0" class="t" font-size="15" text-anchor="start" dominant-baseline="central" font-weight="600" data-v="calls">3 次</text><rect x="182.0" y="14.0" width="150.0" height="44.0" rx="8" class="b"/><text x="194.0" y="27.0" class="m" font-size="11.5" text-anchor="start" dominant-baseline="central">执行工具</text><text x="194.0" y="45.0" class="t" font-size="15" text-anchor="start" dominant-baseline="central" font-weight="600" data-v="tools">3 次</text><rect x="348.0" y="14.0" width="150.0" height="44.0" rx="8" class="b"/><text x="360.0" y="27.0" class="m" font-size="11.5" text-anchor="start" dominant-baseline="central">本轮输入</text><text x="360.0" y="45.0" class="t" font-size="15" text-anchor="start" dominant-baseline="central" font-weight="600" data-v="now">999 token</text><rect x="514.0" y="14.0" width="150.0" height="44.0" rx="8" class="b"/><text x="526.0" y="27.0" class="m" font-size="11.5" text-anchor="start" dominant-baseline="central">累计输入</text><text x="526.0" y="45.0" class="t" font-size="15" text-anchor="start" dominant-baseline="central" font-weight="600" data-v="sum">2,308 token</text><rect x="16.0" y="72.0" width="360.0" height="300.0" rx="10" class="p"/><text x="28.0" y="89.0" class="t" font-size="13" text-anchor="start" dominant-baseline="central" font-weight="600">你的代码里的 messages</text><g data-k="c0"><rect x="28.0" y="104.0" width="240.0" height="24.0" rx="5" class="g"/><text x="36.0" y="116.0" class="m" font-size="11" text-anchor="start" dominant-baseline="central">tools</text><text x="98.0" y="116.0" class="t" font-size="12.5" text-anchor="start" dominant-baseline="central">3 个工具的定义</text></g><g data-k="c1"><rect x="28.0" y="133.0" width="240.0" height="24.0" rx="5" class="b"/><text x="36.0" y="145.0" class="m" font-size="11" text-anchor="start" dominant-baseline="central">system</text><text x="98.0" y="145.0" class="t" font-size="12.5" text-anchor="start" dominant-baseline="central">出行规划助手……</text></g><g data-k="c2"><rect x="28.0" y="162.0" width="240.0" height="24.0" rx="5" class="b"/><text x="36.0" y="174.0" class="m" font-size="11" text-anchor="start" dominant-baseline="central">user</text><text x="98.0" y="174.0" class="t" font-size="12.5" text-anchor="start" dominant-baseline="central">去厦门，周六下雨就改周日</text></g><g data-k="c3"><rect x="28.0" y="191.0" width="240.0" height="24.0" rx="5" class="k"/><text x="36.0" y="203.0" class="m" font-size="11" text-anchor="start" dominant-baseline="central">assistant</text><text x="98.0" y="203.0" class="t" font-size="12.5" text-anchor="start" dominant-baseline="central">调 get_weather × 2</text></g><g data-k="c4"><rect x="28.0" y="220.0" width="240.0" height="24.0" rx="5" class="p"/><text x="36.0" y="232.0" class="m" font-size="11" text-anchor="start" dominant-baseline="central">tool</text><text x="98.0" y="232.0" class="t" font-size="12.5" text-anchor="start" dominant-baseline="central">周六 中到大雨，90%</text></g><g data-k="c5"><rect x="28.0" y="249.0" width="240.0" height="24.0" rx="5" class="p"/><text x="36.0" y="261.0" class="m" font-size="11" text-anchor="start" dominant-baseline="central">tool</text><text x="98.0" y="261.0" class="t" font-size="12.5" text-anchor="start" dominant-baseline="central">周日 晴，10%</text></g><g data-k="c6"><rect x="28.0" y="278.0" width="240.0" height="24.0" rx="5" class="k"/><text x="36.0" y="290.0" class="m" font-size="11" text-anchor="start" dominant-baseline="central">assistant</text><text x="98.0" y="290.0" class="t" font-size="12.5" text-anchor="start" dominant-baseline="central">调 search_flights</text></g><g data-k="c7"><rect x="28.0" y="307.0" width="240.0" height="24.0" rx="5" class="p"/><text x="36.0" y="319.0" class="m" font-size="11" text-anchor="start" dominant-baseline="central">tool</text><text x="98.0" y="319.0" class="t" font-size="12.5" text-anchor="start" dominant-baseline="central">3 班，MF8504 09:30 到</text></g><g data-k="c8"><rect x="28.0" y="336.0" width="240.0" height="24.0" rx="5" class="k"/><text x="36.0" y="348.0" class="m" font-size="11" text-anchor="start" dominant-baseline="central">assistant</text><text x="98.0" y="348.0" class="t" font-size="12.5" text-anchor="start" dominant-baseline="central">推荐: MF8504</text></g><g data-k="sum" data-only="" visibility="hidden"><polyline points="274.0,106.0 280.0,106.0 280.0,184.0 274.0,184.0" class="lg"/></g><text x="288.0" y="145.0" class="t" font-size="12.5" text-anchor="start" dominant-baseline="central" font-weight="600" data-k="sum" data-only="" visibility="hidden">发 3 遍</text><rect x="400.0" y="134.0" width="180.0" height="22.0" rx="4" class="kf" data-k="sum" data-only="" visibility="hidden"/><text x="588.0" y="145.0" class="t" font-size="12.5" text-anchor="start" dominant-baseline="central" data-k="sum" data-only="" visibility="hidden">1,689 token</text><g data-k="sum" data-only="" visibility="hidden"><polyline points="274.0,193.0 280.0,193.0 280.0,271.0 274.0,271.0" class="lg"/></g><text x="288.0" y="232.0" class="t" font-size="12.5" text-anchor="start" dominant-baseline="central" font-weight="600" data-k="sum" data-only="" visibility="hidden">发 2 遍</text><rect x="400.0" y="221.0" width="39.0" height="22.0" rx="4" class="kf" data-k="sum" data-only="" visibility="hidden"/><text x="447.0" y="232.0" class="t" font-size="12.5" text-anchor="start" dominant-baseline="central" data-k="sum" data-only="" visibility="hidden">366 token</text><g data-k="sum" data-only="" visibility="hidden"><polyline points="274.0,280.0 280.0,280.0 280.0,329.0 274.0,329.0" class="lg"/></g><text x="288.0" y="304.5" class="t" font-size="12.5" text-anchor="start" dominant-baseline="central" font-weight="600" data-k="sum" data-only="" visibility="hidden">发 1 遍</text><rect x="400.0" y="293.5" width="27.0" height="22.0" rx="4" class="kf" data-k="sum" data-only="" visibility="hidden"/><text x="435.0" y="304.5" class="t" font-size="12.5" text-anchor="start" dominant-baseline="central" data-k="sum" data-only="" visibility="hidden">253 token</text><g data-k="model"><rect x="456.0" y="100.0" width="208.0" height="56.0" rx="8" class="b"/><text x="560.0" y="120.2" class="t" font-size="14" text-anchor="middle" dominant-baseline="central" font-weight="600">模型</text><text x="560.0" y="137.1" class="m" font-size="12" text-anchor="middle" dominant-baseline="central">qwen-plus</text></g><g data-k="wx"><rect x="456.0" y="196.0" width="208.0" height="44.0" rx="8" class="b"/><text x="560.0" y="210.5" class="t" font-size="13" text-anchor="middle" dominant-baseline="central" font-weight="600">get_weather</text><text x="560.0" y="226.4" class="m" font-size="11.5" text-anchor="middle" dominant-baseline="central">查天气</text></g><g data-k="fl"><rect x="456.0" y="268.0" width="208.0" height="44.0" rx="8" class="b"/><text x="560.0" y="282.5" class="t" font-size="13" text-anchor="middle" dominant-baseline="central" font-weight="600">search_flights</text><text x="560.0" y="298.4" class="m" font-size="11.5" text-anchor="middle" dominant-baseline="central">查航班</text></g><g data-k="req"><polyline points="380.0,116.0 452.0,116.0" class="l"/><polygon points="452.0,116.0 444.0,119.6 444.0,112.4" class="hl"/></g><circle cx="382.0" cy="116.0" r="4.5" class="kf pk" style="--dx:64.0px;--dy:0.0px" data-k="req" data-only="" visibility="hidden"/><g data-k="wxq"><polyline points="380.0,210.0 452.0,210.0" class="l"/><polygon points="452.0,210.0 444.0,213.6 444.0,206.4" class="hl"/></g><circle cx="382.0" cy="210.0" r="4.5" class="kf pk" style="--dx:64.0px;--dy:0.0px" data-k="wxq" data-only="" visibility="hidden"/><g data-k="flq"><polyline points="380.0,282.0 452.0,282.0" class="l"/><polygon points="452.0,282.0 444.0,285.6 444.0,278.4" class="hl"/></g><circle cx="382.0" cy="282.0" r="4.5" class="kf pk" style="--dx:64.0px;--dy:0.0px" data-k="flq" data-only="" visibility="hidden"/><g data-k="rep"><polyline points="452.0,140.0 380.0,140.0" class="l"/><polygon points="380.0,140.0 388.0,136.4 388.0,143.6" class="hl"/></g><circle cx="450.0" cy="140.0" r="4.5" class="kf pk" style="--dx:-64.0px;--dy:0.0px" data-k="rep" data-only="" visibility="hidden"/><g data-k="wxr"><polyline points="452.0,226.0 380.0,226.0" class="l"/><polygon points="380.0,226.0 388.0,222.4 388.0,229.6" class="hl"/></g><circle cx="450.0" cy="226.0" r="4.5" class="kf pk" style="--dx:-64.0px;--dy:0.0px" data-k="wxr" data-only="" visibility="hidden"/><g data-k="flr"><polyline points="452.0,298.0 380.0,298.0" class="l"/><polygon points="380.0,298.0 388.0,294.4 388.0,301.6" class="hl"/></g><circle cx="450.0" cy="298.0" r="4.5" class="kf pk" style="--dx:-64.0px;--dy:0.0px" data-k="flr" data-only="" visibility="hidden"/></svg></div></figure>
+<figure class="dg" data-play="{&quot;dim&quot;:0.4,&quot;steps&quot;:[{&quot;say&quot;:&quot;请求进来：代码把 system 和用户的话放进 messages，工具的定义随每次请求一起发。&quot;,&quot;spark&quot;:&quot;idle&quot;,&quot;on&quot;:[&quot;c0&quot;,&quot;c1&quot;,&quot;c2&quot;],&quot;show&quot;:[&quot;c0&quot;,&quot;c1&quot;,&quot;c2&quot;],&quot;vals&quot;:{&quot;calls&quot;:&quot;0 次&quot;,&quot;tools&quot;:&quot;0 次&quot;,&quot;now&quot;:&quot;—&quot;,&quot;sum&quot;:&quot;0 token&quot;}},{&quot;say&quot;:&quot;第 1 轮：这三样发给模型，输入 563 token。&quot;,&quot;spark&quot;:&quot;think&quot;,&quot;on&quot;:[&quot;c0&quot;,&quot;c1&quot;,&quot;c2&quot;,&quot;req&quot;,&quot;model&quot;],&quot;vals&quot;:{&quot;calls&quot;:&quot;1 次&quot;,&quot;tools&quot;:&quot;0 次&quot;,&quot;now&quot;:&quot;563 token&quot;,&quot;sum&quot;:&quot;563 token&quot;}},{&quot;say&quot;:&quot;模型的回复里有 2 个工具调用：查周六、周日的天气。回复追加进 messages。&quot;,&quot;spark&quot;:&quot;call&quot;,&quot;on&quot;:[&quot;rep&quot;,&quot;model&quot;,&quot;c3&quot;],&quot;show&quot;:[&quot;c3&quot;],&quot;vals&quot;:{&quot;calls&quot;:&quot;1 次&quot;,&quot;tools&quot;:&quot;0 次&quot;,&quot;now&quot;:&quot;563 token&quot;,&quot;sum&quot;:&quot;563 token&quot;}},{&quot;say&quot;:&quot;代码执行 get_weather，两条结果追加进 messages：周六中到大雨，周日晴。&quot;,&quot;spark&quot;:&quot;wait&quot;,&quot;on&quot;:[&quot;wxq&quot;,&quot;wxr&quot;,&quot;wx&quot;,&quot;c4&quot;,&quot;c5&quot;],&quot;show&quot;:[&quot;wx&quot;,&quot;wxq&quot;,&quot;wxr&quot;,&quot;c4&quot;,&quot;c5&quot;],&quot;vals&quot;:{&quot;calls&quot;:&quot;1 次&quot;,&quot;tools&quot;:&quot;2 次&quot;,&quot;now&quot;:&quot;563 token&quot;,&quot;sum&quot;:&quot;563 token&quot;}},{&quot;say&quot;:&quot;第 2 轮：前面的全部原样重发，输入涨到 746 token。&quot;,&quot;spark&quot;:&quot;think&quot;,&quot;on&quot;:[&quot;c0&quot;,&quot;c1&quot;,&quot;c2&quot;,&quot;c3&quot;,&quot;c4&quot;,&quot;c5&quot;,&quot;req&quot;,&quot;model&quot;],&quot;vals&quot;:{&quot;calls&quot;:&quot;2 次&quot;,&quot;tools&quot;:&quot;2 次&quot;,&quot;now&quot;:&quot;746 token&quot;,&quot;sum&quot;:&quot;1,309 token&quot;}},{&quot;say&quot;:&quot;周六有雨，模型改查周日的航班。&quot;,&quot;spark&quot;:&quot;call&quot;,&quot;on&quot;:[&quot;rep&quot;,&quot;model&quot;,&quot;c6&quot;],&quot;show&quot;:[&quot;c6&quot;],&quot;vals&quot;:{&quot;calls&quot;:&quot;2 次&quot;,&quot;tools&quot;:&quot;2 次&quot;,&quot;now&quot;:&quot;746 token&quot;,&quot;sum&quot;:&quot;1,309 token&quot;}},{&quot;say&quot;:&quot;代码执行 search_flights：周日 3 班，上午到、还有票的只有 MF8504。&quot;,&quot;spark&quot;:&quot;wait&quot;,&quot;on&quot;:[&quot;flq&quot;,&quot;flr&quot;,&quot;fl&quot;,&quot;c7&quot;],&quot;show&quot;:[&quot;fl&quot;,&quot;flq&quot;,&quot;flr&quot;,&quot;c7&quot;],&quot;vals&quot;:{&quot;calls&quot;:&quot;2 次&quot;,&quot;tools&quot;:&quot;3 次&quot;,&quot;now&quot;:&quot;746 token&quot;,&quot;sum&quot;:&quot;1,309 token&quot;}},{&quot;say&quot;:&quot;第 3 轮：再全部重发一遍，输入 999 token。&quot;,&quot;spark&quot;:&quot;think&quot;,&quot;on&quot;:[&quot;c0&quot;,&quot;c1&quot;,&quot;c2&quot;,&quot;c3&quot;,&quot;c4&quot;,&quot;c5&quot;,&quot;c6&quot;,&quot;c7&quot;,&quot;req&quot;,&quot;model&quot;],&quot;vals&quot;:{&quot;calls&quot;:&quot;3 次&quot;,&quot;tools&quot;:&quot;3 次&quot;,&quot;now&quot;:&quot;999 token&quot;,&quot;sum&quot;:&quot;2,308 token&quot;}},{&quot;say&quot;:&quot;模型不再要工具，推荐周日 09:30 到的 MF8504，循环结束。&quot;,&quot;spark&quot;:&quot;done&quot;,&quot;on&quot;:[&quot;rep&quot;,&quot;model&quot;,&quot;c8&quot;],&quot;show&quot;:[&quot;c8&quot;],&quot;vals&quot;:{&quot;calls&quot;:&quot;3 次&quot;,&quot;tools&quot;:&quot;3 次&quot;,&quot;now&quot;:&quot;999 token&quot;,&quot;sum&quot;:&quot;2,308 token&quot;}},{&quot;say&quot;:&quot;3 轮累计输入 2,308 token，其中 1,689 是开头那三样：每轮都原样再发一遍。&quot;,&quot;on&quot;:[&quot;c0&quot;,&quot;c1&quot;,&quot;c2&quot;,&quot;c3&quot;,&quot;c4&quot;,&quot;c5&quot;,&quot;c6&quot;,&quot;c7&quot;,&quot;sum&quot;],&quot;off&quot;:[&quot;model&quot;,&quot;wx&quot;,&quot;fl&quot;,&quot;req&quot;,&quot;rep&quot;,&quot;wxq&quot;,&quot;wxr&quot;,&quot;flq&quot;,&quot;flr&quot;],&quot;vals&quot;:{&quot;calls&quot;:&quot;3 次&quot;,&quot;tools&quot;:&quot;3 次&quot;,&quot;now&quot;:&quot;999 token&quot;,&quot;sum&quot;:&quot;2,308 token&quot;}}]}"><div class="dg-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 386" role="img" aria-label="S4 厦门那一遍：messages 从 system、user 两条长到九条；每一轮把当时的全部 messages 连同工具定义发给模型，三轮输入 563、746、999 token" style="max-width:680px"><rect class="bg" width="680" height="386" rx="14"/><rect x="16.0" y="14.0" width="150.0" height="44.0" rx="8" class="b"/><text x="28.0" y="27.0" class="m" font-size="11.5" text-anchor="start" dominant-baseline="central">调模型</text><text x="28.0" y="45.0" class="t" font-size="15" text-anchor="start" dominant-baseline="central" font-weight="600" data-v="calls">3 次</text><rect x="182.0" y="14.0" width="150.0" height="44.0" rx="8" class="b"/><text x="194.0" y="27.0" class="m" font-size="11.5" text-anchor="start" dominant-baseline="central">执行工具</text><text x="194.0" y="45.0" class="t" font-size="15" text-anchor="start" dominant-baseline="central" font-weight="600" data-v="tools">3 次</text><rect x="348.0" y="14.0" width="150.0" height="44.0" rx="8" class="b"/><text x="360.0" y="27.0" class="m" font-size="11.5" text-anchor="start" dominant-baseline="central">本轮输入</text><text x="360.0" y="45.0" class="t" font-size="15" text-anchor="start" dominant-baseline="central" font-weight="600" data-v="now">999 token</text><rect x="514.0" y="14.0" width="150.0" height="44.0" rx="8" class="b"/><text x="526.0" y="27.0" class="m" font-size="11.5" text-anchor="start" dominant-baseline="central">累计输入</text><text x="526.0" y="45.0" class="t" font-size="15" text-anchor="start" dominant-baseline="central" font-weight="600" data-v="sum">2,308 token</text><rect x="16.0" y="72.0" width="360.0" height="300.0" rx="10" class="p"/><text x="28.0" y="89.0" class="t" font-size="13" text-anchor="start" dominant-baseline="central" font-weight="600">你的代码里的 messages</text><g data-k="c0"><rect x="28.0" y="104.0" width="240.0" height="24.0" rx="5" class="g"/><text x="36.0" y="116.0" class="m" font-size="11" text-anchor="start" dominant-baseline="central">tools</text><text x="98.0" y="116.0" class="t" font-size="12.5" text-anchor="start" dominant-baseline="central">3 个工具的定义</text></g><g data-k="c1"><rect x="28.0" y="133.0" width="240.0" height="24.0" rx="5" class="b"/><text x="36.0" y="145.0" class="m" font-size="11" text-anchor="start" dominant-baseline="central">system</text><text x="98.0" y="145.0" class="t" font-size="12.5" text-anchor="start" dominant-baseline="central">出行规划助手……</text></g><g data-k="c2"><rect x="28.0" y="162.0" width="240.0" height="24.0" rx="5" class="b"/><text x="36.0" y="174.0" class="m" font-size="11" text-anchor="start" dominant-baseline="central">user</text><text x="98.0" y="174.0" class="t" font-size="12.5" text-anchor="start" dominant-baseline="central">去厦门，周六下雨就改周日</text></g><g data-k="c3"><rect x="28.0" y="191.0" width="240.0" height="24.0" rx="5" class="k"/><text x="36.0" y="203.0" class="m" font-size="11" text-anchor="start" dominant-baseline="central">assistant</text><text x="98.0" y="203.0" class="t" font-size="12.5" text-anchor="start" dominant-baseline="central">调 get_weather × 2</text></g><g data-k="c4"><rect x="28.0" y="220.0" width="240.0" height="24.0" rx="5" class="p"/><text x="36.0" y="232.0" class="m" font-size="11" text-anchor="start" dominant-baseline="central">tool</text><text x="98.0" y="232.0" class="t" font-size="12.5" text-anchor="start" dominant-baseline="central">周六 中到大雨，90%</text></g><g data-k="c5"><rect x="28.0" y="249.0" width="240.0" height="24.0" rx="5" class="p"/><text x="36.0" y="261.0" class="m" font-size="11" text-anchor="start" dominant-baseline="central">tool</text><text x="98.0" y="261.0" class="t" font-size="12.5" text-anchor="start" dominant-baseline="central">周日 晴，10%</text></g><g data-k="c6"><rect x="28.0" y="278.0" width="240.0" height="24.0" rx="5" class="k"/><text x="36.0" y="290.0" class="m" font-size="11" text-anchor="start" dominant-baseline="central">assistant</text><text x="98.0" y="290.0" class="t" font-size="12.5" text-anchor="start" dominant-baseline="central">调 search_flights</text></g><g data-k="c7"><rect x="28.0" y="307.0" width="240.0" height="24.0" rx="5" class="p"/><text x="36.0" y="319.0" class="m" font-size="11" text-anchor="start" dominant-baseline="central">tool</text><text x="98.0" y="319.0" class="t" font-size="12.5" text-anchor="start" dominant-baseline="central">3 班，MF8504 09:30 到</text></g><g data-k="c8"><rect x="28.0" y="336.0" width="240.0" height="24.0" rx="5" class="k"/><text x="36.0" y="348.0" class="m" font-size="11" text-anchor="start" dominant-baseline="central">assistant</text><text x="98.0" y="348.0" class="t" font-size="12.5" text-anchor="start" dominant-baseline="central">推荐: MF8504</text></g><g data-k="sum" data-only="" visibility="hidden"><polyline points="274.0,106.0 280.0,106.0 280.0,184.0 274.0,184.0" class="lg"/></g><text x="288.0" y="145.0" class="t" font-size="12.5" text-anchor="start" dominant-baseline="central" font-weight="600" data-k="sum" data-only="" visibility="hidden">发 3 遍</text><rect x="400.0" y="134.0" width="180.0" height="22.0" rx="4" class="kf" data-k="sum" data-only="" visibility="hidden"/><text x="588.0" y="145.0" class="t" font-size="12.5" text-anchor="start" dominant-baseline="central" data-k="sum" data-only="" visibility="hidden">1,689 token</text><g data-k="sum" data-only="" visibility="hidden"><polyline points="274.0,193.0 280.0,193.0 280.0,271.0 274.0,271.0" class="lg"/></g><text x="288.0" y="232.0" class="t" font-size="12.5" text-anchor="start" dominant-baseline="central" font-weight="600" data-k="sum" data-only="" visibility="hidden">发 2 遍</text><rect x="400.0" y="221.0" width="39.0" height="22.0" rx="4" class="kf" data-k="sum" data-only="" visibility="hidden"/><text x="447.0" y="232.0" class="t" font-size="12.5" text-anchor="start" dominant-baseline="central" data-k="sum" data-only="" visibility="hidden">366 token</text><g data-k="sum" data-only="" visibility="hidden"><polyline points="274.0,280.0 280.0,280.0 280.0,329.0 274.0,329.0" class="lg"/></g><text x="288.0" y="304.5" class="t" font-size="12.5" text-anchor="start" dominant-baseline="central" font-weight="600" data-k="sum" data-only="" visibility="hidden">发 1 遍</text><rect x="400.0" y="293.5" width="27.0" height="22.0" rx="4" class="kf" data-k="sum" data-only="" visibility="hidden"/><text x="435.0" y="304.5" class="t" font-size="12.5" text-anchor="start" dominant-baseline="central" data-k="sum" data-only="" visibility="hidden">253 token</text><g data-k="model"><rect x="456.0" y="100.0" width="208.0" height="56.0" rx="8" class="b"/><text x="560.0" y="120.2" class="t" font-size="14" text-anchor="middle" dominant-baseline="central" font-weight="600">模型</text><text x="560.0" y="137.1" class="m" font-size="12" text-anchor="middle" dominant-baseline="central">qwen-plus</text></g><g class="spark" data-spark="" aria-hidden="true" transform="translate(484.0 128.0) scale(12)" data-k="model"><g><path class="kf" d="M0 -1Q0.16 -0.16 1 0Q0.16 0.16 0 1Q-0.16 0.16 -1 0Q-0.16 -0.16 0 -1Z"/><circle cx="0.440" cy="-0.440" r="0.09" class="kf" opacity="0.3"/><circle cx="0.440" cy="0.440" r="0.09" class="kf" opacity="0.3"/><circle cx="-0.440" cy="0.440" r="0.09" class="kf" opacity="0.3"/><circle cx="-0.440" cy="-0.440" r="0.09" class="kf" opacity="0.3"/></g></g><g data-k="wx"><rect x="456.0" y="196.0" width="208.0" height="44.0" rx="8" class="b"/><text x="560.0" y="210.5" class="t" font-size="13" text-anchor="middle" dominant-baseline="central" font-weight="600">get_weather</text><text x="560.0" y="226.4" class="m" font-size="11.5" text-anchor="middle" dominant-baseline="central">查天气</text></g><g data-k="fl"><rect x="456.0" y="268.0" width="208.0" height="44.0" rx="8" class="b"/><text x="560.0" y="282.5" class="t" font-size="13" text-anchor="middle" dominant-baseline="central" font-weight="600">search_flights</text><text x="560.0" y="298.4" class="m" font-size="11.5" text-anchor="middle" dominant-baseline="central">查航班</text></g><g data-k="req"><polyline points="380.0,116.0 452.0,116.0" class="l"/><polygon points="452.0,116.0 444.0,119.6 444.0,112.4" class="hl"/></g><circle cx="382.0" cy="116.0" r="4.5" class="kf pk" style="--dx:64.0px;--dy:0.0px" data-k="req" data-only="" visibility="hidden"/><g data-k="wxq"><polyline points="380.0,210.0 452.0,210.0" class="l"/><polygon points="452.0,210.0 444.0,213.6 444.0,206.4" class="hl"/></g><circle cx="382.0" cy="210.0" r="4.5" class="kf pk" style="--dx:64.0px;--dy:0.0px" data-k="wxq" data-only="" visibility="hidden"/><g data-k="flq"><polyline points="380.0,282.0 452.0,282.0" class="l"/><polygon points="452.0,282.0 444.0,285.6 444.0,278.4" class="hl"/></g><circle cx="382.0" cy="282.0" r="4.5" class="kf pk" style="--dx:64.0px;--dy:0.0px" data-k="flq" data-only="" visibility="hidden"/><g data-k="rep"><polyline points="452.0,140.0 380.0,140.0" class="l"/><polygon points="380.0,140.0 388.0,136.4 388.0,143.6" class="hl"/></g><circle cx="450.0" cy="140.0" r="4.5" class="kf pk" style="--dx:-64.0px;--dy:0.0px" data-k="rep" data-only="" visibility="hidden"/><g data-k="wxr"><polyline points="452.0,226.0 380.0,226.0" class="l"/><polygon points="380.0,226.0 388.0,222.4 388.0,229.6" class="hl"/></g><circle cx="450.0" cy="226.0" r="4.5" class="kf pk" style="--dx:-64.0px;--dy:0.0px" data-k="wxr" data-only="" visibility="hidden"/><g data-k="flr"><polyline points="452.0,298.0 380.0,298.0" class="l"/><polygon points="380.0,298.0 388.0,294.4 388.0,301.6" class="hl"/></g><circle cx="450.0" cy="298.0" r="4.5" class="kf pk" style="--dx:-64.0px;--dy:0.0px" data-k="flr" data-only="" visibility="hidden"/></svg></div></figure>
 <p>左边是代码里的 messages，每一轮发给模型的，就是它当时的全部内容。</p>
 <ul><li><b>查什么、查几次，是模型看情况定的。</b> S1、S2 只看航班就够了；S3 的预算把机票和酒店绑在一起，它就去查了酒店；S4 一上来先查两天的天气，看到周六有雨，才去查周日的航班。</li><li><b>每一轮的输入都比上一轮长。</b> S4 三轮的输入是 563 → 746 → 999 个 token，因为前面的对话和工具结果都要重发。</li></ul>
 <h2 id="u03-3-3-agent-和-workflow"><span class="no">3.3</span> Agent 和 Workflow</h2>
@@ -2518,11 +2540,16 @@ llm会反复的调用同一个工具，这种死循环你要怎么去避免？</
   /* 深浅色；手机浏览器的地址栏颜色跟着底色走 */
   const themeColor = $('meta[name="theme-color"]');
   const syncBar = () => themeColor.setAttribute("content", getComputedStyle(root).getPropertyValue("--bg").trim());
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
   function toggleTheme() {
-    const now = root.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-    root.dataset.theme = now === "dark" ? "light" : "dark";
-    try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
-    syncBar();
+    const flip = () => {
+      const now = root.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      root.dataset.theme = now === "dark" ? "light" : "dark";
+      try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+      syncBar();
+    };
+    if (document.startViewTransition && !still.matches) document.startViewTransition(flip);   // 新旧两张整页画面交叉淡入
+    else flip();
   }
   $$(".theme").forEach((b) => b.addEventListener("click", toggleTheme));
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", syncBar);
@@ -2553,6 +2580,7 @@ llm会反复的调用同一个工具，这种死循环你要怎么去避免？</
     pin = /^H[23]$/.test(el.tagName) && el.id ? { el, y: scrollY } : null;
     spyId = null;
     spy();
+    rail();
   }
 
   function go(hash, el) {
@@ -2592,11 +2620,42 @@ llm会反复的调用同一个工具，这种死循环你要怎么去避免？</
     const href = h2 ? "#" + h2.id : "";
     $$(".secs.on a").forEach((a) => a.classList.toggle("on", a.getAttribute("href") === href));
   }
+
+  /* 小节目录左边那根线：标记滑到正在读的小节，线从上往下填到读到的位置（当前小节读了几成，就填它那一行的几成） */
+  function rail() {
+    const list = $(".secs.on");
+    if (!list || !current || toc.hidden) return;
+    const links = $$("a", list);
+    const h2s = [...current.querySelectorAll("h2[id]")];
+    const on = $("a.on", list);
+    let fill, a = on;
+    if (on) {
+      const h = document.getElementById(decode(on.getAttribute("href").slice(1)));
+      const next = h2s[h2s.indexOf(h) + 1];
+      const top = h.getBoundingClientRect().top;
+      const end = next ? next.getBoundingClientRect().top : current.getBoundingClientRect().bottom;
+      const atEnd = innerHeight + scrollY >= root.scrollHeight - 2;
+      const p = atEnd ? 1 : Math.max(0, Math.min(1, (SPY - top) / Math.max(1, end - top)));
+      fill = on.offsetTop + p * on.offsetHeight;
+    } else {
+      const first = links[0] && document.getElementById(decode(links[0].getAttribute("href").slice(1)));
+      const before = !first || first.getBoundingClientRect().top > SPY;   // 还在单元开头，或已经读到小结之后
+      fill = before ? 0 : list.scrollHeight;
+      a = null;
+    }
+    list.style.setProperty("--fill", fill.toFixed(1) + "px");
+    if (a) {
+      list.style.setProperty("--mark-y", a.offsetTop + "px");
+      list.style.setProperty("--mark-h", a.offsetHeight + "px");
+    }
+    list.classList.toggle("marked", !!a);
+  }
+
   let ticking = false;
   addEventListener("scroll", () => {
     if (ticking) return;
     ticking = true;
-    requestAnimationFrame(() => { ticking = false; spy(); });
+    requestAnimationFrame(() => { ticking = false; spy(); rail(); });
   }, { passive: true });
 
   function revealInNav() {
@@ -2650,7 +2709,7 @@ llm会反复的调用同一个工具，这种死循环你要怎么去避免？</
     const terms = q.value.toLowerCase().split(/\s+/).filter(Boolean);
     toc.hidden = !!terms.length;
     results.hidden = !terms.length;
-    if (!terms.length) return revealInNav();
+    if (!terms.length) { rail(); return revealInNav(); }
     if (!index) buildIndex();
     const match = index.filter((it) => terms.every((t) => it.low.includes(t)));
     const hits = [...match.filter((it) => it.head), ...match.filter((it) => !it.head)].slice(0, 100);
@@ -2698,6 +2757,7 @@ llm会反复的调用同一个工具，这种死循环你要怎么去避免？</
     b.innerHTML = icon("copy");
     b.addEventListener("click", async () => {
       const pre = $("pre", box);
+      b.classList.add("swap");
       try {
         await navigator.clipboard.writeText(pre.innerText);
         b.innerHTML = icon("check");
@@ -2743,6 +2803,32 @@ llm会反复的调用同一个工具，这种死循环你要怎么去避免？</
   }
   function setIcon(b, icon, label) { b.innerHTML = ICON[icon]; b.setAttribute("aria-label", label); }
   const visible = (fig) => fig.offsetParent !== null;
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const starPath = (a, k) =>            // 和 diagrams.py 的 star_path() 同一个公式
+    `M0 ${-a[0]}Q${k} ${-k} ${a[1]} 0Q${k} ${k} 0 ${a[2]}Q${-k} ${k} ${-a[3]} 0Q${-k} ${-k} 0 ${-a[0]}Z`;
+  const DOTS = [[1, -1], [1, 1], [-1, 1], [-1, -1]];
+
+  /* 计数器换值时从旧数走到新数（单位相同才走，比如 6 条 → 12 条、¥0.0109 → ¥0.0052），0.4 秒 */
+  const NUM = /-?\d[\d,]*(?:\.\d+)?/, counting = new WeakMap();
+  function count(e, to) {
+    const from = e.textContent;
+    cancelAnimationFrame(counting.get(e));
+    const a = from.match(NUM), b = to.match(NUM);
+    const pre = b && to.slice(0, b.index), post = b && to.slice(b.index + b[0].length);
+    if (still.matches || from === to || !a || !b ||
+        from.slice(0, a.index) !== pre || from.slice(a.index + a[0].length) !== post) { e.textContent = to; return; }
+    const x0 = +a[0].replace(/,/g, ""), x1 = +b[0].replace(/,/g, "");
+    const dec = (b[0].split(".")[1] || "").length;
+    const fmt = (x) => x.toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec,
+      useGrouping: /,/.test(a[0] + b[0]) });
+    const t0 = performance.now();
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / 400), ease = 1 - Math.pow(1 - k, 3);
+      e.textContent = k < 1 ? pre + fmt(x0 + (x1 - x0) * ease) + post : to;
+      if (k < 1) counting.set(e, requestAnimationFrame(step));
+    };
+    counting.set(e, requestAnimationFrame(step));
+  }
   const dwell = (text) => Math.min(6500, 1500 + (text || "").length * 85);
 
   for (const fig of document.querySelectorAll("figure.dg")) {
@@ -2755,7 +2841,11 @@ llm会反复的调用同一个工具，这种死循环你要怎么去避免？</
     say.setAttribute("aria-live", "polite");
     say.hidden = true;
     fig.append(bar, say);
-    const caption = (text) => { say.textContent = text || ""; say.hidden = !text; };
+    const caption = (text, fade) => {           // 分步换说明时淡入；回放每帧都在改，不淡
+      if (fade && text && text !== say.textContent) { say.classList.remove("in"); void say.offsetWidth; say.classList.add("in"); }
+      say.textContent = text || "";
+      say.hidden = !text;
+    };
     if (spec.steps || spec.paths) stepper(fig, svg, bar, caption, spec);
     if (spec.clock) clock(fig, svg, bar, caption, spec.clock);
     if (spec.sample) sampler(svg, bar, caption, spec.sample);
@@ -2805,6 +2895,8 @@ llm会反复的调用同一个工具，这种死循环你要怎么去避免？</
     if (spec.dim) fig.style.setProperty("--dg-dim", spec.dim);
     const paths = spec.paths || [{ steps: spec.steps }];
     let path = spec.paths ? -1 : 0, i = -1, timer = null;
+    const mark = svg.querySelector("[data-spark]");
+    const mood = mark ? spark(fig, mark) : null;
 
     const ctl = el("div", "dg-steps");
     const play = button("播放", "play"), prev = button("上一步", "prev"), next = button("下一步", "next");
@@ -2851,10 +2943,11 @@ llm会反复的调用同一个工具，这种死循环你要怎么去避免？</
       const now = st && st.vals, before = i > 0 && ss[i - 1].vals;
       for (const v of vals) {
         const t = now ? now[v.key] : v.init;
-        v.e.textContent = t;
+        count(v.e, t);
         v.e.classList.toggle("chg", !!before && before[v.key] !== t);
       }
-      caption(st ? st.say : "");
+      caption(st ? st.say : "", true);
+      if (mood) mood((st && st.spark) || "idle");
       reveal(svg, items.filter((x) => x.e.classList.contains("on")).map((x) => x.e));
       [...dots.children].forEach((d, k) => {
         d.classList.toggle("cur", k === i);
@@ -2893,6 +2986,73 @@ llm会反复的调用同一个工具，这种死循环你要怎么去避免？</
     });
     if (path >= 0) buildDots();
     render();
+  }
+
+  /* 模型的状态标记（diagrams.py 的 spark()）：四角星和斜角上四个小点，每一步换一种动作。
+     idle 慢慢呼吸；think 四个角轮流伸缩、慢慢转，小点跟着一圈圈亮；call 交出工具调用：一收一放、转过 45 度、
+     小点往外弹；wait 等工具，缩小静止；done 转正、腰变粗、轻轻胀一下，小点散掉。
+     每帧把当前姿态往目标姿态拉一点，所以换状态时是接着上一个姿态过渡，不会跳。 */
+  function spark(fig, g) {
+    const inner = g.firstElementChild, star = inner.querySelector("path"), dots = [...inner.querySelectorAll("circle")];
+    const pose = { a: [1, 1, 1, 1], k: 0.16, rot: 0, s: 1, r: 0.62, o: [0.3, 0.3, 0.3, 0.3] };
+    let mood = "idle", since = 0, base = 0, raf = 0, last = 0, onScreen = false;
+    const now = () => performance.now() / 1000;
+    const W = Math.PI / 2;
+
+    function aim(m, T, t) {          // T：全局时间；t：进入这个状态多久了
+      const hold = (a, k, rot, s, r, o) => ({ a: [a, a, a, a], k, rot, s, r, o: [o, o, o, o] });
+      if (m === "think") return {
+        a: [0, 1, 2, 3].map((i) => 0.78 + 0.22 * Math.sin(3.4 * T - i * W)), k: 0.13, rot: base + 38 * t, s: 1, r: 0.66,
+        o: [0, 1, 2, 3].map((i) => 0.18 + 0.5 * Math.max(0, Math.sin(3.4 * T - i * W - W / 2))) };
+      if (m === "call") return hold(t < 0.16 ? 0.55 : 1.04, 0.15, base + 45, 1, t < 0.5 ? 0.86 : 0.7, t < 0.5 ? 0.6 : 0.3);
+      if (m === "wait") return hold(0.82, 0.15, base, 0.92, 0.6, 0.18);
+      if (m === "done") return hold(1, 0.21, base, 1 + 0.13 * Math.exp(-(((t - 0.28) / 0.14) ** 2)), 0.74, 0);
+      return hold(1 + 0.035 * Math.sin(1.3 * T), 0.16, base, 1, 0.62, 0.3);
+    }
+    function draw() {
+      const f = (x) => +x.toFixed(3);
+      star.setAttribute("d", starPath(pose.a.map(f), f(pose.k)));
+      inner.setAttribute("transform", `rotate(${f(pose.rot)}) scale(${f(pose.s)})`);
+      dots.forEach((d, i) => {
+        const r = pose.r / Math.SQRT2;
+        d.setAttribute("cx", f(DOTS[i][0] * r));
+        d.setAttribute("cy", f(DOTS[i][1] * r));
+        d.setAttribute("opacity", f(pose.o[i]));
+      });
+    }
+    function settle(m) {             // 不动的时候：直接摆到这个状态的代表姿态
+      const p = aim(m, 0.9, 0.9);
+      Object.assign(pose, p, { a: [...p.a], o: [...p.o] });
+      draw();
+    }
+    function frame(ms) {
+      raf = 0;
+      if (!onScreen || document.hidden || still.matches) return;
+      const T = ms / 1000, dt = Math.min(0.05, last ? T - last : 0.016);
+      last = T;
+      const p = aim(mood, T, T - since), pull = 1 - Math.exp(-dt / 0.09);
+      for (let i = 0; i < 4; i++) {
+        pose.a[i] += (p.a[i] - pose.a[i]) * pull;
+        pose.o[i] += (p.o[i] - pose.o[i]) * pull;
+      }
+      for (const key of ["k", "rot", "s", "r"]) pose[key] += (p[key] - pose[key]) * pull;
+      draw();
+      raf = requestAnimationFrame(frame);
+    }
+    function run() {
+      if (raf || !onScreen || document.hidden || still.matches) return;
+      last = 0;
+      raf = requestAnimationFrame(frame);
+    }
+    new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; run(); }).observe(fig);
+    document.addEventListener("visibilitychange", run);
+    return (m) => {
+      if (m === mood) return;
+      base = Math.round(pose.rot / 90) * 90;   // 新动作从最近的正位开始转
+      mood = m;
+      since = now();
+      if (still.matches) settle(m); else run();
+    };
   }
 
   /* 窄屏上图比屏幕宽、可以横向滚动：把点亮的部分滚进视野 */
