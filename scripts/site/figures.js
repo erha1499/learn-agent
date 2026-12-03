@@ -51,11 +51,6 @@
   }
   const dwell = (text) => Math.min(6500, 1500 + (text || "").length * 85);
 
-  /* 滚到图上就自动放：图大半进了视野才开始，滚走了就停、滚回来接着放；读者自己动过控件就不再自动放 */
-  function onView(fig, enter, leave) {
-    new IntersectionObserver(([e]) => (e.isIntersecting ? enter() : leave()), { threshold: 0.55 }).observe(fig);
-  }
-
   /* 一步里新出现的元素：带 data-ty 的字一个个打出来，带 mv 的从 --dx/--dy 那边滑到位 */
   const typing = new WeakMap();
   const PER = 28;                       // data-ty 写了毫秒数的，按这个速度从那一刻开始打（和 diagrams.py 的 Fig.typed 一致）
@@ -241,20 +236,7 @@
       go(i + (e.key === "ArrowRight" ? 1 : -1));
     });
     if (path >= 0) buildDots();
-    render();
-
-    // 自动播放：先停在第 1 步，图进了视野再往下走
-    if (path < 0 || still.matches) return;
-    let auto = true;
-    const manual = () => { auto = false; };
-    bar.addEventListener("click", manual, true);
-    bar.addEventListener("keydown", manual, true);
-    go(0);
-    onView(fig, () => {
-      if (!auto || timer || i >= steps().length - 1) return;
-      setIcon(play, "pause", "暂停");
-      timer = setTimeout(tick, dwell(steps()[i].say));
-    }, () => { if (auto && timer) stop(); });
+    render();          // 一开始是整张图、不动；读者点播放或下一步才一步步走
   }
 
   /* 模型的状态标记（diagrams.py 的 spark()）：四角星和斜角上四个小点，每一步换一种动作。
@@ -264,7 +246,7 @@
   function spark(fig, g) {
     const inner = g.firstElementChild, star = inner.querySelector("path"), dots = [...inner.querySelectorAll("circle")];
     const pose = { a: [1, 1, 1, 1], k: 0.16, rot: 0, s: 1, r: 0.62, o: [0.3, 0.3, 0.3, 0.3] };
-    let mood = "idle", since = 0, base = 0, raf = 0, last = 0, onScreen = false;
+    let mood = "idle", since = 0, base = 0, raf = 0, last = 0, onScreen = false, live = false;
     const now = () => performance.now() / 1000;
     const W = Math.PI / 2;
 
@@ -309,7 +291,7 @@
       raf = requestAnimationFrame(frame);
     }
     function run() {
-      if (raf || !onScreen || document.hidden || still.matches) return;
+      if (raf || !live || !onScreen || document.hidden || still.matches) return;
       last = 0;
       raf = requestAnimationFrame(frame);
     }
@@ -319,6 +301,7 @@
       if (m === mood) return;
       base = Math.round(pose.rot / 90) * 90;   // 新动作从最近的正位开始转
       mood = m;
+      live = true;       // 第一次换状态（读者开始放）以后才动
       since = now();
       if (still.matches) settle(m); else run();
     };
@@ -380,10 +363,9 @@
     }
     play.addEventListener("click", () => (running ? halt() : begin()));
     if (still.matches) return;
-    let auto = true;
-    play.addEventListener("click", () => { auto = false; }, true);
-    draw(0);
-    onView(fig, () => { if (auto && !running && elapsed < c.end) begin(); }, () => { if (auto && running) halt(); });
+    elapsed = c.end;   // 一开始停在放完的样子；点播放从头放
+    draw(c.end);
+    caption(c.done);
   }
 
   /* 现场抽样：每次从录下的用例里有放回地抽 n 条、每条跑一遍，分数落成一个点 */

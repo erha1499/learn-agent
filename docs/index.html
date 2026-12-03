@@ -383,32 +383,36 @@ html:not(.js) .pager{display:none}
   </nav>
   <div class="scrim"></div>
   <main><article class="unit" data-unit="guide" data-label="导读"><h1 id="guide">Agent 学习手册<span class="sub"><span class="vh">：</span>基础、工程、评测和面试</span></h1>
-<h2 id="guide-导读-agent-是给一个不可靠的零件-配上可靠的工程">导读：Agent 是给一个不可靠的零件，配上可靠的工程</h2>
-<p>大模型会写、会推理，但它按概率续写：每次结果可能不同，写出来的东西不保证是真的，还要花钱、花时间。它也碰不到外面的世界：查不了数据库，改不了文件。</p>
-<p><b>Agent</b> 是让模型在一个循环里反复“说要做什么 → 程序去做 → 把结果给它看”，直到把任务做完的系统。模型负责判断，循环、工具、权限、上下文这些模型以外的部分叫 <b>harness</b>。<b>Agent 工程</b>做的是把 harness 搭好，让这个不可靠的零件在里面可靠地干活；<b>Agent 评测</b>做的是在上线之前和之后，用数据回答“它到底好不好、有没有变好、能不能信”。</p>
-<p>全书用一个贯穿的小例子：<b>迷你出行现场</b>（<code>examples/mini_trip.py</code>）。从上海出发的几条航线、几家酒店、两天的天气，三个查询工具，一个帮用户挑航班和酒店的出行规划 Agent，从单元二的一次工具调用，一路长到单元十三的断点恢复；评测部分在它上面造了一套 20 条用例的评测集（<code>examples/mini_eval.py</code>）。它只是一个例子，不依赖任何外部项目；书里的每个数字都来自仓库里能直接运行的代码，录下的真实输出在 <code>examples/output/</code>，没有 key 也能看。出行规划只是场景，讲的机制对客服、编程、调研类的 Agent 同样适用。</p>
-<p>全书还反复拿三个现成的东西做参照：<b>Claude Code</b>（Anthropic 的命令行编程 Agent，功能最全的 harness 之一）、<b>pi</b>（一个开源的极简编程 Agent，故意只做最少的功能，源码适合对照着读）、<b>learn-claude-code</b>（一个开源教程，从一个循环开始，一章加一个机制，一步步搭出 Claude Code 的主要结构）。</p>
-<h3 id="guide-读者">读者</h3>
-<p>五个部分的起点不同，每部分开头写了它面向谁、要先会什么。全书的共同起点是：会 Python，调过大模型的 API。统计（置信区间、配对比较、样本量）只在用到时交代，不推公式；具体框架和 SDK 的 API 也只在用到时交代。</p>
-<div class="tbl"><table><thead><tr><th>你现在</th><th>从哪读</th></tr></thead><tbody><tr><td>只会调大模型，不清楚 Agent 和 harness 是什么</td><td>第一部分，按顺序</td></tr><tr><td>用框架搭过 Agent，想知道每个机制为什么这么设计</td><td>第二部分；概念卡住时回查第一部分</td></tr><tr><td>手上有 Agent，要回答“它好不好、改了有没有变好”</td><td>第三部分；先看单元一和单元三</td></tr><tr><td>要把 Agent 交给真实用户</td><td>第四部分</td></tr><tr><td>准备面试</td><td>第一部分 → 单元十四 → 第五部分；其余单元先看「面试常问」，答不上来再读正文</td></tr></tbody></table></div>
+<h2 id="guide-导读">导读</h2>
+<p>先看一个 Agent 干活：</p>
+<figure class="dg" data-play="{&quot;dim&quot;:0.4,&quot;steps&quot;:[{&quot;say&quot;:&quot;一句话交给 Agent。&quot;,&quot;spark&quot;:&quot;idle&quot;,&quot;on&quot;:[&quot;q&quot;],&quot;show&quot;:[&quot;q&quot;]},{&quot;say&quot;:&quot;模型决定先查航班，程序去查，结果交还给它。&quot;,&quot;spark&quot;:&quot;call&quot;,&quot;on&quot;:[&quot;m&quot;,&quot;p&quot;,&quot;r1&quot;],&quot;show&quot;:[&quot;m&quot;,&quot;p&quot;,&quot;r1&quot;]},{&quot;say&quot;:&quot;查酒店超时了，它自己又查了一次。&quot;,&quot;spark&quot;:&quot;call&quot;,&quot;on&quot;:[&quot;m&quot;,&quot;p&quot;,&quot;r2&quot;,&quot;r3&quot;],&quot;show&quot;:[&quot;r2&quot;,&quot;r3&quot;]},{&quot;say&quot;:&quot;算完预算，它给出结论。&quot;,&quot;spark&quot;:&quot;done&quot;,&quot;on&quot;:[&quot;m&quot;,&quot;a&quot;],&quot;show&quot;:[&quot;a&quot;]},{&quot;say&quot;:&quot;同一句话再问两遍：第 3 遍为了上午到，破了预算。&quot;,&quot;spark&quot;:&quot;done&quot;,&quot;on&quot;:[&quot;z&quot;],&quot;show&quot;:[&quot;z&quot;]}]}"><div class="dg-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 254" role="img" aria-label="一句话交给 Agent：模型决定先查航班，查酒店超时后又查了一次，算完预算给出结论；同一句话问 3 遍，第 3 遍为了上午到破了预算" class="nw" style="max-width:504px"><rect class="bg" width="360" height="254" rx="14"/><rect x="50.3" y="8.0" width="297.7" height="28.0" rx="10" class="b" data-k="q"/><text x="62.3" y="22.0" class="t" font-size="11.5" text-anchor="start" dominant-baseline="central" data-k="q">去天津住一晚，机票加酒店不超过 1000，最好上午到</text><g data-k="m"><rect x="12.0" y="54.0" width="84.0" height="92.0" rx="8" class="b"/><text x="54.0" y="100.0" class="t" font-size="13" text-anchor="middle" dominant-baseline="central">模型</text></g><g class="spark" data-spark="" aria-hidden="true" transform="translate(54.0 76.0) scale(8)" data-k="m"><g><path class="kf" d="M0 -1Q0.16 -0.16 1 0Q0.16 0.16 0 1Q-0.16 0.16 -1 0Q-0.16 -0.16 0 -1Z"/><circle cx="0.440" cy="-0.440" r="0.09" class="kf" opacity="0.3"/><circle cx="0.440" cy="0.440" r="0.09" class="kf" opacity="0.3"/><circle cx="-0.440" cy="0.440" r="0.09" class="kf" opacity="0.3"/><circle cx="-0.440" cy="-0.440" r="0.09" class="kf" opacity="0.3"/></g></g><g data-k="p"><rect x="264.0" y="54.0" width="84.0" height="92.0" rx="8" class="b"/><text x="306.0" y="93.2" class="t" font-size="13" text-anchor="middle" dominant-baseline="central" font-weight="600">程序</text><text x="306.0" y="108.5" class="m" font-size="10.5" text-anchor="middle" dominant-baseline="central">查航班、酒店</text></g><g data-k="r1"><polyline points="102.0,76.0 258.0,76.0" class="l"/><polygon points="258.0,76.0 250.0,79.6 250.0,72.4" class="hl"/><polygon points="102.0,76.0 110.0,72.4 110.0,79.6" class="hl"/></g><circle cx="106.0" cy="76.0" r="3.5" class="kf pk" style="--dx:148.0px;--dy:0.0px" data-k="r1" data-only="" visibility="hidden"/><text x="180.0" y="68.0" class="m" font-size="10.5" text-anchor="middle" dominant-baseline="central" data-k="r1">查航班</text><g data-k="r2"><polyline points="102.0,102.0 258.0,102.0" class="l"/><polygon points="258.0,102.0 250.0,105.6 250.0,98.4" class="hl"/><polygon points="102.0,102.0 110.0,98.4 110.0,105.6" class="hl"/></g><circle cx="106.0" cy="102.0" r="3.5" class="kf pk" style="--dx:148.0px;--dy:0.0px" data-k="r2" data-only="" visibility="hidden"/><text x="180.0" y="94.0" class="wa" font-size="10.5" text-anchor="middle" dominant-baseline="central" data-k="r2">查酒店：超时</text><g data-k="r3"><polyline points="102.0,128.0 258.0,128.0" class="l"/><polygon points="258.0,128.0 250.0,131.6 250.0,124.4" class="hl"/><polygon points="102.0,128.0 110.0,124.4 110.0,131.6" class="hl"/></g><circle cx="106.0" cy="128.0" r="3.5" class="kf pk" style="--dx:148.0px;--dy:0.0px" data-k="r3" data-only="" visibility="hidden"/><text x="180.0" y="120.0" class="m" font-size="10.5" text-anchor="middle" dominant-baseline="central" data-k="r3">再查酒店</text><rect x="12.0" y="164.0" width="336.0" height="32.0" rx="10" class="k" data-k="a"/><text x="24.0" y="180.0" class="t" font-size="11" text-anchor="start" dominant-baseline="central" data-k="a" data-ty="0">虽然不是上午到达，但总费用990元正好在1000元预算内</text><text x="12.0" y="228.0" class="m" font-size="10.5" text-anchor="start" dominant-baseline="central" data-k="z">问 3 遍</text><text x="78.0" y="228.0" class="ka" font-size="14" text-anchor="middle" dominant-baseline="central" font-weight="600" data-k="z" data-tip="第 1 遍：GS5083，没超预算">✓</text><text x="104.0" y="228.0" class="ka" font-size="14" text-anchor="middle" dominant-baseline="central" font-weight="600" data-k="z" data-tip="第 2 遍：GS5083，没超预算">✓</text><text x="130.0" y="228.0" class="wa" font-size="14" text-anchor="middle" dominant-baseline="central" font-weight="600" data-k="z" data-tip="第 3 遍：GS5081，超了预算">✗</text></svg></div></figure>
+<p>这就是一个 <b>Agent</b>：模型说要做什么，程序去做，结果再给它看，直到它给出答案。</p>
+<p>模型以外的部分，循环、工具、权限、上下文，叫 <b>harness</b>。这本书讲两件事：</p>
+<ul><li><b>Agent 工程</b>：把 harness 搭好，让一个会答错的模型可靠地干活；</li><li><b>Agent 评测</b>：用数据回答它到底好不好、改了有没有变好。</li></ul>
+<p>上面这次运行来自全书贯穿的例子 <b>迷你出行现场</b>（<code>examples/mini_trip.py</code>）：几条航线、几家酒店、两天天气、三个查询工具。书里的数字都来自仓库里能运行的代码，真实输出录在 <code>examples/output/</code>，没有 key 也能看。讲的机制对客服、编程、调研类的 Agent 同样适用。</p>
+<h3 id="guide-从哪读">从哪读</h3>
+<p>会 Python、调过大模型 API 就能读。统计只在用到时交代，不推公式。</p>
+<div class="tbl"><table><thead><tr><th>你现在</th><th>从哪读</th></tr></thead><tbody><tr><td>只会调模型 API</td><td>第一部分，按顺序</td></tr><tr><td>用框架搭过 Agent</td><td>第二部分</td></tr><tr><td>手上有 Agent，要知道它好不好</td><td>第三部分</td></tr><tr><td>要把它交给真实用户</td><td>第四部分</td></tr><tr><td>准备面试</td><td>第一部分 → 单元十四 → 第五部分</td></tr></tbody></table></div>
 <h3 id="guide-第一部分-agent-基础">第一部分 Agent 基础</h3>
-<div class="tbl"><table><thead><tr><th>单元</th><th>一句话核心</th></tr></thead><tbody><tr><td><a href="#u01">一 大模型</a></td><td>每次调用都花钱花时间，同样的输入不保证同样的输出，写出来的不保证是真的</td></tr><tr><td><a href="#u02">二 工具调用</a></td><td>模型只会输出“想调哪个函数、参数是什么”；执行、校验、把结果送回去，全是你的代码</td></tr><tr><td><a href="#u03">三 Agent 循环</a></td><td>模型要工具就执行、结果追加回去、再问一次，直到它不再要工具；什么时候停、停下来交了什么，要你兜底</td></tr><tr><td><a href="#u04">四 Harness</a></td><td>模型管判断，harness 管其余一切；机制挂在循环的固定位置上，管边界和验收，不替模型做决定</td></tr><tr><td><a href="#u05">五 Coding Agent</a></td><td>编程 Agent 就是循环加 harness，再为长任务加上文件工具、计划、子 Agent、技能、压缩、记忆；每样都解决一个问题，也都有代价</td></tr></tbody></table></div>
+<div class="tbl"><table><thead><tr><th>单元</th><th>讲什么</th></tr></thead><tbody><tr><td><a href="#u01">一 大模型</a></td><td>花钱、花时间，输出会变，还会编</td></tr><tr><td><a href="#u02">二 工具调用</a></td><td>模型只说调什么，执行全是你的代码</td></tr><tr><td><a href="#u03">三 Agent 循环</a></td><td>要工具就执行、送回、再问，直到不再要</td></tr><tr><td><a href="#u04">四 Harness</a></td><td>模型管判断，harness 管其余一切</td></tr><tr><td><a href="#u05">五 Coding Agent</a></td><td>循环加 harness，再加上长任务的机制</td></tr></tbody></table></div>
 <h3 id="guide-第二部分-agent-工程">第二部分 Agent 工程</h3>
-<div class="tbl"><table><thead><tr><th>单元</th><th>一句话核心</th></tr></thead><tbody><tr><td><a href="#u06">六 调用工程</a></td><td>输出先过程序校验，格式尽量交给接口约束；提示词当代码管；会变的放最后，缓存才省钱</td></tr><tr><td><a href="#u07">七 工具和协议</a></td><td>报错要给模型指路，工具要按需出现，外来的描述和返回值都不可信；协议解决复用，不解决可靠和安全</td></tr><tr><td><a href="#u08">八 上下文和记忆</a></td><td>输入的大头是工具输出；长会话要结构化压缩而不是截断，截断后模型会编；记忆只记查不到的，用前要核实</td></tr><tr><td><a href="#u09">九 RAG</a></td><td>检索决定上限；经典 RAG 便宜可控，Agentic RAG 能补上一次检索漏掉的，代价是几倍的调用；检索和生成分开评</td></tr><tr><td><a href="#u10">十 验证</a></td><td>做完了不等于做对了：程序能核对的交给程序，把哪里不对告诉 Agent 再改；查不了的交给独立的评审；检查放在 Agent 改不到的地方</td></tr><tr><td><a href="#u11">十一 多 Agent</a></td><td>多 Agent 买来并行和隔离，代价是调用更多、彼此看不到对方知道什么；要拆就把完整上下文传下去，并有人验收</td></tr><tr><td><a href="#u12">十二 安全</a></td><td>模型分不清指令和数据，防注入靠“被骗了也做不成坏事”：真实身份校验、危险动作拦截、隔离、砍掉往外发的那条腿</td></tr><tr><td><a href="#u13">十三 走向生产</a></td><td>事件日志恢复加业务身份做幂等，网关管超时重试和预算，一次运行一条轨迹；事件日志一份记录三处用</td></tr></tbody></table></div>
+<div class="tbl"><table><thead><tr><th>单元</th><th>讲什么</th></tr></thead><tbody><tr><td><a href="#u06">六 调用工程</a></td><td>校验输出，管好提示词，用好缓存</td></tr><tr><td><a href="#u07">七 工具和协议</a></td><td>报错给模型指路，外来的内容都不可信</td></tr><tr><td><a href="#u08">八 上下文和记忆</a></td><td>压缩而不截断，记忆只记查不到的</td></tr><tr><td><a href="#u09">九 RAG</a></td><td>检索决定上限，检索和生成分开评</td></tr><tr><td><a href="#u10">十 验证</a></td><td>做完不等于做对，检查放在 Agent 改不到的地方</td></tr><tr><td><a href="#u11">十一 多 Agent</a></td><td>买来并行和隔离，代价是信息断开</td></tr><tr><td><a href="#u12">十二 安全</a></td><td>让它被骗了也做不成坏事</td></tr><tr><td><a href="#u13">十三 走向生产</a></td><td>一份事件日志，恢复、轨迹、评测三处用</td></tr></tbody></table></div>
 <h3 id="guide-第三部分-agent-评测">第三部分 Agent 评测</h3>
-<div class="tbl"><table><thead><tr><th>单元</th><th>一句话核心</th></tr></thead><tbody><tr><td><a href="#u14">十四 Agent 为什么难评</a></td><td>评的是一批任务上多大比例能稳定做对、做对的方式靠不靠得住、花了多少代价</td></tr><tr><td><a href="#u15">十五 评测集</a></td><td>来源要混合，标准要能判，规模要够看出你关心的差距；校准难度、分组、版本化，从线上失败补新题</td></tr><tr><td><a href="#u16">十六 打分器</a></td><td>分数是打分器给的：判最终状态不判说法，能用代码判的用代码判；几个分数怎么合成按业务定</td></tr><tr><td><a href="#u17">十七 大模型评委</a></td><td>评委也要评测：拆成是非题、给它证据、换顺序问，上线前和人工核对的样本算一致率</td></tr><tr><td><a href="#u18">十八 噪声和置信区间</a></td><td>分数带区间、按用例算，比较要配对；多跑几遍只能排除运气，能不能推广要靠加用例</td></tr><tr><td><a href="#u19">十九 基准和红队</a></td><td>榜单先读脚注，基准会坏，只用来圈候选；红队要强攻击者，找到的攻击进回归集，修复靠程序层</td></tr><tr><td><a href="#u20">二十 线上评测</a></td><td>没有标准答案时几层信号叠着用；找错和估水平分开抽样；过程指标告警，质量按类型比</td></tr></tbody></table></div>
+<div class="tbl"><table><thead><tr><th>单元</th><th>讲什么</th></tr></thead><tbody><tr><td><a href="#u14">十四 Agent 为什么难评</a></td><td>评一批任务上多大比例能稳定做对</td></tr><tr><td><a href="#u15">十五 评测集</a></td><td>来源混合，标准能判，规模够用</td></tr><tr><td><a href="#u16">十六 打分器</a></td><td>判最终状态，能用代码判就用代码</td></tr><tr><td><a href="#u17">十七 大模型评委</a></td><td>评委也要评测</td></tr><tr><td><a href="#u18">十八 噪声和置信区间</a></td><td>分数带区间，比较要配对</td></tr><tr><td><a href="#u19">十九 基准和红队</a></td><td>榜单先读脚注，红队要强攻击者</td></tr><tr><td><a href="#u20">二十 线上评测</a></td><td>找错和估水平分开抽样</td></tr></tbody></table></div>
 <h3 id="guide-第四部分-做一个能上线的-agent">第四部分 做一个能上线的 Agent</h3>
-<div class="tbl"><table><thead><tr><th>单元</th><th>一句话核心</th></tr></thead><tbody><tr><td><a href="#u21">二十一 立项</a></td><td>先量最简单的方案，它做不到的才是 Agent 要挣的钱；写下答错和不答的代价比，标准写成带门槛的记分卡</td></tr><tr><td><a href="#u22">二十二 搭骨架</a></td><td>一份只追加的事件日志，恢复、轨迹、评测题都从它读；任务排队，worker 数对齐上游限额，重试只在网关</td></tr><tr><td><a href="#u23">二十三 上线</a></td><td>任何改变行为的改动都是发布：模型写快照，走同一道门禁；灰度先看过程指标；回滚就是改指针</td></tr><tr><td><a href="#u24">二十四 上线以后</a></td><td>发现、分诊、入库、修复、门禁、验证转成一圈；按类型看修复效果；修完一类，随机抽样也不能停</td></tr></tbody></table></div>
+<div class="tbl"><table><thead><tr><th>单元</th><th>讲什么</th></tr></thead><tbody><tr><td><a href="#u21">二十一 立项</a></td><td>先量最简单的方案，标准写成记分卡</td></tr><tr><td><a href="#u22">二十二 搭骨架</a></td><td>只追加的事件日志，任务排队</td></tr><tr><td><a href="#u23">二十三 上线</a></td><td>改了行为就是发布：门禁、灰度、回滚</td></tr><tr><td><a href="#u24">二十四 上线以后</a></td><td>发现、分诊、修复、验证转成一圈</td></tr></tbody></table></div>
 <h3 id="guide-第五部分-面试专题">第五部分 面试专题</h3>
-<div class="tbl"><table><thead><tr><th>单元</th><th>一句话核心</th></tr></thead><tbody><tr><td><a href="#u25">二十五 模型侧</a></td><td>判断力来自训练，不来自 harness；知识放进检索，固定的行为才值得微调，微调和换模型都先建评测</td></tr><tr><td><a href="#u26">二十六 系统设计题</a></td><td>先问清任务、成功标准和出错代价，再决定哪些交给模型、哪些交给程序，最后讲清怎么证明它好用</td></tr><tr><td><a href="#u27">二十七 高频题速查</a></td><td>按 545 篇 Agent 面经的真实频率排题：问得最多的是 Skill、记忆、上下文和 RAG；每题一两句答案、标出问到的比例和出处</td></tr></tbody></table></div>
+<div class="tbl"><table><thead><tr><th>单元</th><th>讲什么</th></tr></thead><tbody><tr><td><a href="#u25">二十五 模型侧</a></td><td>判断力来自训练，微调先建评测</td></tr><tr><td><a href="#u26">二十六 系统设计题</a></td><td>先问清任务和出错代价，再分给模型和程序</td></tr><tr><td><a href="#u27">二十七 高频题速查</a></td><td>按真实面经的频率排的速查</td></tr></tbody></table></div>
 <h3 id="guide-怎么用这份手册">怎么用这份手册</h3>
-<p>每个单元按同一个节奏组织：</p>
-<ol><li><b>先看现象，再学原理</b>：能用代码复现的，先给可运行的代码和真实结果，再解释为什么。标着「深入一层（可跳过）」的部分第一遍可以跳过。</li><li><b>看结果</b>：实验都已经跑好，正文写清做法和结果，不用看代码也能读懂。每个实验末尾一行“代码：”指向仓库里的例子；调模型的例子把真实输出录在 <code>examples/output/</code>，加 <code>--replay</code> 不调模型直接看；只做统计的例子直接跑，不花钱。</li><li><b>带走</b>：每个单元末尾的「做项目时」是一张清单，做自己的项目时逐条对照。</li><li><b>检验</b>：「面试常问」是原理的口述压缩版，读懂原理后再看。里面的“我实测”是示范说法，数字来自本书的实验，面试时换成你自己跑出来的数字和自己的项目。最后合上文档做自测题，答案在 <code>answers.json</code>。</li></ol>
-<p>文中的模型行为都在 qwen-plus 上实测（2026-11）。框架、基准、价格变化很快，涉及时效的地方注明了日期，以官方文档为准。Agent 的很多做法还没有定论，书里引用的厂商工程文章（以 Anthropic 为主）都注明了日期和模型，读的时候把它们当作某个时间点上的一种做法；导读末尾按时间列了这些文章。</p>
-<h3 id="guide-厂商的工程文章">厂商的工程文章</h3>
+<ul><li><b>实验都跑好了。</b> 读正文就够；实验末尾的「代码：」链到仓库里的例子，加 <code>--replay</code> 不调模型就能看录下的输出。</li><li><b>单元末尾</b>：「做项目时」是清单，「面试常问」是口述版，最后合上书做自测。标着「深入一层」的第一遍可以跳过。</li></ul>
+<p>书里常拿三个现成的东西对照：<b>Claude Code</b>（Anthropic 的编程 Agent）、<b>pi</b>（开源的极简编程 Agent，源码适合对照着读）、<b>learn-claude-code</b>（开源教程，一章加一个机制，搭出 Claude Code 的主要结构）。</p>
+<p>模型行为都在 qwen-plus 上实测（2026-11）；框架、基准、价格变化快，涉及时效的地方注明了日期。</p>
+<details class="deep"><summary><span class="kind">深入一层</span><span>厂商的工程文章</span></summary><div>
+<p>书里引用的厂商工程文章（以 Anthropic 为主）都注明了日期，读的时候把它们当作某个时间点上的一种做法：</p>
 <div class="tbl"><table><thead><tr><th>时间</th><th>文章</th><th>核心观点</th></tr></thead><tbody><tr><td>2024-09</td><td>Introducing Contextual Retrieval</td><td>给每块加上下文再建索引</td></tr><tr><td>2024-11</td><td>A statistical approach to model evaluations</td><td>分数带标准误，按组聚类，配对比较</td></tr><tr><td>2024-12</td><td>Building effective agents</td><td>先用最简单的形态</td></tr><tr><td>2025-06</td><td>How we built our multi-agent research system</td><td>并行调研，token 约是对话的 15 倍</td></tr><tr><td>2025-09</td><td>Effective context engineering；Writing effective tools</td><td>最小的高信号上下文；为 Agent 设计工具</td></tr><tr><td>2025-10</td><td>Agent Skills；Beyond permission prompts</td><td>技能三层加载；先划沙箱边界</td></tr><tr><td>2025-11</td><td>Advanced tool use；Effective harnesses for long-running agents</td><td>工具搜索、用代码调工具；功能清单交接</td></tr><tr><td>2026-01</td><td>Demystifying evals for AI agents</td><td>评测的基本概念和起步规模</td></tr><tr><td>2026-02</td><td>C compiler with parallel Claudes；Infrastructure noise</td><td>测试当裁判的并行；资源配置让成绩差 6 个点</td></tr><tr><td>2026-03</td><td>Harness design for long-running apps；Claude Code auto mode</td><td>干活和评审分开；分类器代替审批</td></tr><tr><td>2026-04</td><td>Scaling Managed Agents；Claude Code quality postmortem</td><td>会话、harness、沙箱解耦；harness 的改动也会让效果变差</td></tr><tr><td>2026-04</td><td>Seeing like an agent；Prompt caching is everything</td><td>加工具的门槛要高；harness 围着缓存设计</td></tr><tr><td>2026-05</td><td>How we contain Claude across products</td><td>风险 = 可能性 × 波及范围；白名单就是授权</td></tr><tr><td>2026-06</td><td>Dynamic workflows in Claude Code</td><td>模型当场写 workflow，对付做一半、偏爱自己、忘目标</td></tr><tr><td>2026-07</td><td>The new rules of context engineering</td><td>删掉八成系统提示词；新模型少给例子和硬规则</td></tr><tr><td>2026-09</td><td>Automating eval design and hillclimbing</td><td>好评测集的四个特征；爬坡别改出只对评测有用的东西</td></tr><tr><td>2026-10</td><td>When to fold subagents；Agent automations</td><td>按上下文拆，能并回主循环就并；定时 Agent 的读写规矩</td></tr><tr><td>2026-11</td><td>Agent memory；Strong safety evaluations；Automated red-teaming</td><td>记忆分层；安全评测怎么做；自动红队</td></tr><tr><td>2026-11</td><td>Claude Code verification；Multi-agent teams with Fable 5.2；Which model</td><td>检查放在改动够不着的地方；千个 Agent 靠共享数据库和程序裁判；先调强度再换模型</td></tr></tbody></table></div>
 <p>读的时候注意两点：</p>
-<ul><li><b>数字多是内部测的。</b> 样本不大、外人无法复现，说明方向，不是定论，要用自己的评测再验证。</li><li><b>后来的文章会修正前面的。</b> 2025 年的沙箱文章认为注入即使成功也会被关在沙箱里；2026 年的文章披露了一次从白名单域名外发数据的事故，把白名单重新看成一种授权。</li></ul><div class="pager"><a class="next" href="#u01" title="大模型"><span class=n>1</span>大模型</a></div></article>
+<ul><li><b>数字多是内部测的。</b> 样本不大、外人无法复现，说明方向，不是定论，要用自己的评测再验证。</li><li><b>后来的文章会修正前面的。</b> 2025 年的沙箱文章认为注入即使成功也会被关在沙箱里；2026 年的文章披露了一次从白名单域名外发数据的事故，把白名单重新看成一种授权。</li></ul>
+</div></details><div class="pager"><a class="next" href="#u01" title="大模型"><span class=n>1</span>大模型</a></div></article>
 <article class="unit" data-unit="u01" data-label="1 大模型"><div class="part-intro" id="part-u01"><div class="part-name">第一部分 Agent 基础</div><p>写给会调大模型 API、但不清楚 Agent 和 harness 是什么的人，会 Python、调过一次聊天接口就能读。从一次模型调用出发，一步步长出一个 Agent：工具调用、循环、harness，最后拆开一个真实的 Coding Agent。读完能自己写出一个最小 Agent，讲清 Claude Code 这样的 harness 由哪些部分组成、各自解决什么问题。</p></div><h1 id="u01"><span class="no">1</span> 大模型</h1>
 <p>大模型按概率一个 token 一个 token 往下写。每次调用都花钱、花时间，同样的输入不保证同样的输出，写出来的也不保证是真的。后面所有的 Agent 设计，都是在给这个零件的脾气打补丁。</p>
 <p>Agent 可以先粗略理解成：一个反复调用模型、按模型的要求去调工具、直到把任务做完的程序。本单元先不碰 Agent，只认识它最核心的那个零件：一次模型调用。文中的数字都来自真实调用（qwen-plus，2026 年 12 月）。</p>
@@ -2674,11 +2678,6 @@ llm会反复的调用同一个工具，这种死循环你要怎么去避免？</
   }
   const dwell = (text) => Math.min(6500, 1500 + (text || "").length * 85);
 
-  /* 滚到图上就自动放：图大半进了视野才开始，滚走了就停、滚回来接着放；读者自己动过控件就不再自动放 */
-  function onView(fig, enter, leave) {
-    new IntersectionObserver(([e]) => (e.isIntersecting ? enter() : leave()), { threshold: 0.55 }).observe(fig);
-  }
-
   /* 一步里新出现的元素：带 data-ty 的字一个个打出来，带 mv 的从 --dx/--dy 那边滑到位 */
   const typing = new WeakMap();
   const PER = 28;                       // data-ty 写了毫秒数的，按这个速度从那一刻开始打（和 diagrams.py 的 Fig.typed 一致）
@@ -2864,20 +2863,7 @@ llm会反复的调用同一个工具，这种死循环你要怎么去避免？</
       go(i + (e.key === "ArrowRight" ? 1 : -1));
     });
     if (path >= 0) buildDots();
-    render();
-
-    // 自动播放：先停在第 1 步，图进了视野再往下走
-    if (path < 0 || still.matches) return;
-    let auto = true;
-    const manual = () => { auto = false; };
-    bar.addEventListener("click", manual, true);
-    bar.addEventListener("keydown", manual, true);
-    go(0);
-    onView(fig, () => {
-      if (!auto || timer || i >= steps().length - 1) return;
-      setIcon(play, "pause", "暂停");
-      timer = setTimeout(tick, dwell(steps()[i].say));
-    }, () => { if (auto && timer) stop(); });
+    render();          // 一开始是整张图、不动；读者点播放或下一步才一步步走
   }
 
   /* 模型的状态标记（diagrams.py 的 spark()）：四角星和斜角上四个小点，每一步换一种动作。
@@ -2887,7 +2873,7 @@ llm会反复的调用同一个工具，这种死循环你要怎么去避免？</
   function spark(fig, g) {
     const inner = g.firstElementChild, star = inner.querySelector("path"), dots = [...inner.querySelectorAll("circle")];
     const pose = { a: [1, 1, 1, 1], k: 0.16, rot: 0, s: 1, r: 0.62, o: [0.3, 0.3, 0.3, 0.3] };
-    let mood = "idle", since = 0, base = 0, raf = 0, last = 0, onScreen = false;
+    let mood = "idle", since = 0, base = 0, raf = 0, last = 0, onScreen = false, live = false;
     const now = () => performance.now() / 1000;
     const W = Math.PI / 2;
 
@@ -2932,7 +2918,7 @@ llm会反复的调用同一个工具，这种死循环你要怎么去避免？</
       raf = requestAnimationFrame(frame);
     }
     function run() {
-      if (raf || !onScreen || document.hidden || still.matches) return;
+      if (raf || !live || !onScreen || document.hidden || still.matches) return;
       last = 0;
       raf = requestAnimationFrame(frame);
     }
@@ -2942,6 +2928,7 @@ llm会反复的调用同一个工具，这种死循环你要怎么去避免？</
       if (m === mood) return;
       base = Math.round(pose.rot / 90) * 90;   // 新动作从最近的正位开始转
       mood = m;
+      live = true;       // 第一次换状态（读者开始放）以后才动
       since = now();
       if (still.matches) settle(m); else run();
     };
@@ -3003,10 +2990,9 @@ llm会反复的调用同一个工具，这种死循环你要怎么去避免？</
     }
     play.addEventListener("click", () => (running ? halt() : begin()));
     if (still.matches) return;
-    let auto = true;
-    play.addEventListener("click", () => { auto = false; }, true);
-    draw(0);
-    onView(fig, () => { if (auto && !running && elapsed < c.end) begin(); }, () => { if (auto && running) halt(); });
+    elapsed = c.end;   // 一开始停在放完的样子；点播放从头放
+    draw(c.end);
+    caption(c.done);
   }
 
   /* 现场抽样：每次从录下的用例里有放回地抽 n 条、每条跑一遍，分数落成一个点 */

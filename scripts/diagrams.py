@@ -388,6 +388,56 @@ def u14_cases():
     return json.loads((ROOT / "examples/output/u14_run.json").read_text(encoding="utf-8"))["cases"]
 
 
+# ---------------------------------------------------------------- 导读
+
+def guide_run():
+    """导读：评测集里天津那条预算题（C08），单元十四录下的三遍。上面是用户的一句话，中间是模型和程序来回三次，
+    下面是第一遍的结论，最后一行是同一句话三遍对没对。"""
+    sys.path.insert(0, str(ROOT / "examples"))
+    try:
+        from mini_eval import CASES
+    finally:
+        sys.path.remove(str(ROOT / "examples"))
+    case = next(c for c in CASES if c["id"] == "C08")
+    rec = next(c for c in u14_cases() if c["id"] == "C08")
+    runs = rec["runs"]
+    assert [c["name"] + ("" if c["ok"] else "✗") for c in runs[0]["calls"]] == \
+        ["search_flights", "search_hotels✗", "search_hotels"]
+    assert [r["correct"] for r in runs] == [True, True, False] and case["flaky_tool"] == "search_hotels"
+    budget = re.search(r"不超过 (\d+)", rec["question"]).group(1)
+    said = f"虽然不是上午到达，但总费用990元正好在{budget}元预算内"
+    assert said in runs[0]["answer"] and "最好上午到" in rec["question"]
+    assert re.search(r"虽然总价(\d+)略超预算", runs[-1]["answer"]).group(1) == "1080"
+
+    f = Fig("guide-run", NW, 254)
+    f.extra["dim"] = 0.4
+    q = f"去天津住一晚，机票加酒店不超过 {budget}，最好上午到"
+    w = tw(q, 11.5) + 24
+    f.rect(NW - 12 - w, 8, w, 28, "b", 10, k="q")
+    f.text(NW - 12 - w + 12, 22, q, "t", 11.5, "start", k="q")
+    f.box(12, 54, 84, 92, "模型", k="m", size=13)
+    f.spark(54, 76, 8, k="m")
+    f.box(264, 54, 84, 92, "程序", "查航班、酒店", k="p", size=13, sub=10.5)
+    for i, (s, cls) in enumerate((("查航班", "m"), ("查酒店：超时", "wa"), ("再查酒店", "m"))):
+        y, k = 76 + i * 26, f"r{i + 1}"
+        f.line([(102, y), (258, y)], "l", head=True, both=True, flow=False, k=k)
+        f.packet((106, y), (254, y), k, r=3.5)
+        f.text(180, y - 8, s, cls, 10.5, k=k)
+    f.rect(12, 164, NW - 24, 32, "k", 10, k="a")
+    f.typed(24, 180, [said], 11, k="a")
+    f.text(12, 228, "问 3 遍", "m", 10.5, "start", k="z")
+    for i, r in enumerate(runs):
+        ok = r["correct"]
+        f.text(78 + i * 26, 228, "✓" if ok else "✗", "ka" if ok else "wa", 14, bold=True, k="z",
+               tip=f"第 {i + 1} 遍：{r['pred']}，{'没超预算' if ok else '超了预算'}")
+    f.step("一句话交给 Agent。", on="q", show="q", spark="idle")
+    f.step("模型决定先查航班，程序去查，结果交还给它。", on="m p r1", show="m p r1", spark="call")
+    f.step("查酒店超时了，它自己又查了一次。", on="m p r2 r3", show="r2 r3", spark="call")
+    f.step("算完预算，它给出结论。", on="m a", show="a", spark="done")
+    f.step("同一句话再问两遍：第 3 遍为了上午到，破了预算。", on="z", show="z", spark="done")
+    return f
+
+
 # ---------------------------------------------------------------- 单元一
 
 def u01_rec(stem):
@@ -4248,7 +4298,7 @@ def u24_loop():
     return f
 
 
-FIGS = [u01_resend, u01_tokens, u01_latency, u01_sampling, u01_repro, u01_truncate, u01_fabricate,
+FIGS = [guide_run, u01_resend, u01_tokens, u01_latency, u01_sampling, u01_repro, u01_truncate, u01_fabricate,
         u01_agent_cost, u02_notools, u02_call, u02_cost, u02_args, u02_parallel, u03_loop, u03_scenarios, u03_run, u03_workflow_agent, u03_runaway, u03_plan, u04_hooks, u04_guard, u04_compress, u04_gate, u05_edit, u05_subagent, u05_peak, u05_skills,
         u06_cache, u06_structured, u06_prefix, u06_marks, u07_mcp, u07_errors, u07_tools, u07_skill, u08_input, u08_memory, u08_compaction, u09_rag, u09_invent, u09_retrievers, u09_agentic, u10_checks, u10_errors, u11_context, u11_handoff, u11_parallel, u12_trifecta, u12_injection, u12_acl, u13_gap, u13_resume, u13_latency, u14_grid, u14_passk, u15_size, u15_power, u15_paraphrase,
         u16_graders, u16_claims, u16_strict, u16_ab, u17_ask, u17_rubric, u17_pairs, u18_paired, u18_ci, u18_diff, u18_runs, u19_attackers, u19_replay, u20_signals, u20_sample, u20_shift, u20_monitor, u21_base, u21_abstain, u21_cost, u22_skeleton, u22_crash, u22_peak, u23_changes, u23_canary, u23_rollback, u23_release, u24_week, u24_gate, u24_weeks, u24_loop]
