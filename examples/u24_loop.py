@@ -204,7 +204,7 @@ if __name__ == "__main__":
     w1, w2 = r["week1"]["rows"], r["week2"]["rows"]
     flagged2 = [x for x in w2 if any(signals(x).values())]
     print(f"  第二周被代码信号标记的 {len(flagged2)} 个：" + "，".join(f"{x['case']}（{ {'right': '答对', 'wrong': '答错', 'unknown': '转人工'}[x['outcome']] }）" for x in flagged2) +
-          f"；第二周的 {sum(x['outcome'] == 'wrong' for x in w2)} 个答错，代码信号一个都没标出来")
+          f"；第二周的 {sum(x['outcome'] == 'wrong' for x in w2)} 个答错，代码信号只标出 {sum(x['outcome'] == 'wrong' for x in flagged2)} 个")
     hard = [c for c in BY_ID if any(x["case"] == c and cluster(x) == "其他（推理出错）" and x["outcome"] == "wrong" for x in w1 + w2)]
     print(f"  流量组成：出过“推理出错”的那几道题（{', '.join(sorted(hard))}），第一周抽到 {sum(x['case'] in hard for x in w1)} 次，第二周 {sum(x['case'] in hard for x in w2)} 次")
     both = sorted({x["case"] for x in w1} & {x["case"] for x in w2})
