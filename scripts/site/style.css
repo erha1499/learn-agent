@@ -213,6 +213,7 @@ figure.dg{position:relative;margin:36px 0;font-family:var(--sans)}
 figure.dg [hidden]{display:none!important}
 .dg-svg{overflow-x:auto}
 .dg-svg svg{display:block;width:100%;height:auto;min-width:520px}
+.dg-svg svg.nw{min-width:0}                       /* 窄图（diagrams.py 的 NW）：手机上不用横着滑 */
 .dg-svg text{font-family:var(--sans)}
 figure.dg [data-k],figure.dg [data-t]{transition:opacity .3s var(--ease)}
 figure.dg .dim{opacity:var(--dg-dim,.2)}
