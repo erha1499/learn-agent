@@ -51,6 +51,37 @@
   }
   const dwell = (text) => Math.min(6500, 1500 + (text || "").length * 85);
 
+  /* 滚到图上就自动放：图大半进了视野才开始，滚走了就停、滚回来接着放；读者自己动过控件就不再自动放 */
+  function onView(fig, enter, leave) {
+    new IntersectionObserver(([e]) => (e.isIntersecting ? enter() : leave()), { threshold: 0.55 }).observe(fig);
+  }
+
+  /* 一步里新出现的元素：带 data-ty 的字一个个打出来，带 mv 的从 --dx/--dy 那边滑到位 */
+  const typing = new WeakMap();
+  const PER = 28;                       // data-ty 写了毫秒数的，按这个速度从那一刻开始打（和 diagrams.py 的 Fig.typed 一致）
+  function type(e) {
+    const full = e.dataset.full || (e.dataset.full = e.textContent);
+    cancelAnimationFrame(typing.get(e));
+    if (still.matches || !full) { e.textContent = full; return; }
+    const at = e.dataset.ty === "" ? -1 : +e.dataset.ty;
+    const per = at >= 0 ? PER : Math.min(34, 1100 / full.length), t0 = performance.now() + Math.max(0, at);
+    const step = (now) => {
+      const n = Math.max(0, Math.min(full.length, Math.ceil((now - t0) / per)));
+      e.textContent = full.slice(0, n);
+      if (n < full.length) typing.set(e, requestAnimationFrame(step));
+    };
+    e.textContent = "";
+    typing.set(e, requestAnimationFrame(step));
+  }
+  function appear(e) {
+    for (const t of e.matches("[data-ty]") ? [e] : e.querySelectorAll("[data-ty]")) type(t);
+    if (e.classList.contains("mv") && !still.matches) {
+      e.classList.remove("arrive");
+      void e.getBoundingClientRect();
+      e.classList.add("arrive");
+    }
+  }
+
   for (const fig of document.querySelectorAll("figure.dg")) {
     const svg = fig.querySelector("svg");
     tips(fig, svg);
@@ -153,9 +184,13 @@
       const gated = new Set(ss.flatMap((s) => s.show || []));
       const seen = new Set(ss.slice(0, i + 1).flatMap((s) => s.show || []));
       const shown = (k) => !gated.has(k) || seen.has(k);
+      const fresh = [];
       for (const { e, keys } of items) {
         const hidden = !!st && (!keys.some(shown) || keys.some((k) => off.has(k)));
         const lit = !hidden && keys.some((k) => on.has(k));
+        const only = e.hasAttribute("data-only");
+        const was = !e.classList.contains("off") && (!only || e.classList.contains("on"));
+        if (st && !was && !hidden && (!only || lit)) fresh.push(e);
         e.classList.toggle("off", hidden);
         e.classList.toggle("on", lit);
         e.classList.toggle("dim", !hidden && !lit && on.size > 0);
@@ -168,6 +203,7 @@
       }
       caption(st ? st.say : "", true);
       if (mood) mood((st && st.spark) || "idle");
+      fresh.forEach(appear);
       reveal(svg, items.filter((x) => x.e.classList.contains("on")).map((x) => x.e));
       [...dots.children].forEach((d, k) => {
         d.classList.toggle("cur", k === i);
@@ -206,6 +242,19 @@
     });
     if (path >= 0) buildDots();
     render();
+
+    // 自动播放：先停在第 1 步，图进了视野再往下走
+    if (path < 0 || still.matches) return;
+    let auto = true;
+    const manual = () => { auto = false; };
+    bar.addEventListener("click", manual, true);
+    bar.addEventListener("keydown", manual, true);
+    go(0);
+    onView(fig, () => {
+      if (!auto || timer || i >= steps().length - 1) return;
+      setIcon(play, "pause", "暂停");
+      timer = setTimeout(tick, dwell(steps()[i].say));
+    }, () => { if (auto && timer) stop(); });
   }
 
   /* 模型的状态标记（diagrams.py 的 spark()）：四角星和斜角上四个小点，每一步换一种动作。
@@ -322,14 +371,19 @@
       requestAnimationFrame(frame);
     }
     function halt() { running = false; setIcon(play, "play", "播放"); }
-    play.addEventListener("click", () => {
-      if (running) return halt();
+    function begin() {
       if (elapsed >= c.end) elapsed = 0;
       running = true;
       last = performance.now();
       setIcon(play, "pause", "暂停");
       requestAnimationFrame(frame);
-    });
+    }
+    play.addEventListener("click", () => (running ? halt() : begin()));
+    if (still.matches) return;
+    let auto = true;
+    play.addEventListener("click", () => { auto = false; }, true);
+    draw(0);
+    onView(fig, () => { if (auto && !running && elapsed < c.end) begin(); }, () => { if (auto && running) halt(); });
   }
 
   /* 现场抽样：每次从录下的用例里有放回地抽 n 条、每条跑一遍，分数落成一个点 */

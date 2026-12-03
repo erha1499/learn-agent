@@ -229,6 +229,8 @@ figure.dg .on text.m,figure.dg text.on.m{fill:var(--dg-fg)}
 figure.dg .pk.on{animation:dg-pk 1.4s var(--ease) infinite}
 @keyframes dg-pk{0%{transform:translate(0,0);opacity:0}15%,80%{opacity:1}100%{transform:translate(var(--dx),var(--dy));opacity:0}}
 figure.dg text.chg{fill:var(--dg-acc)}
+figure.dg .arrive{animation:dg-mv .6s var(--ease) both;animation-delay:calc(var(--i,0) * 55ms)}
+@keyframes dg-mv{from{transform:translate(var(--dx),var(--dy));opacity:.15}}
 figure.dg .hit.hov{fill:var(--dg-acc);fill-opacity:.08}
 figure.dg circle.hov{stroke:var(--dg-fg);stroke-width:2}
 figure.dg .dg-head{stroke:var(--dg-red);stroke-width:1.5}
@@ -331,7 +333,7 @@ html:not(.js) .pager{display:none}
 @media (prefers-reduced-motion:reduce){
   *,::before,::after{transition-duration:0s!important}
   .js article.unit.on,.flash,.copy.swap svg.i,.dg-say.in{animation:none}
-  figure.dg .on polyline.ar{animation:none}
+  figure.dg .on polyline.ar,figure.dg .arrive{animation:none}
   figure.dg .pk.on{animation:none;transform:translate(calc(var(--dx) * .6),calc(var(--dy) * .6))}
 }
 
