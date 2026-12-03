@@ -198,7 +198,7 @@ figure.dg [hidden]{display:none!important}
 .dg-svg svg{display:block;width:100%;height:auto;min-width:520px}
 .dg-svg text{font-family:var(--sans)}
 figure.dg [data-k],figure.dg [data-t]{transition:opacity .3s var(--ease)}
-figure.dg .dim{opacity:.2}
+figure.dg .dim{opacity:var(--dg-dim,.2)}
 figure.dg .off{opacity:0;pointer-events:none}
 figure.dg [data-only].on{visibility:visible}
 figure.dg .on .b,figure.dg .on .p,figure.dg .on .g,figure.dg .on.b,figure.dg .on.p,figure.dg .on.g{stroke:var(--dg-acc);stroke-width:1.8}
@@ -209,6 +209,9 @@ figure.dg .on polyline{stroke-width:2.2}
 figure.dg .on polyline.ar{stroke-dasharray:7 5;animation:dg-flow .7s linear infinite}
 figure.dg .on text.m,figure.dg text.on.m{fill:var(--dg-fg)}
 @keyframes dg-flow{to{stroke-dashoffset:-12}}
+figure.dg .pk.on{animation:dg-pk 1.4s var(--ease) infinite}
+@keyframes dg-pk{0%{transform:translate(0,0);opacity:0}15%,80%{opacity:1}100%{transform:translate(var(--dx),var(--dy));opacity:0}}
+figure.dg text.chg{fill:var(--dg-acc)}
 figure.dg .hit.hov{fill:var(--dg-acc);fill-opacity:.08}
 figure.dg circle.hov{stroke:var(--dg-fg);stroke-width:2}
 figure.dg .dg-head{stroke:var(--dg-red);stroke-width:1.5}
@@ -307,6 +310,7 @@ html:not(.js) .pager{display:none}
   *,::before,::after{transition-duration:0s!important}
   .js article.unit.on,.flash{animation:none}
   figure.dg .on polyline.ar{animation:none}
+  figure.dg .pk.on{animation:none;transform:translate(calc(var(--dx) * .6),calc(var(--dy) * .6))}
 }
 
 @media print{

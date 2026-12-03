@@ -52,6 +52,10 @@ def run_agent(question, system, tools, execute, max_turns=10):
 
 代码：`examples/u03_agent_loop.py`
 
+![S4 厦门那一遍：messages 从 system、user 两条长到九条；每一轮把当时的全部 messages 连同工具定义发给模型，三轮输入 563、746、999 token](img/u03-run.svg)
+
+左边是代码里的 messages，每一轮发给模型的，就是它当时的全部内容。
+
 - **查什么、查几次，是模型看情况定的。** S1、S2 只看航班就够了；S3 的预算把机票和酒店绑在一起，它就去查了酒店；S4 一上来先查两天的天气，看到周六有雨，才去查周日的航班。
 - **每一轮的输入都比上一轮长。** S4 三轮的输入是 563 → 746 → 999 个 token，因为前面的对话和工具结果都要重发。
 

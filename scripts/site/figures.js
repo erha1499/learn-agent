@@ -77,9 +77,12 @@
     draw();
   }
 
-  /* 分步：每一步点亮几个键，其余变淡；show 里的键到那一步才出现，off 里的键这一步藏起来 */
+  /* 分步：每一步点亮几个键，其余变淡；show 里的键到那一步才出现，off 里的键这一步藏起来；
+     vals 改写带 data-v 的字（计数器），比上一步变了的标成强调色 */
   function stepper(fig, svg, bar, caption, spec) {
     const items = [...svg.querySelectorAll("[data-k]")].map((e) => ({ e, keys: e.dataset.k.split(" ") }));
+    const vals = [...svg.querySelectorAll("[data-v]")].map((e) => ({ e, key: e.dataset.v, init: e.textContent }));
+    if (spec.dim) fig.style.setProperty("--dg-dim", spec.dim);
     const paths = spec.paths || [{ steps: spec.steps }];
     let path = spec.paths ? -1 : 0, i = -1, timer = null;
 
@@ -124,6 +127,12 @@
         e.classList.toggle("off", hidden);
         e.classList.toggle("on", lit);
         e.classList.toggle("dim", !hidden && !lit && on.size > 0);
+      }
+      const now = st && st.vals, before = i > 0 && ss[i - 1].vals;
+      for (const v of vals) {
+        const t = now ? now[v.key] : v.init;
+        v.e.textContent = t;
+        v.e.classList.toggle("chg", !!before && before[v.key] !== t);
       }
       caption(st ? st.say : "");
       reveal(svg, items.filter((x) => x.e.classList.contains("on")).map((x) => x.e));

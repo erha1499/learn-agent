@@ -88,7 +88,7 @@ class Box:
 class Fig:
     def __init__(self, name, w, h):
         self.name, self.w, self.h, self.parts, self.warn = name, w, h, [], []
-        self.keys = set()
+        self.keys, self.vkeys = set(), set()
         self.paths = [{"label": None, "steps": []}]
         self.extra = {}            # clock、sample 这类网页专用的数据
 
@@ -132,6 +132,18 @@ class Fig:
         self._check(cx, cy)
         self.parts.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r}" class="{cls}"{self._attrs(**kw)}/>')
 
+    def packet(self, a, b, k, r=4.5):
+        """沿直线从 a 跑到 b 的小圆点：只在点亮 k 的那一步出现，网页里来回跑（style.css 的 .pk）。"""
+        (x1, y1), (x2, y2) = a, b
+        self._check(x1, y1), self._check(x2, y2)
+        self.parts.append(f'<circle cx="{x1:.1f}" cy="{y1:.1f}" r="{r}" class="kf pk" '
+                          f'style="--dx:{x2 - x1:.1f}px;--dy:{y2 - y1:.1f}px"{self._attrs(k=k, only=True)}/>')
+
+    def value(self, x, y, s, key, cls="t", size=14, anchor="start", bold=False):
+        """会随步骤变的字：step(vals={key: 文字}) 写每一步显示什么；SVG 里放的是最后一步的值。"""
+        self.vkeys.add(key)
+        self.text(x, y, s, cls, size, anchor, bold, data={"v": key})
+
     def hit(self, x, y, w, h, tip):
         """看不见的悬停区域，比如一整列数据。"""
         self.parts.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" class="hit" '
@@ -162,13 +174,13 @@ class Fig:
         self._wrap(start, **kw)
         return Box(cx - w / 2, cy - h / 2, w, h)
 
-    def line(self, pts, cls="l", head=True, dash=False, both=False, **kw):
+    def line(self, pts, cls="l", head=True, dash=False, both=False, flow=True, **kw):
         start = len(self.parts)
         for p in pts:
             self._check(*p)
         d = ' stroke-dasharray="5 4"' if dash else ""
         p = " ".join(f"{x:.1f},{y:.1f}" for x, y in pts)
-        arrow = " ar" if head or both else ""          # 带箭头的线，网页里点亮时会流动
+        arrow = " ar" if (head or both) and flow else ""   # 带箭头的线，网页里点亮时会流动；有 packet 跑的线不用
         self.parts.append(f'<polyline points="{p}" class="{cls}{arrow}"{d}/>')
         hc = {"l": "hl", "la": "ha", "lw": "hw"}.get(cls, "hl")
         if head:
@@ -203,11 +215,13 @@ class Fig:
         else:
             self.paths[-1]["label"] = label
 
-    def step(self, say, on="", show="", off=""):
+    def step(self, say, on="", show="", off="", vals=None):
         s = {"say": say}
         for name, v in (("on", on), ("show", show), ("off", off)):
             if v.split():
                 s[name] = v.split()
+        if vals:
+            s["vals"] = dict(vals)
         self.paths[-1]["steps"].append(s)
 
     def spec(self):
@@ -223,6 +237,8 @@ class Fig:
                 for key in s.get("on", []) + s.get("show", []) + s.get("off", []):
                     if key not in self.keys:
                         self.warn.append(f"步骤里的键没有对应的元素：{key}")
+                if self.vkeys and set(s.get("vals", {})) != self.vkeys:
+                    self.warn.append(f"这一步没写全会变的字：{s['say'][:12]}")
         return out
 
     def svg(self, inline=False, label=None):
@@ -362,12 +378,107 @@ def u03_loop():
     f.line([(495, 85), run.t], k="yes"), f.text(505, 118, "是", "m", 12, "start", k="yes")
     f.line([run.l, add.r], k="e6")
     f.line([add.t, call.b], k="back"), f.text(216, 112, "最多 max_turns 轮", "m", 12, "start", k="back")
-    loop = "call e2 keep e3 dia yes run e6 add back"
-    f.step("S4 看天气去厦门。① 第 1 轮：把 system 和 user 发给模型，输入 563 token。", on="start e1 call")
-    f.step("模型要查天气：② 回复追加进历史；③ 有工具调用；④ 执行两个 get_weather：周六和周日。", on="e2 keep e3 dia yes run")
-    f.step("⑤ 结果追加进历史，回到 ①。第 2 轮的输入涨到 746 token：前面的全部重发。", on="e6 add back call")
-    f.step("第 2 轮再转一圈：周六有雨，改查周日的航班。第 3 轮输入 999 token。", on=loop)
-    f.step("第 3 轮模型不再要工具，③ 走“否”，结束，推荐周日上午到的 MF8504。3 轮累计输入 2,308 token。", on="call e2 keep e3 dia no end")
+    f.step("① 全部历史连同工具定义发给模型。第一轮的历史只有 system 和 user。", on="start e1 call")
+    f.step("② 模型的回复追加进历史。③ 回复里有工具调用，往下走。", on="e2 keep e3 dia yes")
+    f.step("④ 逐个执行工具；⑤ 结果追加进历史，回到 ①。这一轮的历史比上一轮长。", on="run e6 add back call")
+    f.step("③ 回复里没有工具调用了：结束，返回这条回复。", on="call e2 keep e3 dia no end")
+    return f
+
+
+def u03_run():
+    """S4 厦门那一遍：左边是代码里的 messages 一条条长出来，右边是模型和工具，上面的数随每一步累加。"""
+    sys.path.insert(0, str(ROOT / "examples"))
+    from mini_trip import TOOLS, execute
+    rec = json.loads((ROOT / "examples/output/u03_agent_loop.json").read_text(encoding="utf-8"))
+    run, model_name = rec["S4"], rec["_meta"]["model"]
+    t1, t2, t3 = run["trace"]
+    p1, p2, p3 = (t["prompt_tokens"] for t in run["trace"])
+    # 工具是确定的：按录下的参数重放一遍，长度和录下的一样，说明模型看到的就是这些
+    results = [execute(c["name"], c["args"]) for t in run["trace"] for c in t["calls"]]
+    assert [len(r) for r in results] == [c["result_chars"] for t in run["trace"] for c in t["calls"]]
+    assert [c["name"] for c in t1["calls"]] == ["get_weather"] * 2 and [c["name"] for c in t2["calls"]] == ["search_flights"]
+    assert not t3["calls"] and run["pred"] == run["gold"] == "MF8504"
+    sat, sun, flights = results
+    sky = lambda r: re.search(r"：([^，]+)，.*降水概率 (\d+%)", r).groups()
+    (sat_sky, sat_p), (sun_sky, sun_p) = sky(sat), sky(sun)
+    assert sat_sky == "中到大雨" and sun_sky == "晴"
+    rows = re.findall(r"^(\w+)\s+(\d\d:\d\d) → (\d\d:\d\d)\s+¥(\d+)\s+(.+)$", flights, re.M)
+    morning = [r for r in rows if r[2] < "12:00" and "售罄" not in r[4]]
+    assert [r[0] for r in morning] == ["MF8504"]
+    arrive = morning[0][2]
+    # 输入 token 去哪儿了：每一轮发的是前一轮的全部再加上新追加的
+    grow = [(p1, 3), (p2 - p1, 2), (p3 - p2, 1)]
+    assert sum(n * k for n, k in grow) == p1 + p2 + p3
+    num = lambda n: f"{n:,}"
+
+    f = Fig("u03-run", 680, 386)
+    f.extra["dim"] = 0.4
+    cells = [("calls", "调模型", f"{len(run['trace'])} 次"), ("tools", "执行工具", f"{len(results)} 次"),
+             ("now", "本轮输入", f"{num(p3)} token"), ("sum", "累计输入", f"{num(p1 + p2 + p3)} token")]
+    for i, (key, name, last) in enumerate(cells):
+        x = 16 + i * 166
+        f.rect(x, 14, 150, 44, "b")
+        f.text(x + 12, 27, name, "m", 11.5, "start")
+        f.value(x + 12, 45, last, key, size=15, bold=True)
+
+    f.rect(16, 72, 360, 300, "p", 10)
+    f.text(28, 89, "你的代码里的 messages", "t", 13, "start", bold=True)
+    chips = [("tools", f"{len(TOOLS)} 个工具的定义", "g"), ("system", "出行规划助手……", "b"),
+             ("user", "去厦门，周六下雨就改周日", "b"),
+             ("assistant", f"调 get_weather × {len(t1['calls'])}", "k"), ("tool", f"周六 {sat_sky}，{sat_p}", "p"),
+             ("tool", f"周日 {sun_sky}，{sun_p}", "p"), ("assistant", "调 search_flights", "k"),
+             ("tool", f"{len(rows)} 班，MF8504 {arrive} 到", "p"), ("assistant", "推荐: MF8504", "k")]
+    Y = [104 + i * 29 for i in range(len(chips))]
+    for i, (role, s, cls) in enumerate(chips):
+        start = len(f.parts)
+        f.rect(28, Y[i], 240, 24, cls, 5)
+        f.text(36, Y[i] + 12, role, "m", 11, "start")
+        if tw(s, 12.5) > 268 - 98 - 8:
+            f.warn.append(f"字出框：{s}")
+        f.text(98, Y[i] + 12, s, "t", 12.5, "start")
+        f._wrap(start, k=f"c{i}")
+    # 最后一步：模型和工具让开，每组 messages 旁边一根条，长短是它在三轮里一共占的输入 token
+    widest = max(n * k for n, k in grow)
+    for (a, b), (n, k) in zip([(0, 2), (3, 5), (6, 7)], grow):
+        top, bot = Y[a] + 2, Y[b] + 22
+        mid = (top + bot) / 2
+        f.line([(274, top), (280, top), (280, bot), (274, bot)], "lg", head=False, k="sum", only=True)
+        f.text(288, mid, f"发 {k} 遍", "t", 12.5, "start", bold=True, k="sum", only=True)
+        w = 180 * n * k / widest
+        f.rect(400, mid - 11, w, 22, "kf", 4, k="sum", only=True)
+        f.text(400 + w + 8, mid, f"{num(n * k)} token", "t", 12.5, "start", k="sum", only=True)
+
+    f.box(456, 100, 208, 56, "模型", model_name, k="model")
+    f.box(456, 196, 208, 44, "get_weather", "查天气", size=13, sub=11.5, k="wx")
+    f.box(456, 268, 208, 44, "search_flights", "查航班", size=13, sub=11.5, k="fl")
+    for key, y in (("req", 116), ("wxq", 210), ("flq", 282)):
+        f.line([(380, y), (452, y)], flow=False, k=key)
+        f.packet((382, y), (446, y), key)
+    for key, y in (("rep", 140), ("wxr", 226), ("flr", 298)):
+        f.line([(452, y), (380, y)], flow=False, k=key)
+        f.packet((450, y), (386, y), key)
+
+    sent = lambda n: " ".join(f"c{i}" for i in range(n))
+    v = lambda calls, tools, now, total: {"calls": f"{calls} 次", "tools": f"{tools} 次",
+                                          "now": f"{num(now)} token" if now else "—", "sum": f"{num(total)} token"}
+    f.step("请求进来：代码把 system 和用户的话放进 messages，工具的定义随每次请求一起发。",
+           on=sent(3), show=sent(3), vals=v(0, 0, 0, 0))
+    f.step(f"第 1 轮：这三样发给模型，输入 {num(p1)} token。", on=sent(3) + " req model", vals=v(1, 0, p1, p1))
+    f.step(f"模型的回复里有 {len(t1['calls'])} 个工具调用：查周六、周日的天气。回复追加进 messages。",
+           on="rep model c3", show="c3", vals=v(1, 0, p1, p1))
+    f.step(f"代码执行 get_weather，两条结果追加进 messages：周六{sat_sky}，周日{sun_sky}。",
+           on="wxq wxr wx c4 c5", show="wx wxq wxr c4 c5", vals=v(1, 2, p1, p1))
+    f.step(f"第 2 轮：前面的全部原样重发，输入涨到 {num(p2)} token。", on=sent(6) + " req model",
+           vals=v(2, 2, p2, p1 + p2))
+    f.step("周六有雨，模型改查周日的航班。", on="rep model c6", show="c6", vals=v(2, 2, p2, p1 + p2))
+    f.step(f"代码执行 search_flights：周日 {len(rows)} 班，上午到、还有票的只有 MF8504。",
+           on="flq flr fl c7", show="fl flq flr c7", vals=v(2, 3, p2, p1 + p2))
+    f.step(f"第 3 轮：再全部重发一遍，输入 {num(p3)} token。", on=sent(8) + " req model",
+           vals=v(3, 3, p3, p1 + p2 + p3))
+    f.step(f"模型不再要工具，推荐周日 {arrive} 到的 MF8504，循环结束。", on="rep model c8", show="c8",
+           vals=v(3, 3, p3, p1 + p2 + p3))
+    f.step(f"3 轮累计输入 {num(p1 + p2 + p3)} token，其中 {num(p1 * 3)} 是开头那三样：每轮都原样再发一遍。",
+           on=sent(8) + " sum", off="model wx fl req rep wxq wxr flq flr", vals=v(3, 3, p3, p1 + p2 + p3))
     return f
 
 
@@ -1244,7 +1355,7 @@ def u24_loop():
     return f
 
 
-FIGS = [u01_resend, u01_latency, u02_sequence, u03_loop, u03_workflow_agent, u03_plan, u04_hooks, u05_subagent,
+FIGS = [u01_resend, u01_latency, u02_sequence, u03_loop, u03_run, u03_workflow_agent, u03_plan, u04_hooks, u05_subagent,
         u06_cache, u07_mcp, u08_compaction, u09_rag, u10_checks, u11_context, u12_trifecta, u13_gap, u14_passk, u15_size,
         u16_graders, u17_pairs, u18_paired, u19_replay, u20_monitor, u21_cost, u22_skeleton, u23_release, u24_loop]
 BY_NAME = {fn.__name__.replace("_", "-"): fn for fn in FIGS}
