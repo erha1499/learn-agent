@@ -1756,7 +1756,7 @@ def u06_cache():
 
     f = Fig("u06-cache", NW, 200)
     f.extra["dim"] = 0.55            # 前几轮要一直看得清
-    X = [30 + i * 36 for i in range(6)]
+    X = [12 + i * 36 for i in range(6)]
     for i, x in enumerate(X):
         f.text(x + 16, 12, f"{i + 1}", "m", 10.5)
     f.text(254, 12, "命中率", "m", 10.5, "start")
@@ -1767,7 +1767,6 @@ def u06_cache():
     names = {"A": "不变的放前面", "B": "时间放开头", "C": "再加显式缓存"}
     for r, m in enumerate("ABC"):
         y = 26 + r * 58
-        f.text(12, y + 12, m, "t", 14, "start", bold=True)
         for i, rd in enumerate(runs[m]):
             cls = "k" if rd["created"] else "w" if m == "B" and i else "b"
             start = len(f.parts)
@@ -1777,20 +1776,20 @@ def u06_cache():
             f._wrap(start, k=f"r{i + 1}", tip=f"命中 {rd['cached']:,} / 输入 {rd['prompt']:,} token")
         f.value(254, y + 12, last[f"rate{m}"], f"rate{m}", size=13, bold=True)
         f.value(NW - 12, y + 12, last[f"cost{m}"], f"cost{m}", size=12, anchor="end")
-        x = 30
+        x = 12
         for s, w, cls in layout[m]:
             f.box(x, y + 30, w, 18, s, cls=cls, size=10.5, r=4)
             x += w + 3
         f.text(x + 8, y + 39, names[m], "wa" if m == "B" else "ka" if m == "C" else "m", 10.5, "start")
 
     say = ["一行一种写法，一格一轮，橙色是这一轮命中缓存的部分。第 1 轮都是第一次发，没有可复用的；"
-           "C 把系统提示词存进缓存，这部分按 125% 收费。",
-           f"第 2 轮：C 命中 {C[1]['cached']:,} token（橙色），就是存下的系统提示词。A 的开头和上一轮一样，这一轮却没命中；"
-           "B 开头的时间变了，从第一个字起就对不上。",
-           "第 3 轮：C 照常命中，A 还是没有。",
-           f"第 4 轮：A 命中 {A[3]['cached']:,} token。隐式缓存命不命中由服务端决定，不保证。",
-           "第 5 轮：A 又没命中。",
-           f"第 6 轮：A 命中 {A[5]['cached']:,}。B 六轮一次都没命中，花的和不缓存一样。"]
+           "“再加显式缓存”把系统提示词存进缓存，这部分按 125% 收费。",
+           f"第 2 轮：“再加显式缓存”命中 {C[1]['cached']:,} token，就是存下的系统提示词。"
+           "“不变的放前面”开头和上一轮一样，却没命中；“时间放开头”从第一个字起就对不上。",
+           "第 3 轮：“再加显式缓存”照常命中，“不变的放前面”还是没有。",
+           f"第 4 轮：“不变的放前面”命中 {A[3]['cached']:,} token。隐式缓存命不命中由服务端决定，不保证。",
+           "第 5 轮：“不变的放前面”又没命中。",
+           f"第 6 轮：“不变的放前面”命中 {A[5]['cached']:,}。“时间放开头”六轮一次都没命中，花的和不缓存一样。"]
     for i, s in enumerate(say):
         f.step(s, on=f"r{i + 1}", show=f"r{i + 1}", vals=vals(i + 1))
     return f
@@ -1849,7 +1848,7 @@ def u06_structured():
 
 
 def u06_strip(f, x0, y, h, size=10.5, k=None):
-    """6.5 的两张图共用：一次请求拼成的那串文字，从左到右是工具、系统提示词、问题和那次查询、酒店结果、追问。
+    """6.6 和 6.7 的两张图共用：一次请求拼成的那串文字，从左到右是工具、系统提示词、问题和那次查询、酒店结果、追问。
     开头两块的宽正好占一半，和 token 数的比例一致（工具定义加系统提示词约占整串的一半）；块里面的宽是示意。
     返回各块右边界的 x。"""
     segs = [("工具", 36), ("系统提示词", 130), ("问题", 34), ("酒店结果", 102), ("追问", 30)]
@@ -1863,7 +1862,7 @@ def u06_strip(f, x0, y, h, size=10.5, k=None):
 
 
 def u06_prefix():
-    """6.5：先发一遍建好缓存，再改一处重发。每一步红线标出改在哪里，下面的橙条是第二次命中了多少，按 token 数画。"""
+    """6.6：先发一遍建好缓存，再改一处重发。每一步红线标出改在哪里，下面的橙条是第二次命中了多少，按 token 数画。"""
     rec = json.loads((ROOT / "examples/output/u06_cache_prefix.json").read_text(encoding="utf-8"))
     hit = {k: v["changed"]["cached"] for k, v in rec["explicit"].items()}
     total, head = rec["sizes"]["all"], rec["sizes"]["tools_and_system"]
@@ -1901,7 +1900,7 @@ def u06_prefix():
 
 
 def u06_marks():
-    """6.5 深入一层：上一行打两个标记（系统提示词末尾 M1、工具结果末尾 M2），下一行只打 M2。
+    """6.7 深入一层：上一行打两个标记（系统提示词末尾、工具结果末尾），下一行只打工具结果末尾那个。
     第一次发时每个标记存一份“从开头到这里”（条下面的线）；第二次改了工具结果里的一个数，看能退回到哪一份。"""
     rec = json.loads((ROOT / "examples/output/u06_cache_prefix.json").read_text(encoding="utf-8"))
     two, one = rec["explicit"]["log"]["changed"]["cached"], rec["explicit"]["log_m2_only"]["changed"]["cached"]
@@ -1919,7 +1918,7 @@ def u06_marks():
         at = {"M1": ends["系统提示词"], "M2": ends["酒店结果"]}
         for i, mk in enumerate(marks):
             x = at[mk]
-            f.text(x - 2, y - 8, mk, "ka", 10, "end", bold=True)
+            f.text(x - 2, y - 8, "标记", "ka", 10, "end", bold=True)
             f.line([(x - 1, y - 2), (x - 1, y + h + 2)], "la", head=False)
             ly = y + h + 8 + (len(marks) - 1 - i) * 8
             f.line([(x0, ly - 3), (x0, ly), (x - 1, ly), (x - 1, ly - 3)], "l", head=False, k=f"s{mk}")
@@ -1930,8 +1929,8 @@ def u06_marks():
         f.line([(ends["问题"] + 50, y - 4), (ends["问题"] + 50, y + h + 4)], "lw", head=False, k="chg", only=True)
     f.step("第一次发：每个标记处存一份缓存，从开头到标记。两个标记存两份，一个标记存一份。", on="sM1 sM2",
            vals={"v0": "", "v1": ""})
-    f.step("第二次改了工具结果里的一个数：到 M2 的那份对不上了。", on="chg miss", vals={"v0": "", "v1": ""})
-    f.step(f"两个标记：退回 M1 那份，命中 {two:,} token，差不多正好是工具定义加系统提示词。"
+    f.step("第二次改了工具结果里的一个数：存到工具结果末尾的那份对不上了。", on="chg miss", vals={"v0": "", "v1": ""})
+    f.step(f"两个标记：退回系统提示词末尾那份，命中 {two:,} token，差不多正好是工具定义加系统提示词。"
            "一个标记：没有别的可退，一个都没命中。", on="hit miss chg", vals={"v0": f"命中 {two:,}", "v1": "命中 0"})
     return f
 
