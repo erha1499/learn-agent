@@ -1,9 +1,9 @@
-"""最小的 Agent：一个 while 循环 + 工具调用（单元三），外加四个挂钩子的位置（单元四）。
+"""最小的 Agent：一个 while 循环 + 工具调用（单元四），外加四个挂钩子的位置（单元六）。
 
     模型回复里有 tool_calls → 执行 → 结果追加进 messages → 再调模型
     模型回复里没有 tool_calls → 它认为做完了，循环结束
 
-钩子都是可选的，不传时就是单元三那个最朴素的循环。harness 的机制挂在这些位置上，循环本身不改：
+钩子都是可选的，不传时就是单元四那个最朴素的循环。harness 的机制挂在这些位置上，循环本身不改：
     before_tool(name, args, messages) -> str | None   执行前：返回字符串就拦下，不执行，把这段话当结果给模型
     after_tool(name, args, result)    -> str          执行后：改写结果（压缩、加证据编号……）
     stop_after_tool()                 -> bool         这一批工具执行完后：返回 True 就结束（例如结论已提交）
@@ -17,7 +17,7 @@ from _llm import chat
 
 def run_agent(question, system, tools, execute, max_turns=10,
               before_tool=None, after_tool=None, stop_after_tool=None, on_finish=None, messages=None, **params):
-    """传 messages 就接着这段对话往下跑（单元十：方案被退回后接着改），这时 question 和 system 不用。"""
+    """传 messages 就接着这段对话往下跑（单元十三：方案被退回后接着改），这时 question 和 system 不用。"""
     if messages is None:
         messages = [{"role": "system", "content": system}, {"role": "user", "content": question}]
     trace = []                                                   # 只用来记录，不影响循环

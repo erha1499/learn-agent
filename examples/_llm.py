@@ -5,7 +5,7 @@
     OPENAI_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1   （默认）
     LLM_MODEL=qwen-plus                                                  （默认）
 
-故意不做缓存：单元一要看的就是"同样的输入，每次调用的结果可能不一样"。
+故意不做缓存：单元二要看的就是"同样的输入，每次调用的结果可能不一样"。
 每个例子跑完把真实输出写进 examples/output/<例子名>.json；加 --replay 只读录好的结果、不调模型（没有 key 也能看）。
 """
 import json
@@ -44,7 +44,7 @@ def _ctx():
 
 def chat(messages, model=None, stream=False, **params):
     """调一次模型。返回 {text, usage, finish_reason, latency, ttft}，非流式时还有 tool_calls 和原始 message。
-    ttft = 收到第一个字的时间（流式时才有）。传 tools=[...] 就是工具调用（单元二）。"""
+    ttft = 收到第一个字的时间（流式时才有）。传 tools=[...] 就是工具调用（单元三）。"""
     key = os.environ.get("OPENAI_API_KEY")
     if not key:
         sys.exit("没有 OPENAI_API_KEY：在环境变量或仓库根目录的 .env 里配置；或者加 --replay 看录好的结果")

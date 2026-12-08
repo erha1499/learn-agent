@@ -3,27 +3,28 @@
 # 来由的开头：引用（文章、榜单、系统卡）、设定（例子里写死的参数和场景）、门槛（定下的标准）、
 #           算术（统计常数和举例）、换算（由输出算出来的）、待查（实验数字，但录下的运行里没有，只提醒）
 
-08 | 引用：Anthropic《The components of agent memory》，2026 年 11 月 | 0.655 0.838
-14 | 算术：拿平均正确率 86.7% 直接乘方算 pass^3 | 0.867
-15 | 引用：Anthropic 报告的 CORE-Bench 打分问题 | 96.124991 96.12
-16 | 门槛：本书记分卡的 token 上限 | 6,000
-19 | 引用：Anthropic 2026 年 9 月发布 Claude Opus 5.5 的基准表和脚注 | 66.4 57.9 57.8 52.5
-19 | 引用：OpenAI 2026 年 2 月复核 SWE-bench Verified | 138 59.4
-19 | 引用：Anthropic《Mitigating prompt injections in browser use》，2025 年 11 月 | 13.8 1.4
-19 | 换算：u19_redteam 三种模型攻击者在外发上的运行次数之和（3 × 45） | 135
-21 | 门槛：记分卡的 token 上限 | 6,000
-23 | 门槛：门禁底线的 token 上限 | 6,000
-24 | 门槛：SLO 里的 token 上限 | 6,000
-27 | 换算：单元四 u04_harness 合并重复行后的 1,612 token，取整 | 1,600
-01 | 引用：Thinking Machines《Defeating Nondeterminism in LLM Inference》，2025 年 9 月，前 102 个 token 都一样 | 102
-03 | 算术：预算 1000 减去翠湖边还有房的最便宜酒店 560 | 440
+11 | 引用：Anthropic《The components of agent memory》，2026 年 11 月 | 0.655 0.838
+17 | 算术：拿平均正确率 86.7% 直接乘方算 pass^3 | 0.867
+18 | 引用：Anthropic 报告的 CORE-Bench 打分问题 | 96.124991 96.12
+19 | 门槛：本书记分卡的 token 上限 | 6,000
+22 | 引用：Anthropic 2026 年 9 月发布 Claude Opus 5.5 的基准表和脚注 | 66.4 57.9 57.8 52.5
+22 | 引用：OpenAI 2026 年 2 月复核 SWE-bench Verified | 138 59.4
+22 | 引用：Anthropic《Mitigating prompt injections in browser use》，2025 年 11 月 | 13.8 1.4
+22 | 换算：u22_redteam 三种模型攻击者在外发上的运行次数之和（3 × 45） | 135
+24 | 门槛：记分卡的 token 上限 | 6,000
+26 | 门槛：门禁底线的 token 上限 | 6,000
+27 | 门槛：SLO 里的 token 上限 | 6,000
+30 | 换算：单元六 u06_harness 合并重复行后的 1,612 token，取整 | 1,600
+02 | 引用：Thinking Machines《Defeating Nondeterminism in LLM Inference》，2025 年 9 月，前 102 个 token 都一样 | 102
+04 | 算术：预算 1000 减去翠湖边还有房的最便宜酒店 560 | 440
 01 | 引用：百炼 qwen-plus 公开价（2026-11），输入命中缓存每百万 token | 0.16
-12 | 设定：u12_acl 里伪造的授权单编号 | 8812
-06 | 引用：百炼文档的显式缓存计价，第一次存下时按输入单价的 125% | 125
-14 | 算术：预算 1000 减去栈桥有房的最便宜酒店 560 | 440
-17 | 算术：预算 1000 减去有房的最便宜酒店 560 | 440
-06 | 算术：预算 1000 减去栈桥有房的最便宜酒店 560 | 440
-09 | 引用：Anthropic《Introducing Contextual Retrieval》，2024 年 9 月，前 20 块检索失败率和知识库大小 | 5.7 500
-10 | 引用：Anthropic《Which Claude model should you build with?》，2026 年 11 月，SWE-bench Pro 子集上 Opus 5.5 的通过率和每题花费 | 95.3 0.29
-07 | 引用：Claude 文档《Skill authoring best practices》，SKILL.md 正文控制在 500 行以内 | 500
-11 | 引用：Anthropic《Safely scaling multi-agent teams with Claude Fable 5.2》，2026 年 11 月，千个 Agent 复现费马大定理的形式化证明用时 | 28.7
+15 | 设定：u15_acl 里伪造的授权单编号 | 8812
+08 | 引用：百炼文档的显式缓存计价，第一次存下时按输入单价的 125% | 125
+17 | 算术：预算 1000 减去栈桥有房的最便宜酒店 560 | 440
+20 | 算术：预算 1000 减去有房的最便宜酒店 560 | 440
+08 | 算术：预算 1000 减去栈桥有房的最便宜酒店 560 | 440
+12 | 引用：Anthropic《Introducing Contextual Retrieval》，2024 年 9 月，前 20 块检索失败率和知识库大小 | 5.7 500
+13 | 引用：Anthropic《Which Claude model should you build with?》，2026 年 11 月，SWE-bench Pro 子集上 Opus 5.5 的通过率和每题花费 | 95.3 0.29
+10 | 引用：Claude 文档《Skill authoring best practices》，SKILL.md 正文控制在 500 行以内 | 500
+14 | 引用：Anthropic《Safely scaling multi-agent teams with Claude Fable 5.2》，2026 年 11 月，千个 Agent 复现费马大定理的形式化证明用时 | 28.7
+09 | 引用：Anthropic《Introducing advanced tool use on the Claude Developer Platform》，2025 年 11 月，5 个服务器 58 个工具约 5.5 万 token | 5.5

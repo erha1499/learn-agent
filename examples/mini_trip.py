@@ -44,7 +44,7 @@ HOTELS = {
     ("厦门", "2026-12-20"): [("H-XM-01", "鼓浪屿听海民宿", "鼓浪屿", 580, 4.8, 3), ("H-XM-02", "中山路酒店", "中山路", 390, 4.5, 9)],
 }
 
-# 单元四的“结果刷屏”场景：大理古城 400 家酒店，390 家是满房的连锁分店（只差编号和数字），只有 10 家有房。
+# 单元六的“结果刷屏”场景：大理古城 400 家酒店，390 家是满房的连锁分店（只差编号和数字），只有 10 家有房。
 # 不分页的“朴素”查询会把 400 行全返回。真正的线索只有一行：200 元以内、还有房的只有云栖客栈。
 _DALI_OPEN = [("H-DL-117", "云栖客栈", "古城", 188, 4.7, 3), ("H-DL-042", "洱海门精品酒店", "古城", 260, 4.6, 2),
               ("H-DL-203", "苍山脚下民宿", "古城", 310, 4.8, 1), ("H-DL-066", "人民路小院", "古城", 280, 4.5, 4),
@@ -163,7 +163,7 @@ def execute(name, args):
 
 
 def execute_all_hotels(name, args):
-    """单元四用的“朴素”酒店查询：不分页、不排序，一次返回全部。"""
+    """单元六用的“朴素”酒店查询：不分页、不排序，一次返回全部。"""
     if name != "search_hotels":
         return execute(name, args)
     city, date = city_of(args.get("city")), date_of(args.get("date"))
@@ -197,7 +197,7 @@ def _route_month(city, date):
 
 
 def execute_all_flights(name, args):
-    """单元一、五用的“朴素”航班查询：不按日期过滤，一次返回这条航线未来 30 天的全部航班。"""
+    """单元一、七用的“朴素”航班查询：不按日期过滤，一次返回这条航线未来 30 天的全部航班。"""
     if name != "search_flights":
         return execute(name, args)
     city, date = city_of(args.get("destination")), date_of(args.get("date"))

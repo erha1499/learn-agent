@@ -1,4 +1,4 @@
-"""库存服务：扣减、预占、释放库存。单元五的改文件实验用它当被改的文件。"""
+"""库存服务：扣减、预占、释放库存。单元七的改文件实验用它当被改的文件。"""
 import logging
 import time
 from dataclasses import dataclass, field

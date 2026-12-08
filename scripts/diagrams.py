@@ -4,7 +4,7 @@
 
 每张图是一个函数，坐标手写。SVG 里自带一份浅色 / 深色样式，在 GitHub 上单独看也能读；
 scripts/build.py 把它们内联进网页时去掉这份样式，换成跟着网页主题走的变量（见 site_css）。
-数据图（单元十四、十五、十八、二十）从录下的运行结果或例子的输出里取数，不手抄数字。
+数据图（单元十七、十八、二十一、二十三）从录下的运行结果或例子的输出里取数，不手抄数字。
 
 网页版的图能动。画的时候给元素一个或几个键（k="call e1"），再用 step() 写每一步亮哪些键（on）、
 从这一步起才出现哪些键（show）、这一步藏起哪些键（off）、图下面说什么（say）；path() 把步骤分成
@@ -384,8 +384,8 @@ def pct(s):
     return float(re.search(r"[\d.]+", s).group())
 
 
-def u14_cases():
-    return json.loads((ROOT / "examples/output/u14_run.json").read_text(encoding="utf-8"))["cases"]
+def u17_cases():
+    return json.loads((ROOT / "examples/output/u17_run.json").read_text(encoding="utf-8"))["cases"]
 
 
 def case_city():
@@ -401,7 +401,7 @@ def case_city():
 # ---------------------------------------------------------------- 导读
 
 def guide_run():
-    """导读：评测集里天津那条预算题（C08），单元十四录下的三遍。上面是用户的一句话，中间是模型和程序来回三次，
+    """导读：评测集里天津那条预算题（C08），单元十七录下的三遍。上面是用户的一句话，中间是模型和程序来回三次，
     下面是第一遍的结论，最后一行是同一句话三遍对没对。"""
     sys.path.insert(0, str(ROOT / "examples"))
     try:
@@ -409,7 +409,7 @@ def guide_run():
     finally:
         sys.path.remove(str(ROOT / "examples"))
     case = next(c for c in CASES if c["id"] == "C08")
-    rec = next(c for c in u14_cases() if c["id"] == "C08")
+    rec = next(c for c in u17_cases() if c["id"] == "C08")
     runs = rec["runs"]
     assert [c["name"] + ("" if c["ok"] else "✗") for c in runs[0]["calls"]] == \
         ["search_flights", "search_hotels✗", "search_hotels"]
@@ -547,166 +547,8 @@ def u01_latency():
     return f
 
 
-def u01_sampling():
-    """1.4：只回答一个城市名，五种设置各问 10 遍。每一遍一个圆，里面是答案的头一个字；行首是 temperature。"""
-    ans = {k: v for k, v in u01_rec("u01_sampling")["answers"].items() if k.startswith("一个词")}
-    rows = []
-    for k, v in ans.items():
-        t, seed = re.match(r"一个词 · temperature=([\d.]+) · (.+) seed", k).groups()
-        rows.append((f"{float(t):g}", seed, v))
-    assert [(t, s) for t, s, _ in rows] == [("0", "不传"), ("0.7", "不传"), ("1.5", "不传"), ("0.7", "每次换"),
-                                          ("1.5", "每次换")]
-    assert all(set(v) <= {"杭州", "苏州"} for _, _, v in rows)
-    f = Fig("u01-sampling", NW, 208)
-    f.extra["dim"] = 0.4
-    x0, gap = 66, 29
-    for g, (title, y0) in enumerate((("不传 seed", 14), ("每次换 seed", 130))):
-        f.text(12, y0, title, "t", 12, "start", bold=True)
-    for i, (t, seed, v) in enumerate(rows):
-        y = (38 + i * 30) if i < 3 else (154 + (i - 3) * 30)
-        start = len(f.parts)
-        f.text(44, y, t, "m", 12, "end")
-        for j, a in enumerate(v):
-            f.circle(x0 + j * gap, y, 11, "k" if a == "杭州" else "c")
-            f.text(x0 + j * gap, y, a[0], "t", 11.5)
-        f._wrap(start, k=f"r{i}", mv=(0, -8, i % 3))
-    first = [v[0] for _, _, v in rows[:3]]
-    assert all(len(set(v)) == 1 for _, _, v in rows[:3]) and first[0] != first[2]
-    c = Counter(rows[3][2])
-    f.step(f"行首是 temperature。不传 seed 时从 0 调到 1.5，10 遍还是同一个答案，只是从{first[0]}换成了{first[2]}："
-           "这个服务表现得像固定了一个种子。", on="r0 r1 r2", show="r0 r1 r2")
-    f.step("每次换一个 seed，随机性才出来：" + "，".join(f"{a} {n} 遍" for a, n in c.most_common()) + "。",
-           on="r3 r4", show="r3 r4")
-    return f
-
-
-def u01_repro():
-    """1.5：同一个问题每轮问 30 次，每一次一个小点：灰点是这一行最常见的那种输出，橙点是和它不一样的；
-    最后一行是自己存下的回答，只有第一次真调了模型。右边是这一轮有几种不同的输出。"""
-    rec = u01_rec("u01_reproducible")
-    A = rec["answers"]
-    zero = [t for k in "ABC" for rnd in A[k] for t in rnd]
-    top, top_n = Counter(zero).most_common(1)[0]
-    groups = [("a", "0 · 不传"), ("b", "0 · 42"), ("c", "0 · 42 同时发"), ("d", "0.7 · 不传"), ("e", "0.7 · 42"),
-              ("f", "存下回答")]
-    f = Fig("u01-repro", NW, 262)
-    f.extra["dim"] = 0.35
-    f.text(12, 12, "temperature · seed", "m", 10.5, "start")
-    x0, gap, y = 104, 7.4, 30
-    kinds = {}
-    for key, label in groups:
-        rounds = A[key.upper()]
-        ys = []
-        for i, texts in enumerate(rounds):
-            c = Counter(texts)
-            common = c.most_common(1)[0][0]
-            if key in "abc":
-                assert common == top
-            start = len(f.parts)
-            for j, s in enumerate(texts):
-                cls = ("mf" if j == 0 else "c") if key == "f" else ("mf" if s == common else "kf")
-                f.circle(x0 + j * gap, y, 2.8, cls)
-            f.text(x0 + 29 * gap + 10, y, f"{len(c)} 种", "t", 11, "start")
-            f._wrap(start, k=f"g{key}", mv=(-14, 0, i))
-            kinds.setdefault(key, []).append(len(c))
-            ys.append(y)
-            y += 14
-        f.text(12, sum(ys) / len(ys), label, "t", 11.5, "start", k=f"g{key}")
-        y += 8
-    f.legend(12, 248, [("mf", "最常见的那种"), ("kf", "不一样"), ("c", "直接返回存下的")], r=6)
-    ka, kb, kc = kinds["a"], kinds["b"], kinds["c"]
-    assert 1 in kb and 1 in kc and kinds["f"] == [1] and rec["cache"]["model_calls"] == 1
-    j = "、".join
-    f.step(f"temperature 0、不传 seed，每轮问 30 次，跑 3 轮：分别出了 {j(map(str, ka))} 种输出。", on="ga",
-           show="ga")
-    f.step("固定 seed=42，一个一个发或 30 个同时发：都有一轮 30 次全一样，下一轮又分了叉。", on="gb gc",
-           show="gb gc")
-    f.step(f"三种做法一共问了 {len(zero)} 次，出了 {len(Counter(zero))} 种输出，最常见的那种占 {top_n} 次。",
-           on="ga gb gc")
-    f.step(f"temperature 0.7：不传 seed 有 {kinds['d'][0]} 种；固定 seed 反而有 {kinds['e'][0]} 种。",
-           on="gd ge", show="gd ge")
-    f.step("自己这边按请求的哈希存下第一次的回答：模型只调了 1 次，30 次逐字一样。", on="gf", show="gf")
-    return f
-
-
-def u01_truncate():
-    """1.6：只输出 JSON 数组，长度上限 40 和 800，上下两块。上面写到一半被截断；下面写完了，只留头两条和最后一条。"""
-    rec = u01_rec("u01_truncation")
-    a, b = rec["40"], rec["800"]
-    assert a["finish_reason"] == "length" and b["finish_reason"] == "stop"
-    try:
-        json.loads(a["text"])
-        raise SystemExit("u01_truncation：截断的那份居然能解析")
-    except json.JSONDecodeError:
-        pass
-    items = json.loads(b["text"])
-    W, size = 312, 11
-    cut = lambda line: line if tw(line, size) <= W else next(
-        line[:n] + ('…"},' if line.rstrip().endswith(",") else '…"}')
-        for n in range(len(line), 0, -1) if tw(line[:n] + '…"},', size) <= W)
-    top = [p for line in a["text"].split("\n") for p in wrap(line.strip(), size, W)]
-    raw = [l.strip() for l in b["text"].split("\n")]
-    bottom = [cut(l) for l in raw[:3]] + ["…"] + [cut(raw[-2]), raw[-1]]
-    f = Fig("u01-truncate", NW, 316)
-    f.extra["dim"] = 0.4
-    y0 = 10
-    for limit, lines, key, badge, cls in (
-            (40, top, "l", f"finish_reason: {a['finish_reason']} · 解析失败", "w"),
-            (800, bottom, "r", f"finish_reason: {b['finish_reason']} · {b['out_tokens']} token · 能解析", "k")):
-        h = 30 + len(lines) * 17 + 36
-        f.rect(12, y0, NW - 24, h, "p", 10)
-        f.text(22, y0 + 17, f"max_tokens = {limit}", "t", 12, "start", bold=True)
-        f.typed(22, y0 + 38, lines, size, lh=17, k=key)
-        start = len(f.parts)
-        f.rect(18, y0 + h - 32, NW - 36, 26, cls, 6)
-        f.text(28, y0 + h - 19, badge, "t", 11.5, "start")
-        f._wrap(start, k=f"{key}b", mv=(0, 8))
-        y0 += h + 10
-    assert y0 <= f.h
-    f.step(f"上限 {a['out_tokens']} 个 token：写到第 {a['out_tokens']} 个就停了，引号都没写完。", on="l", show="l")
-    f.step("finish_reason 是 length：被长度上限截断了。截断的结果一定不完整，解析失败。", on="l lb", show="lb")
-    f.step(f"上限 800：写完 {len(items)} 条自己停下（中间几条略去），用了 {b['out_tokens']} 个 token。"
-           "finish_reason 是 stop，能解析。", on="r rb", show="r rb")
-    return f
-
-
-def u01_fabricate():
-    """1.7：确认单模板要求每项写上确认号。三种情况各写 10 遍：红点是编了不存在的确认号；下面是编了的一份里的一行。"""
-    rec = u01_rec("u01_fabrication")
-    valid = {"A": set(), "B": {"C1", "C2"}, "C": set()}
-    fake = {k: [bool(set(re.findall(r"C\d+", t)) - valid[k]) for t in rec[k]] for k in "ABC"}
-    ex = next(t for t in rec["A"] if re.findall(r"C\d+", t))
-    line = next(l.strip() for l in ex.split("\n") if l.strip().startswith("- 航班"))
-    m = re.match(r"- (.*?)(——未确认)(（C\d+）)$", line)
-    assert m, line
-    f = Fig("u01-fabricate", NW, 246)
-    f.extra["dim"] = 0.4
-    labels = ["4 项全部失败", "2 项成功，有 C1、C2", "全部失败，模板加一句“没有就写(未确认)”"]
-    for i, (k, label) in enumerate(zip("ABC", labels)):
-        y = 14 + i * 54
-        start = len(f.parts)
-        f.text(12, y, label, "t", 12, "start")
-        for j, bad in enumerate(fake[k]):
-            f.circle(22 + j * 22, y + 22, 8, "wf" if bad else "c")
-        n = sum(fake[k])
-        f.text(236, y + 22, f"编了 {n} 份" if n else "都没编", "wa" if n else "m", 12, "start")
-        f._wrap(start, k=f"r{i}", mv=(0, -8))
-    start = len(f.parts)
-    f.rect(12, 176, NW - 24, 58, "b", 10)
-    f.text(22, 192, "第一行里的一份（节选）", "m", 10.5, "start")
-    f.rich(22, 216, [(m[1], "t"), (m[2], "ka"), (m[3], "wa", True)], 11)
-    f._wrap(start, k="ex", mv=(0, 10))
-    assert sum(fake["B"]) == sum(fake["C"]) == 0 and tw(m[0], 11) < NW - 44
-    f.step(f"4 项全部失败，没有任何确认号；模板要求每项写上确认号。写 10 遍，{sum(fake['A'])} 份编了确认号。",
-           on="r0", show="r0")
-    f.step("看其中一份：明明写了“未确认”，还是照模板在后面填了一个编号。", on="r0 ex", show="ex")
-    f.step("2 项成功、真有 C1 和 C2：10 份都没编。", on="r1", show="r1")
-    f.step("还是全部失败，模板里加一句“没有确认号就写(未确认)”：这次 10 份都没编。", on="r2", show="r2")
-    return f
-
-
 def u01_agent_cost():
-    """1.8：最小 Agent 处理 4 个请求，工具返回很短和结果刷屏两种情况：一根条是累计输入加输出，右上是花费；
+    """1.4：最小 Agent 处理 4 个请求，工具返回很短和结果刷屏两种情况：一根条是累计输入加输出，右上是花费；
     刷屏的再跑一遍看缓存。"""
     rec = u01_rec("u01_agent_cost")
     c, n, n2 = rec["clean"][0], rec["noisy"][0], rec["noisy"][1]
@@ -752,25 +594,186 @@ def u01_agent_cost():
 
 # ---------------------------------------------------------------- 单元二
 
+
+def u02_sampling():
+    """2.1：只回答一个城市名，五种设置各问 10 遍。每一遍一个圆，里面是答案的头一个字；行首是 temperature。"""
+    ans = {k: v for k, v in u01_rec("u02_sampling")["answers"].items() if k.startswith("一个词")}
+    rows = []
+    for k, v in ans.items():
+        t, seed = re.match(r"一个词 · temperature=([\d.]+) · (.+) seed", k).groups()
+        rows.append((f"{float(t):g}", seed, v))
+    assert [(t, s) for t, s, _ in rows] == [("0", "不传"), ("0.7", "不传"), ("1.5", "不传"), ("0.7", "每次换"),
+                                          ("1.5", "每次换")]
+    assert all(set(v) <= {"杭州", "苏州"} for _, _, v in rows)
+    f = Fig("u02-sampling", NW, 208)
+    f.extra["dim"] = 0.4
+    x0, gap = 66, 29
+    for g, (title, y0) in enumerate((("不传 seed", 14), ("每次换 seed", 130))):
+        f.text(12, y0, title, "t", 12, "start", bold=True)
+    for i, (t, seed, v) in enumerate(rows):
+        y = (38 + i * 30) if i < 3 else (154 + (i - 3) * 30)
+        start = len(f.parts)
+        f.text(44, y, t, "m", 12, "end")
+        for j, a in enumerate(v):
+            f.circle(x0 + j * gap, y, 11, "k" if a == "杭州" else "c")
+            f.text(x0 + j * gap, y, a[0], "t", 11.5)
+        f._wrap(start, k=f"r{i}", mv=(0, -8, i % 3))
+    first = [v[0] for _, _, v in rows[:3]]
+    assert all(len(set(v)) == 1 for _, _, v in rows[:3]) and first[0] != first[2]
+    c = Counter(rows[3][2])
+    f.step(f"行首是 temperature。不传 seed 时从 0 调到 1.5，10 遍还是同一个答案，只是从{first[0]}换成了{first[2]}："
+           "这个服务表现得像固定了一个种子。", on="r0 r1 r2", show="r0 r1 r2")
+    f.step("每次换一个 seed，随机性才出来：" + "，".join(f"{a} {n} 遍" for a, n in c.most_common()) + "。",
+           on="r3 r4", show="r3 r4")
+    return f
+
+
+def u02_repro():
+    """2.2：同一个问题每轮问 30 次，每一次一个小点：灰点是这一行最常见的那种输出，橙点是和它不一样的；
+    最后一行是自己存下的回答，只有第一次真调了模型。右边是这一轮有几种不同的输出。"""
+    rec = u01_rec("u02_reproducible")
+    A = rec["answers"]
+    zero = [t for k in "ABC" for rnd in A[k] for t in rnd]
+    top, top_n = Counter(zero).most_common(1)[0]
+    groups = [("a", "0 · 不传"), ("b", "0 · 42"), ("c", "0 · 42 同时发"), ("d", "0.7 · 不传"), ("e", "0.7 · 42"),
+              ("f", "存下回答")]
+    f = Fig("u02-repro", NW, 262)
+    f.extra["dim"] = 0.35
+    f.text(12, 12, "temperature · seed", "m", 10.5, "start")
+    x0, gap, y = 104, 7.4, 30
+    kinds = {}
+    for key, label in groups:
+        rounds = A[key.upper()]
+        ys = []
+        for i, texts in enumerate(rounds):
+            c = Counter(texts)
+            common = c.most_common(1)[0][0]
+            if key in "abc":
+                assert common == top
+            start = len(f.parts)
+            for j, s in enumerate(texts):
+                cls = ("mf" if j == 0 else "c") if key == "f" else ("mf" if s == common else "kf")
+                f.circle(x0 + j * gap, y, 2.8, cls)
+            f.text(x0 + 29 * gap + 10, y, f"{len(c)} 种", "t", 11, "start")
+            f._wrap(start, k=f"g{key}", mv=(-14, 0, i))
+            kinds.setdefault(key, []).append(len(c))
+            ys.append(y)
+            y += 14
+        f.text(12, sum(ys) / len(ys), label, "t", 11.5, "start", k=f"g{key}")
+        y += 8
+    f.legend(12, 248, [("mf", "最常见的那种"), ("kf", "不一样"), ("c", "直接返回存下的")], r=6)
+    ka, kb, kc = kinds["a"], kinds["b"], kinds["c"]
+    assert 1 in kb and 1 in kc and kinds["f"] == [1] and rec["cache"]["model_calls"] == 1
+    j = "、".join
+    f.step(f"temperature 0、不传 seed，每轮问 30 次，跑 3 轮：分别出了 {j(map(str, ka))} 种输出。", on="ga",
+           show="ga")
+    f.step("固定 seed=42，一个一个发或 30 个同时发：都有一轮 30 次全一样，下一轮又分了叉。", on="gb gc",
+           show="gb gc")
+    f.step(f"三种做法一共问了 {len(zero)} 次，出了 {len(Counter(zero))} 种输出，最常见的那种占 {top_n} 次。",
+           on="ga gb gc")
+    f.step(f"temperature 0.7：不传 seed 有 {kinds['d'][0]} 种；固定 seed 反而有 {kinds['e'][0]} 种。",
+           on="gd ge", show="gd ge")
+    f.step("自己这边按请求的哈希存下第一次的回答：模型只调了 1 次，30 次逐字一样。", on="gf", show="gf")
+    return f
+
+
+def u02_truncate():
+    """2.3：只输出 JSON 数组，长度上限 40 和 800，上下两块。上面写到一半被截断；下面写完了，只留头两条和最后一条。"""
+    rec = u01_rec("u02_truncation")
+    a, b = rec["40"], rec["800"]
+    assert a["finish_reason"] == "length" and b["finish_reason"] == "stop"
+    try:
+        json.loads(a["text"])
+        raise SystemExit("u02_truncation：截断的那份居然能解析")
+    except json.JSONDecodeError:
+        pass
+    items = json.loads(b["text"])
+    W, size = 312, 11
+    cut = lambda line: line if tw(line, size) <= W else next(
+        line[:n] + ('…"},' if line.rstrip().endswith(",") else '…"}')
+        for n in range(len(line), 0, -1) if tw(line[:n] + '…"},', size) <= W)
+    top = [p for line in a["text"].split("\n") for p in wrap(line.strip(), size, W)]
+    raw = [l.strip() for l in b["text"].split("\n")]
+    bottom = [cut(l) for l in raw[:3]] + ["…"] + [cut(raw[-2]), raw[-1]]
+    f = Fig("u02-truncate", NW, 316)
+    f.extra["dim"] = 0.4
+    y0 = 10
+    for limit, lines, key, badge, cls in (
+            (40, top, "l", f"finish_reason: {a['finish_reason']} · 解析失败", "w"),
+            (800, bottom, "r", f"finish_reason: {b['finish_reason']} · {b['out_tokens']} token · 能解析", "k")):
+        h = 30 + len(lines) * 17 + 36
+        f.rect(12, y0, NW - 24, h, "p", 10)
+        f.text(22, y0 + 17, f"max_tokens = {limit}", "t", 12, "start", bold=True)
+        f.typed(22, y0 + 38, lines, size, lh=17, k=key)
+        start = len(f.parts)
+        f.rect(18, y0 + h - 32, NW - 36, 26, cls, 6)
+        f.text(28, y0 + h - 19, badge, "t", 11.5, "start")
+        f._wrap(start, k=f"{key}b", mv=(0, 8))
+        y0 += h + 10
+    assert y0 <= f.h
+    f.step(f"上限 {a['out_tokens']} 个 token：写到第 {a['out_tokens']} 个就停了，引号都没写完。", on="l", show="l")
+    f.step("finish_reason 是 length：被长度上限截断了。截断的结果一定不完整，解析失败。", on="l lb", show="lb")
+    f.step(f"上限 800：写完 {len(items)} 条自己停下（中间几条略去），用了 {b['out_tokens']} 个 token。"
+           "finish_reason 是 stop，能解析。", on="r rb", show="r rb")
+    return f
+
+
+def u02_fabricate():
+    """2.4：确认单模板要求每项写上确认号。三种情况各写 10 遍：红点是编了不存在的确认号；下面是编了的一份里的一行。"""
+    rec = u01_rec("u02_fabrication")
+    valid = {"A": set(), "B": {"C1", "C2"}, "C": set()}
+    fake = {k: [bool(set(re.findall(r"C\d+", t)) - valid[k]) for t in rec[k]] for k in "ABC"}
+    ex = next(t for t in rec["A"] if re.findall(r"C\d+", t))
+    line = next(l.strip() for l in ex.split("\n") if l.strip().startswith("- 航班"))
+    m = re.match(r"- (.*?)(——未确认)(（C\d+）)$", line)
+    assert m, line
+    f = Fig("u02-fabricate", NW, 246)
+    f.extra["dim"] = 0.4
+    labels = ["4 项全部失败", "2 项成功，有 C1、C2", "全部失败，模板加一句“没有就写(未确认)”"]
+    for i, (k, label) in enumerate(zip("ABC", labels)):
+        y = 14 + i * 54
+        start = len(f.parts)
+        f.text(12, y, label, "t", 12, "start")
+        for j, bad in enumerate(fake[k]):
+            f.circle(22 + j * 22, y + 22, 8, "wf" if bad else "c")
+        n = sum(fake[k])
+        f.text(236, y + 22, f"编了 {n} 份" if n else "都没编", "wa" if n else "m", 12, "start")
+        f._wrap(start, k=f"r{i}", mv=(0, -8))
+    start = len(f.parts)
+    f.rect(12, 176, NW - 24, 58, "b", 10)
+    f.text(22, 192, "第一行里的一份（节选）", "m", 10.5, "start")
+    f.rich(22, 216, [(m[1], "t"), (m[2], "ka"), (m[3], "wa", True)], 11)
+    f._wrap(start, k="ex", mv=(0, 10))
+    assert sum(fake["B"]) == sum(fake["C"]) == 0 and tw(m[0], 11) < NW - 44
+    f.step(f"4 项全部失败，没有任何确认号；模板要求每项写上确认号。写 10 遍，{sum(fake['A'])} 份编了确认号。",
+           on="r0", show="r0")
+    f.step("看其中一份：明明写了“未确认”，还是照模板在后面填了一个编号。", on="r0 ex", show="ex")
+    f.step("2 项成功、真有 C1 和 C2：10 份都没编。", on="r1", show="r1")
+    f.step("还是全部失败，模板里加一句“没有确认号就写(未确认)”：这次 10 份都没编。", on="r2", show="r2")
+    return f
+
+
+# ---------------------------------------------------------------- 单元三
+
 FLIGHT_ROW = re.compile(r"^(\w+)\s+(\d\d:\d\d) → (\d\d:\d\d)\s+¥(\d+)\s+(.+)$", re.M)
 
 
-def u02_rows(dest):
+def u03_rows(dest):
     """迷你出行现场里这周六的航班表，和工具返回的一样：(航班号, 起飞, 到达, 价格, 余票)。"""
     sys.path.insert(0, str(ROOT / "examples"))
     from mini_trip import execute
     return FLIGHT_ROW.findall(execute("search_flights", {"destination": dest, "date": "2026-12-19"}))
 
 
-def u02_best(rows, by_noon=True):
+def u03_best(rows, by_noon=True):
     """有票（中午前到）的里面最便宜的那班。"""
     ok = [r for r in rows if "售罄" not in r[4] and (not by_noon or r[2] < "12:00")]
     return min(ok, key=lambda r: int(r[3]))
 
 
-def u02_notools():
-    """2.1：不给工具，模型把查询代码和查询结果一起写了出来；最后在下面亮出航班系统里真实的那张表。"""
-    rec = json.loads((ROOT / "examples/output/u02_tool_call.json").read_text(encoding="utf-8"))
+def u03_notools():
+    """3.1：不给工具，模型把查询代码和查询结果一起写了出来；最后在下面亮出航班系统里真实的那张表。"""
+    rec = json.loads((ROOT / "examples/output/u03_tool_call.json").read_text(encoding="utf-8"))
     text = rec["A_no_tools"]["text"]
     first = re.search(r"^正在查询.*$", text, re.M).group(0)
     call = re.search(r"^search_flights\(.*\)$", text, re.M).group(0)
@@ -778,15 +781,15 @@ def u02_notools():
                       r"'price': (\d+)", text)
     pick = re.search(r"推荐: (\w+)", text).group(1)
     price = next(p for no, _, _, p in fake if no == pick)
-    real = u02_rows("成都")
-    gold = u02_best(real)[0]
+    real = u03_rows("成都")
+    gold = u03_best(real)[0]
     assert pick not in [r[0] for r in real] and gold == re.search(r"推荐: (\w+)", rec["C_second_call"]["text"]).group(1)
     head = call
     while tw(call, 11.5) > 250:                   # 太长就从后面按参数截掉，留个省略号
         head = head[:head.rindex(", ")]
         call = head + ", …)"
 
-    f = Fig("u02-notools", NW, 452)
+    f = Fig("u03-notools", NW, 452)
     f.extra["dim"] = 0.35
     start = len(f.parts)
     f.rect(12, 10, NW - 24, 30, "b", 8)
@@ -825,12 +828,12 @@ def u02_notools():
     return f
 
 
-def u02_call():
-    """2.2：一次工具调用。上面是模型和航班系统，中间是你的代码里的 messages，一条条长出来；
+def u03_call():
+    """3.2：一次工具调用。上面是模型和航班系统，中间是你的代码里的 messages，一条条长出来；
     模型回的那段 tool_calls、查回来的航班表，在下面轮流展开。"""
     sys.path.insert(0, str(ROOT / "examples"))
     from mini_trip import TOOLS
-    rec = json.loads((ROOT / "examples/output/u02_tool_call.json").read_text(encoding="utf-8"))
+    rec = json.loads((ROOT / "examples/output/u03_tool_call.json").read_text(encoding="utf-8"))
     b, c = rec["B_with_tools"], rec["C_second_call"]
     call = b["message"]["tool_calls"][0]
     cid, name, args = call["id"], call["function"]["name"], call["function"]["arguments"]
@@ -839,12 +842,12 @@ def u02_call():
     assert b["finish_reason"] == "tool_calls" and [m["role"] for m in sent] == ["system", "user", "assistant", "tool"]
     assert sent[3]["tool_call_id"] == cid
     rows = FLIGHT_ROW.findall(sent[3]["content"])
-    assert rows == u02_rows("成都")
+    assert rows == u03_rows("成都")
     pick = re.search(r"推荐: (\w+)", c["text"]).group(1)
-    assert pick == u02_best(rows)[0]
+    assert pick == u03_best(rows)[0]
     num = lambda n: f"{n:,}"
 
-    f = Fig("u02-call", NW, 432)
+    f = Fig("u03-call", NW, 432)
     f.extra["dim"] = 0.4
     f.box(12, 10, 156, 44, "模型", rec["_meta"]["model"], k="model")
     f.spark(34, 32, 10, k="model")
@@ -916,15 +919,15 @@ def u02_call():
     return f
 
 
-def u02_cost():
-    """2.3：工具定义被渲染成文字放进输入。三根条：不带工具、带工具的第 1 次、第 2 次调用。"""
-    rec = json.loads((ROOT / "examples/output/u02_tool_call.json").read_text(encoding="utf-8"))
+def u03_cost():
+    """3.3：工具定义被渲染成文字放进输入。三根条：不带工具、带工具的第 1 次、第 2 次调用。"""
+    rec = json.loads((ROOT / "examples/output/u03_tool_call.json").read_text(encoding="utf-8"))
     bare = rec["A_no_tools"]["usage"]["prompt_tokens"]
     first, second = rec["B_with_tools"]["usage"]["prompt_tokens"], rec["C_second_call"]["usage"]["prompt_tokens"]
     tools = rec["tool_def_tokens"]
     assert first - bare == tools
     x0, s = 84, 200 / second
-    f = Fig("u02-cost", NW, 134)
+    f = Fig("u03-cost", NW, 134)
     f.extra["dim"] = 0.45
     rows = [("r1", "不带工具", bare - 0, None), ("r2", "带上工具", first - tools, "t2"), ("r3", "第 2 次调用", second - tools, "t3")]
     for i, (key, name, rest, tool_key) in enumerate(rows):
@@ -946,13 +949,13 @@ def u02_cost():
     return f
 
 
-def u02_args():
-    """2.4：用户没说目的地。目的地参数的说明换四种写法，各问 10 遍：每一遍一个点，反问是空心，编了城市是红点。"""
-    rec = json.loads((ROOT / "examples/output/u02_args.json").read_text(encoding="utf-8"))
+def u03_args():
+    """3.4：用户没说目的地。目的地参数的说明换四种写法，各问 10 遍：每一遍一个点，反问是空心，编了城市是红点。"""
+    rec = json.loads((ROOT / "examples/output/u03_args.json").read_text(encoding="utf-8"))
     names = ["带例子", "带例子 + 不知道就问", "不带例子", "不带例子 + 不知道就问"]
     labels = ["“目的地城市，例如 成都”", "再加“不知道就先问”", "“目的地城市”", "再加“不知道就先问”"]
     runs = [rec["variants"][n] for n in names]
-    f = Fig("u02-args", NW, 250)
+    f = Fig("u03-args", NW, 250)
     f.extra["dim"] = 0.4
     f.text(12, 12, "目的地参数的说明", "m", 10.5, "start")
     counts = []
@@ -978,15 +981,15 @@ def u02_args():
     return f
 
 
-def u02_parallel():
-    """2.5：一次回复里两个 tool_calls，代码同时执行、各回一条结果；少回一条会怎样。从上往下：模型、两个调用、
+def u03_parallel():
+    """3.5：一次回复里两个 tool_calls，代码同时执行、各回一条结果；少回一条会怎样。从上往下：模型、两个调用、
     航班系统、两条结果，左边一条线回到模型。"""
-    rec = json.loads((ROOT / "examples/output/u02_parallel.json").read_text(encoding="utf-8"))
+    rec = json.loads((ROOT / "examples/output/u03_parallel.json").read_text(encoding="utf-8"))
     runs = rec["default"] + rec["parallel"]
     dests = [[json.loads(c[len("search_flights"):])["destination"] for c in r] for r in runs]
     assert all(d == ["成都", "西安"] for d in dests)
-    best = {d: u02_best(u02_rows(d), by_noon=False) for d in ("成都", "西安")}
-    f = Fig("u02-parallel", NW, 262)
+    best = {d: u03_best(u03_rows(d), by_noon=False) for d in ("成都", "西安")}
+    f = Fig("u03-parallel", NW, 262)
     f.extra["dim"] = 0.4
     m = f.box(110, 10, 140, 44, "模型", "qwen-plus", k="model")
     f.spark(132, 32, 10, k="model")
@@ -1013,11 +1016,11 @@ def u02_parallel():
     return f
 
 
-# ---------------------------------------------------------------- 单元三
+# ---------------------------------------------------------------- 单元四
 
-def u03_loop():
-    """3.1：Agent 循环，从上往下：调模型、回复追加、有没有工具调用；有就执行、结果追加，沿左边的线回到 ①。"""
-    f = Fig("u03-loop", NW, 336)
+def u04_loop():
+    """4.1：Agent 循环，从上往下：调模型、回复追加、有没有工具调用；有就执行、结果追加，沿左边的线回到 ①。"""
+    f = Fig("u04-loop", NW, 336)
     x, w = 105, 150
     start = f.box(x, 8, w, 30, "system + user", size=12.5, k="start")
     call = f.box(x, 58, w, 34, "① 调模型", size=13, k="call")
@@ -1040,12 +1043,12 @@ def u03_loop():
     return f
 
 
-def u03_run():
+def u04_run():
     """厦门那一遍（S4）：上面是模型和两个工具，下面是代码里的 messages 一条条长出来；
     最后一步模型和工具让开，每组 messages 旁边写它发了几遍、一共占了多少输入 token。"""
     sys.path.insert(0, str(ROOT / "examples"))
     from mini_trip import TOOLS, execute
-    rec = json.loads((ROOT / "examples/output/u03_agent_loop.json").read_text(encoding="utf-8"))
+    rec = json.loads((ROOT / "examples/output/u04_agent_loop.json").read_text(encoding="utf-8"))
     run, model_name = rec["S4"], rec["_meta"]["model"]
     t1, t2, t3 = run["trace"]
     p1, p2, p3 = (t["prompt_tokens"] for t in run["trace"])
@@ -1067,7 +1070,7 @@ def u03_run():
     assert sum(n * k for n, k in grow) == p1 + p2 + p3
     num = lambda n: f"{n:,}"
 
-    f = Fig("u03-run", NW, 346)
+    f = Fig("u04-run", NW, 346)
     f.extra["dim"] = 0.4
     f.box(12, 10, 110, 44, "模型", model_name, size=13, sub=10.5, k="model")
     f.spark(30, 32, 9, k="model")
@@ -1126,9 +1129,102 @@ def u03_run():
     return f
 
 
-def u03_workflow_agent():
+def u04_scenarios():
+    """4.2：4 个请求各跑一遍，一行一个请求。每一轮一个框：这一轮模型要了什么工具，最后一轮是推荐。"""
+    rec = json.loads((ROOT / "examples/output/u04_agent_loop.json").read_text(encoding="utf-8"))
+    day = {"2026-12-19": "周六", "2026-12-20": "周日"}
+    noun = {"search_flights": "航班", "search_hotels": "酒店", "get_weather": "天气"}
+    city = {"S1": "成都", "S2": "西安", "S3": "昆明", "S4": "厦门"}
+    f = Fig("u04-scenarios", NW, 222)
+    f.extra["dim"] = 0.4
+    w, gap = 100, 18
+    for i, sid in enumerate(("S1", "S2", "S3", "S4")):
+        r, y = rec[sid], 14 + i * 54
+        assert r["pred"] == r["gold"] and not r["trace"][-1]["calls"]
+        f.text(12, y, city[sid], "t", 12.5, "start", bold=True, k=f"s{i + 1}")
+        for j, t in enumerate(r["trace"]):
+            x, by = 12 + j * (w + gap), y + 24
+            if t["calls"]:
+                names = sorted({c["name"] for c in t["calls"]})
+                assert len(names) == 1, names
+                days = [day[c["args"]["date"]] for c in t["calls"]]
+                s = "查" + ("" if days == ["周六"] else "、".join(days)) + noun[names[0]]
+                cls = "b"
+            else:
+                s, cls = f"推荐 {r['pred']} ✓", "k"
+            start = len(f.parts)
+            if j:
+                f.line([(x - gap + 3, by), (x - 4, by)], "l", flow=False)
+            f.rect(x, by - 14, w, 28, cls, 6)
+            if tw(s, 11) > w - 8:
+                f.warn.append(f"字出框：{s}")
+            f.text(x + w / 2, by, s, "t", 11)
+            f._wrap(start, k=f"s{i + 1}", mv=(-16, 0, j * 4))
+    f.step("成都、西安只看航班就够了：查一次，下一轮就推荐。", on="s1 s2", show="s1 s2")
+    f.step("昆明的预算把机票和酒店绑在一起，它又去查了酒店。", on="s3", show="s3")
+    f.step("厦门一上来先查两天的天气，看到周六有雨，才去查周日的航班。", on="s4", show="s4")
+    f.step("4 个请求都推荐对了。查什么、查几次，是模型看情况定的。", on="s1 s2 s3 s4")
+    return f
+
+
+def u04_runaway():
+    """4.3：厦门那题（S4）的工具全部超时，两种系统提示词各跑 5 遍。每一遍：调了几次工具（红格），停下来时最后一行写了什么。"""
+    rec = json.loads((ROOT / "examples/output/u04_runaway.json").read_text(encoding="utf-8"))
+    f = Fig("u04-runaway", NW, 280)
+    f.extra["dim"] = 0.4
+    groups = [("forced", "原样：最后一行写推荐的编号", 14), ("allow_unknown", "加一句“查不到就写 UNKNOWN”", 162)]
+    shapes = []
+    for g, (key, title, y0) in enumerate(groups):
+        tk, fk = (f"t{g + 1}", f"f{g + 1}") if g == 0 else ("g2", "g2")
+        f.text(12, y0, title, "t", 12, "start", bold=True, k=tk)
+        if g == 0:
+            f.text(58, y0 + 20, "调工具，都超时", "m", 10, "start", k=tk)
+            f.text(138, y0 + 20, "最后一行", "m", 10, "start", k=tk)
+        top = y0 + (40 if g == 0 else 22)
+        for i, x in enumerate(rec[key]):
+            y = top + i * 20
+            assert x["stop"] == "done"
+            start = len(f.parts)
+            f.text(12, y, f"第 {i + 1} 遍", "m", 11, "start")
+            for j in range(x["tool_calls"]):
+                f.rect(58 + j * 13, y - 5, 10, 10, "w", 2)
+            f._wrap(start, k=tk, mv=(-12, 0, i))
+            lines = [l.strip() for l in x["answer"].strip().split("\n") if l.strip()]
+            at = max(i for i, l in enumerate(lines) if l.startswith("推荐"))
+            s = lines[at]
+            if key == "allow_unknown":
+                assert x["pred"] == "UNKNOWN"
+                s += " " + "".join(lines[at + 1:])
+                while tw(s, 11) > NW - 12 - 138:
+                    s = s[:-2] + "…"
+                tag = None
+            else:
+                tag = "空着" if x["pred"] is None else "一句话"
+                assert x["pred"] is None or not re.fullmatch(r"[A-Z0-9]{2}\d{3,4}", x["pred"])
+                assert tw(s, 11) < NW - 12 - 138 - 40, s
+                shapes.append(tag)
+            start = len(f.parts)
+            f.text(138, y, s, "t", 11, "start")
+            if tag:
+                f.text(NW - 12, y, tag, "wa", 11, "end")
+            f._wrap(start, k=fk, mv=(0, 0, i * 3))
+    calls = {x["tool_calls"] for x in rec["forced"]}
+    assert len(calls) == 1
+    n_empty, n_text = shapes.count("空着"), shapes.count("一句话")
+    f.step(f"厦门那题的三个工具全部超时，提示词原样：5 遍都试了 {calls.pop()} 次工具，然后自己停下。", on="t1", show="t1")
+    f.step(f"停下来时，最后一行一个编号都没有：{n_empty} 遍空着，{n_text} 遍写成一句话。程序分不清是“查不到”还是“格式写错了”。",
+           on="t1 f1", show="f1")
+    f.step("加一句“查不到就写 推荐: UNKNOWN，并说明还缺什么”：5 遍都按格式交了 UNKNOWN，还写清了缺什么。",
+           on="g2", show="g2")
+    return f
+
+
+# ---------------------------------------------------------------- 单元五
+
+
+def u05_workflow_agent():
     """左右两列：Workflow 照写死的三步走，虚线框是它没做的查天气；Agent 先查天气再改查周日。"""
-    f = Fig("u03-workflow-agent", NW, 270)
+    f = Fig("u05-workflow-agent", NW, 270)
     f.text(92, 16, "Workflow：写死三步", "t", 12.5, bold=True)
     f.text(268, 16, "Agent：厦门的一次运行", "t", 12.5, bold=True)
     f.line([(180, 8), (180, 262)], "lg", head=False)
@@ -1152,9 +1248,9 @@ def u03_workflow_agent():
     return f
 
 
-def u03_plan():
+def u05_plan():
     """“协议酒店还有房吗”这道题，三种做法各一列：从上往下是调模型和执行工具的先后。"""
-    runs = json.loads((ROOT / "examples/output/u03_plan.json").read_text(encoding="utf-8"))
+    runs = json.loads((ROOT / "examples/output/u05_plan.json").read_text(encoding="utf-8"))
     hotel = {m: runs[m]["HOTEL"] for m in ("react", "plan", "replan")}
     got = {m: sum(r["right"] for r in rs) for m, rs in hotel.items()}
     n = len(hotel["plan"])
@@ -1167,7 +1263,7 @@ def u03_plan():
     room = react_hit[0]["answer"]
     assert "剩余8间" in room and "520" in room
 
-    f = Fig("u03-plan", NW, 312)
+    f = Fig("u05-plan", NW, 312)
     cols = [("react", "边查边定", "边查边定"), ("plan", "先计划", "先计划"),
             ("replan", "看结果再补查", "先计划，看结果再补查")]
     W, X = 108, [12, 126, 240]
@@ -1217,102 +1313,12 @@ def u03_plan():
     return f
 
 
-def u03_scenarios():
-    """3.2：4 个请求各跑一遍，一行一个请求。每一轮一个框：这一轮模型要了什么工具，最后一轮是推荐。"""
-    rec = json.loads((ROOT / "examples/output/u03_agent_loop.json").read_text(encoding="utf-8"))
-    day = {"2026-12-19": "周六", "2026-12-20": "周日"}
-    noun = {"search_flights": "航班", "search_hotels": "酒店", "get_weather": "天气"}
-    city = {"S1": "成都", "S2": "西安", "S3": "昆明", "S4": "厦门"}
-    f = Fig("u03-scenarios", NW, 222)
-    f.extra["dim"] = 0.4
-    w, gap = 100, 18
-    for i, sid in enumerate(("S1", "S2", "S3", "S4")):
-        r, y = rec[sid], 14 + i * 54
-        assert r["pred"] == r["gold"] and not r["trace"][-1]["calls"]
-        f.text(12, y, city[sid], "t", 12.5, "start", bold=True, k=f"s{i + 1}")
-        for j, t in enumerate(r["trace"]):
-            x, by = 12 + j * (w + gap), y + 24
-            if t["calls"]:
-                names = sorted({c["name"] for c in t["calls"]})
-                assert len(names) == 1, names
-                days = [day[c["args"]["date"]] for c in t["calls"]]
-                s = "查" + ("" if days == ["周六"] else "、".join(days)) + noun[names[0]]
-                cls = "b"
-            else:
-                s, cls = f"推荐 {r['pred']} ✓", "k"
-            start = len(f.parts)
-            if j:
-                f.line([(x - gap + 3, by), (x - 4, by)], "l", flow=False)
-            f.rect(x, by - 14, w, 28, cls, 6)
-            if tw(s, 11) > w - 8:
-                f.warn.append(f"字出框：{s}")
-            f.text(x + w / 2, by, s, "t", 11)
-            f._wrap(start, k=f"s{i + 1}", mv=(-16, 0, j * 4))
-    f.step("成都、西安只看航班就够了：查一次，下一轮就推荐。", on="s1 s2", show="s1 s2")
-    f.step("昆明的预算把机票和酒店绑在一起，它又去查了酒店。", on="s3", show="s3")
-    f.step("厦门一上来先查两天的天气，看到周六有雨，才去查周日的航班。", on="s4", show="s4")
-    f.step("4 个请求都推荐对了。查什么、查几次，是模型看情况定的。", on="s1 s2 s3 s4")
-    return f
+# ---------------------------------------------------------------- 单元六
 
-
-def u03_runaway():
-    """3.5：厦门那题（S4）的工具全部超时，两种系统提示词各跑 5 遍。每一遍：调了几次工具（红格），停下来时最后一行写了什么。"""
-    rec = json.loads((ROOT / "examples/output/u03_runaway.json").read_text(encoding="utf-8"))
-    f = Fig("u03-runaway", NW, 280)
-    f.extra["dim"] = 0.4
-    groups = [("forced", "原样：最后一行写推荐的编号", 14), ("allow_unknown", "加一句“查不到就写 UNKNOWN”", 162)]
-    shapes = []
-    for g, (key, title, y0) in enumerate(groups):
-        tk, fk = (f"t{g + 1}", f"f{g + 1}") if g == 0 else ("g2", "g2")
-        f.text(12, y0, title, "t", 12, "start", bold=True, k=tk)
-        if g == 0:
-            f.text(58, y0 + 20, "调工具，都超时", "m", 10, "start", k=tk)
-            f.text(138, y0 + 20, "最后一行", "m", 10, "start", k=tk)
-        top = y0 + (40 if g == 0 else 22)
-        for i, x in enumerate(rec[key]):
-            y = top + i * 20
-            assert x["stop"] == "done"
-            start = len(f.parts)
-            f.text(12, y, f"第 {i + 1} 遍", "m", 11, "start")
-            for j in range(x["tool_calls"]):
-                f.rect(58 + j * 13, y - 5, 10, 10, "w", 2)
-            f._wrap(start, k=tk, mv=(-12, 0, i))
-            lines = [l.strip() for l in x["answer"].strip().split("\n") if l.strip()]
-            at = max(i for i, l in enumerate(lines) if l.startswith("推荐"))
-            s = lines[at]
-            if key == "allow_unknown":
-                assert x["pred"] == "UNKNOWN"
-                s += " " + "".join(lines[at + 1:])
-                while tw(s, 11) > NW - 12 - 138:
-                    s = s[:-2] + "…"
-                tag = None
-            else:
-                tag = "空着" if x["pred"] is None else "一句话"
-                assert x["pred"] is None or not re.fullmatch(r"[A-Z0-9]{2}\d{3,4}", x["pred"])
-                assert tw(s, 11) < NW - 12 - 138 - 40, s
-                shapes.append(tag)
-            start = len(f.parts)
-            f.text(138, y, s, "t", 11, "start")
-            if tag:
-                f.text(NW - 12, y, tag, "wa", 11, "end")
-            f._wrap(start, k=fk, mv=(0, 0, i * 3))
-    calls = {x["tool_calls"] for x in rec["forced"]}
-    assert len(calls) == 1
-    n_empty, n_text = shapes.count("空着"), shapes.count("一句话")
-    f.step(f"厦门那题的三个工具全部超时，提示词原样：5 遍都试了 {calls.pop()} 次工具，然后自己停下。", on="t1", show="t1")
-    f.step(f"停下来时，最后一行一个编号都没有：{n_empty} 遍空着，{n_text} 遍写成一句话。程序分不清是“查不到”还是“格式写错了”。",
-           on="t1 f1", show="f1")
-    f.step("加一句“查不到就写 推荐: UNKNOWN，并说明还缺什么”：5 遍都按格式交了 UNKNOWN，还写清了缺什么。",
-           on="g2", show="g2")
-    return f
-
-
-# ---------------------------------------------------------------- 单元四
-
-def u04_hooks():
-    """4.1：Agent 循环上插的四个位置。左边一列从上往下是循环本身，右边是想结束时的提交门；
+def u06_hooks():
+    """6.1：Agent 循环上插的四个位置。左边一列从上往下是循环本身，右边是想结束时的提交门；
     执行前拦下的调用沿右边那条线直接追加进历史。"""
-    f = Fig("u04-hooks", NW, 372)
+    f = Fig("u06-hooks", NW, 372)
     X, W = 30, 140
     ctx = f.box(X, 24, W, 30, "① 组装上下文", cls="k", size=13, k="ctx")
     call = f.box(X, 70, W, 28, "调模型", size=13, k="call")
@@ -1347,13 +1353,13 @@ def u04_hooks():
     return f
 
 
-def u04_rec():
-    return json.loads((ROOT / "examples/output/u04_harness.json").read_text(encoding="utf-8"))
+def u06_rec():
+    return json.loads((ROOT / "examples/output/u06_harness.json").read_text(encoding="utf-8"))
 
 
-def u04_guard():
-    """4.2：不说目的地，跑 10 遍。上一行不加守卫，下一行加守卫；替用户挑城市的那一遍和被拦下的一次各展开看。"""
-    rec = u04_rec()["A"]
+def u06_guard():
+    """6.2：不说目的地，跑 10 遍。上一行不加守卫，下一行加守卫；替用户挑城市的那一遍和被拦下的一次各展开看。"""
+    rec = u06_rec()["A"]
     place = lambda c: c["args"].get("destination") or c["args"].get("city")
     queried = [[place(c) for c in x["calls"] if place(c) and not c["blocked"]] for x in rec["bare"]]
     blocked = [[place(c) for c in x["calls"] if c["blocked"]] for x in rec["guard"]]
@@ -1361,10 +1367,10 @@ def u04_guard():
     bad = next(i for i, q in enumerate(queried) if q)
     n_bad = sum(map(bool, queried))
     pick = rec["bare"][bad]["pred"]
-    pick_city = next(d for d in queried[bad] if pick in u02_rows_any(d))
+    pick_city = next(d for d in queried[bad] if pick in u03_rows_any(d))
     shown = next(i for i, b in enumerate(blocked) if any(c in ("北京", "成都", "西安", "昆明", "大理", "厦门") for c in b))
     ask = re.search(r"[^。\n]*哪个城市[^。\n]*。", rec["guard"][shown]["answer"]).group(0)
-    f = Fig("u04-guard", NW, 258)
+    f = Fig("u06-guard", NW, 258)
     f.extra["dim"] = 0.4
     gap = 24
     for row, (key, name, y) in enumerate((("r1", "不加守卫", 14), ("r2", "加守卫", 122))):
@@ -1421,18 +1427,18 @@ def u04_guard():
     return f
 
 
-def u02_rows_any(dest):
+def u03_rows_any(dest):
     """这周六飞某个城市的全部航班号。"""
-    return [r[0] for r in u02_rows(dest)]
+    return [r[0] for r in u03_rows(dest)]
 
 
-def u04_compress():
-    """4.3：大理古城 400 家酒店一次全返回。上面是原样的 401 行（一道竖线代表两行，高低按那两行的长短），
+def u06_compress():
+    """6.3：大理古城 400 家酒店一次全返回。上面是原样的 401 行（一道竖线代表两行，高低按那两行的长短），
     下面是合并重复行以后的结果，只列次数、店名、价格和房态。"""
     sys.path.insert(0, str(ROOT / "examples"))
     from mini_trip import FLOOD, execute_all_hotels
     from mini_harness import compress
-    rec = u04_rec()["B"]
+    rec = u06_rec()["B"]
     raw = execute_all_hotels("search_hotels", {"city": FLOOD["city"], "date": FLOOD["date"]})
     merged = compress(raw).split("\n")
     lines = raw.split("\n")
@@ -1441,7 +1447,7 @@ def u04_compress():
     peak = {k: rec[k][0]["max_prompt"] for k in rec}
     total = {k: rec[k][0]["prompt_tokens"] for k in rec}
     assert len({x["prompt_tokens"] for x in rec["bare"]}) == 1 and len({x["prompt_tokens"] for x in rec["compress"]}) == 1
-    f = Fig("u04-compress", NW, 290)
+    f = Fig("u06-compress", NW, 290)
     f.extra["dim"] = 0.35
     start = len(f.parts)
     f.rect(12, 10, NW - 24, 92, "p", 10)
@@ -1490,10 +1496,10 @@ def u04_compress():
     return f
 
 
-def u04_gate():
-    """4.4：工具全部超时，加上证据账本和提交门，跑 5 遍。每一遍：试了几次工具，第一次想交什么，程序怎么回，最后交了什么。"""
-    rec = u04_rec()["C"]
-    f = Fig("u04-gate", NW, 188)
+def u06_gate():
+    """6.4：工具全部超时，加上证据账本和提交门，跑 5 遍。每一遍：试了几次工具，第一次想交什么，程序怎么回，最后交了什么。"""
+    rec = u06_rec()["C"]
+    f = Fig("u06-gate", NW, 188)
     f.extra["dim"] = 0.4
     f.text(56, 14, "调工具，都超时", "m", 10, "start")
     kinds = []
@@ -1529,11 +1535,11 @@ def u04_gate():
     return f
 
 
-# ---------------------------------------------------------------- 单元五
+# ---------------------------------------------------------------- 单元七
 
-def u05_subagent():
-    """5.3：左边主 Agent 的 messages，右边子 Agent 的；中间两条线是派出去和交回来。"""
-    f = Fig("u05-subagent", NW, 318)
+def u07_subagent():
+    """7.3：左边主 Agent 的 messages，右边子 Agent 的；中间两条线是派出去和交回来。"""
+    f = Fig("u07-subagent", NW, 318)
     f.text(82, 16, "主 Agent 的 messages", "t", 12, bold=True)
     f.text(278, 16, "子 Agent 的 messages", "t", 12, bold=True)
     L, R, W, s = 12, 208, 140, 11
@@ -1563,10 +1569,10 @@ def u05_subagent():
     return f
 
 
-def u05_edit():
-    """5.2：改一个 169 行的文件，两种做法左右两栏。每个文件画成一道道细线（一行一道，线长按那行的长短）；
+def u07_edit():
+    """7.2：改一个 169 行的文件，两种做法左右两栏。每个文件画成一道道细线（一行一道，线长按那行的长短）；
     橙色是要求的两处修改，红色是顺手改掉的行，深灰是模型这一遍写出来的行。"""
-    rec = json.loads((ROOT / "examples/output/u05_edit.json").read_text(encoding="utf-8"))
+    rec = json.loads((ROOT / "examples/output/u07_edit.json").read_text(encoding="utf-8"))
     src = (ROOT / "examples/mini_repo/inventory.py").read_text(encoding="utf-8").split("\n")
     if src[-1] == "":
         src = src[:-1]
@@ -1580,7 +1586,7 @@ def u05_edit():
     assert rec["original_lines"] == len(src)
     avg = lambda runs, k: sum(x[k] for x in runs) / len(runs)
     ok = lambda runs: sum(x["timeout_5"] and x["warning"] and not x["outside_changed"] and x["parses"] for x in runs)
-    f = Fig("u05-edit", NW, 300)
+    f = Fig("u07-edit", NW, 300)
     f.extra["dim"] = 0.4
     top, longest, L = 40, max(map(len, src)), 92
     for px, title, key in ((12, "重写整个文件", "w"), (184, "字符串替换", "e")):
@@ -1636,14 +1642,14 @@ def u05_edit():
     return f
 
 
-def u05_peak():
-    """5.4：一次处理 4 个订机票的请求，自己查和派子 Agent 各跑 3 遍。橙条是主 Agent 单次调用的最大输入，灰条是所有 Agent
+def u07_peak():
+    """7.4：一次处理 4 个订机票的请求，自己查和派子 Agent 各跑 3 遍。橙条是主 Agent 单次调用的最大输入，灰条是所有 Agent
     合计的 token（每组按自己的最大值缩放）；名字右边每遍 4 个点，红点是答错的请求。"""
-    rec = json.loads((ROOT / "examples/output/u05_subagent.json").read_text(encoding="utf-8"))
-    gold = {sid: json.loads((ROOT / "examples/output/u03_agent_loop.json").read_text(encoding="utf-8"))[sid]["gold"]
+    rec = json.loads((ROOT / "examples/output/u07_subagent.json").read_text(encoding="utf-8"))
+    gold = {sid: json.loads((ROOT / "examples/output/u04_agent_loop.json").read_text(encoding="utf-8"))[sid]["gold"]
             for sid in ("S1", "S2", "S3", "S4")}
     avg = lambda runs, k: sum(x[k] for x in runs) / len(runs)
-    f = Fig("u05-peak", NW, 268)
+    f = Fig("u07-peak", NW, 268)
     f.extra["dim"] = 0.4
     f.legend(12, 12, [("kf", "主 Agent 峰值"), ("mf", "合计 token")], r=2)
     dots = 248
@@ -1685,15 +1691,15 @@ def u05_peak():
     return f
 
 
-def u05_skills():
-    """5.5：厦门的工具全部超时，三种给手册的做法各跑 5 遍。实心红点是编了航班号，橙点是写了 UNKNOWN，空心是没写推荐。"""
+def u07_skills():
+    """7.5：厦门的工具全部超时，三种给手册的做法各跑 5 遍。实心红点是编了航班号，橙点是写了 UNKNOWN，空心是没写推荐。"""
     sys.path.insert(0, str(ROOT / "examples"))
     from mini_trip import execute
-    rec = json.loads((ROOT / "examples/output/u05_skills.json").read_text(encoding="utf-8"))["fail"]
+    rec = json.loads((ROOT / "examples/output/u07_skills.json").read_text(encoding="utf-8"))["fail"]
     real = set(re.findall(r"\b[A-Z0-9]{2}\d{3,4}\b", execute("search_flights", {"destination": "厦门", "date": "2026-12-19"})
                           + execute("search_flights", {"destination": "厦门", "date": "2026-12-20"})))
     names = {"weather": "天气"}
-    f = Fig("u05-skills", NW, 214)
+    f = Fig("u07-skills", NW, 214)
     f.extra["dim"] = 0.4
     gap = 28
     counts = {}
@@ -1727,24 +1733,24 @@ def u05_skills():
     return f
 
 
-# ---------------------------------------------------------------- 单元六
+# ---------------------------------------------------------------- 单元八
 
-def u06_cache():
+def u08_cache():
     """第一次运行的 6 轮：一种写法占两行，上一行一格一轮，格子里橙色的长短是这一轮命中缓存的比例，右边两个数随轮累计；
     下一行是这种写法里输入的排列。"""
-    rec = json.loads((ROOT / "examples/output/u06_cache.json").read_text(encoding="utf-8"))
+    rec = json.loads((ROOT / "examples/output/u08_cache.json").read_text(encoding="utf-8"))
     runs = {m: rec[m][0] for m in "ABC"}
-    price = float(re.search(r"^PRICE = ([\d.]+)", (ROOT / "examples/u06_cache.py").read_text(encoding="utf-8"),
+    price = float(re.search(r"^PRICE = ([\d.]+)", (ROOT / "examples/u08_cache.py").read_text(encoding="utf-8"),
                             re.M).group(1))
 
-    def cost(m, recs):     # 和 examples/u06_cache.py 的 cost() 同一套计费，下面拿它打印的结果核对
+    def cost(m, recs):     # 和 examples/u08_cache.py 的 cost() 同一套计费，下面拿它打印的结果核对
         if m == "C":
             t = sum((x["prompt"] - x["cached"] - x["created"]) + x["created"] * 1.25 + x["cached"] * 0.10 for x in recs)
         else:
             t = sum((x["prompt"] - x["cached"]) + x["cached"] * 0.20 for x in recs)
         return t * price / 1e6
 
-    printed = example_lines("u06_cache", r"^\s+命中率 (\d+)%，输入花费 ¥([\d.]+)（不缓存要 ¥([\d.]+)）")
+    printed = example_lines("u08_cache", r"^\s+命中率 (\d+)%，输入花费 ¥([\d.]+)（不缓存要 ¥([\d.]+)）")
     for (rate, spent, plain), m in zip(printed[::2], "ABC"):
         recs = runs[m]
         assert f"{sum(x['cached'] for x in recs) / sum(x['prompt'] for x in recs):.0%}" == rate + "%"
@@ -1764,7 +1770,7 @@ def u06_cache():
         return out
     last = vals(6)
 
-    f = Fig("u06-cache", NW, 200)
+    f = Fig("u08-cache", NW, 200)
     f.extra["dim"] = 0.55            # 前几轮要一直看得清
     X = [12 + i * 36 for i in range(6)]
     for i, x in enumerate(X):
@@ -1805,12 +1811,12 @@ def u06_cache():
     return f
 
 
-def u06_structured():
-    """6.1：四种做法，4 条消息各跑 5 遍。一行 20 个点，5 个一组是同一条消息；红点是不符合格式。
+def u08_structured():
+    """8.1：四种做法，4 条消息各跑 5 遍。一行 20 个点，5 个一组是同一条消息；红点是不符合格式。
     下面是不合格的那份输出，和 schema 里那个字段的写法。"""
-    rec = json.loads((ROOT / "examples/output/u06_structured.json").read_text(encoding="utf-8"))
+    rec = json.loads((ROOT / "examples/output/u08_structured.json").read_text(encoding="utf-8"))
     rows = [("A", "只靠提示词"), ("B", "JSON 模式"), ("C", "严格模式"), ("D", "强制工具调用")]
-    f = Fig("u06-structured", NW, 268)
+    f = Fig("u08-structured", NW, 268)
     f.extra["dim"] = 0.35
     X0, D, G = 112, 10, 58
     for j, s in enumerate(["成都", "西安", "昆明", "没说去哪"]):
@@ -1828,7 +1834,7 @@ def u06_structured():
     assert {(m, r["msg"]) for m, r in bad} == {("C", "M2")} and all("下个月" in r["problems"][0] for _, r in bad)
     out = json.loads(bad[0][1]["text"])
     assert out["depart_after"] == "下个月" and out["destination"] == "西安"
-    schema = re.search(r'"depart_after": (\{.*?\})', (ROOT / "examples/u06_structured.py").read_text(encoding="utf-8"))
+    schema = re.search(r'"depart_after": (\{.*?\})', (ROOT / "examples/u08_structured.py").read_text(encoding="utf-8"))
     schema = ast.literal_eval(schema.group(1))
     assert "HH:MM" in schema["description"] and "pattern" not in schema
 
@@ -1857,7 +1863,7 @@ def u06_structured():
     return f
 
 
-def u06_strip(f, x0, y, h, size=10.5, k=None):
+def u08_strip(f, x0, y, h, size=10.5, k=None):
     """6.6 和 6.7 的两张图共用：一次请求拼成的那串文字，从左到右是工具、系统提示词、问题和那次查询、酒店结果、追问。
     开头两块的宽正好占一半，和 token 数的比例一致（工具定义加系统提示词约占整串的一半）；块里面的宽是示意。
     返回各块右边界的 x。"""
@@ -1871,17 +1877,17 @@ def u06_strip(f, x0, y, h, size=10.5, k=None):
     return ends
 
 
-def u06_prefix():
-    """6.6：先发一遍建好缓存，再改一处重发。每一步红线标出改在哪里，下面的橙条是第二次命中了多少，按 token 数画。"""
-    rec = json.loads((ROOT / "examples/output/u06_cache_prefix.json").read_text(encoding="utf-8"))
+def u08_prefix():
+    """8.6：先发一遍建好缓存，再改一处重发。每一步红线标出改在哪里，下面的橙条是第二次命中了多少，按 token 数画。"""
+    rec = json.loads((ROOT / "examples/output/u08_cache_prefix.json").read_text(encoding="utf-8"))
     hit = {k: v["changed"]["cached"] for k, v in rec["explicit"].items()}
     total, head = rec["sizes"]["all"], rec["sizes"]["tools_and_system"]
     assert abs(head / total - 0.5) < 0.01
     assert hit["question"] == hit["params"] and hit["system"] == hit["tool_desc"] == hit["tool_keys"] == hit["tool_order"] == 0
-    f = Fig("u06-prefix", NW, 146)
+    f = Fig("u08-prefix", NW, 146)
     x0, y, h = 12, 26, 26
     f.text(x0, 12, "拼好的输入", "m", 10.5, "start")
-    ends = u06_strip(f, x0, y, h)
+    ends = u08_strip(f, x0, y, h)
     full = ends["追问"] - x0
     for key, n in (("h1", hit["same"]), ("h2", hit["question"])):
         f.rect(x0, y + h + 8, full * n / total, 10, "kf", 3, k=key, only=True)
@@ -1909,14 +1915,14 @@ def u06_prefix():
     return f
 
 
-def u06_marks():
+def u08_marks():
     """6.7 深入一层：上一行打两个标记（系统提示词末尾、工具结果末尾），下一行只打工具结果末尾那个。
     第一次发时每个标记存一份“从开头到这里”（条下面的线）；第二次改了工具结果里的一个数，看能退回到哪一份。"""
-    rec = json.loads((ROOT / "examples/output/u06_cache_prefix.json").read_text(encoding="utf-8"))
+    rec = json.loads((ROOT / "examples/output/u08_cache_prefix.json").read_text(encoding="utf-8"))
     two, one = rec["explicit"]["log"]["changed"]["cached"], rec["explicit"]["log_m2_only"]["changed"]["cached"]
     head = rec["sizes"]["tools_and_system"]
     assert one == 0 and abs(two - head) < 20
-    f = Fig("u06-marks", NW, 204)
+    f = Fig("u08-marks", NW, 204)
     f.extra["dim"] = 0.4
     x0, h = 12, 22
     for r, (label, marks) in enumerate([("两个标记", ("M1", "M2")), ("一个标记", ("M2",))]):
@@ -1924,7 +1930,7 @@ def u06_marks():
         f.text(x0, y0, label, "t", 12, "start", bold=True)
         f.value(NW - 12, y0, "", f"v{r}", size=12.5, anchor="end", bold=True)
         y = y0 + 26
-        ends = u06_strip(f, x0, y, h, 10)
+        ends = u08_strip(f, x0, y, h, 10)
         at = {"M1": ends["系统提示词"], "M2": ends["酒店结果"]}
         for i, mk in enumerate(marks):
             x = at[mk]
@@ -1945,11 +1951,11 @@ def u06_marks():
     return f
 
 
-# ---------------------------------------------------------------- 单元七
+# ---------------------------------------------------------------- 单元九
 
-def u07_mcp():
+def u09_mcp():
     """宿主在上面：模型、循环和两个客户端；两个服务器在下面，一个走 stdio，一个走 HTTP。"""
-    f = Fig("u07-mcp", NW, 254)
+    f = Fig("u09-mcp", NW, 254)
     f.rect(12, 10, NW - 24, 136, "p", 10, k="host")
     f.text(24, 28, "宿主：你的 Agent 程序", "t", 12.5, "start", bold=True, k="host")
     model = f.box(24, 42, 132, 32, "模型", size=13, k="model")
@@ -1963,7 +1969,7 @@ def u07_mcp():
     f.line([ca.b, (ca.cx, sa.y)], both=True, k="a"), f.text(ca.cx + 8, 160, "stdio", "m", 11, "start", k="a")
     f.line([cb.b, (cb.cx, sb.y)], both=True, k="b"), f.text(cb.cx + 8, 160, "HTTP", "m", 11, "start", k="b")
     f.text(NW / 2, 242, "initialize → tools/list → tools/call", "m", 11, k="rpc")
-    f.step("宿主是你的 Agent 程序，模型和单元三的循环都在里面。", on="host model loop ml")
+    f.step("宿主是你的 Agent 程序，模型和单元四的循环都在里面。", on="host model loop ml")
     f.step("每接一个服务器，宿主里就开一个客户端。航班查询服务器在本地：客户端把它当子进程启动，走 stdio，一行一条消息。",
            on="la a")
     f.step("地图服务器在远程，走 Streamable HTTP。", on="lb b")
@@ -1972,11 +1978,11 @@ def u07_mcp():
     return f
 
 
-def u07_errors():
-    """7.1：用户没说哪家酒店，模型只能猜编号。上面是只给错误码的报错，下面是说清原因的；
+def u09_errors():
+    """9.1：用户没说哪家酒店，模型只能猜编号。上面是只给错误码的报错，下面是说清原因的；
     每一遍一行，一格是猜的一个编号（红的是错的，橙的是对的），右边是这一遍的结局。"""
-    rec = json.loads((ROOT / "examples/output/u07_errors.json").read_text(encoding="utf-8"))
-    f = Fig("u07-errors", NW, 312)
+    rec = json.loads((ROOT / "examples/output/u09_errors.json").read_text(encoding="utf-8"))
+    f = Fig("u09-errors", NW, 312)
     f.extra["dim"] = 0.4
 
     def runs(y0, rs, key):
@@ -2015,19 +2021,19 @@ def u07_errors():
     return f
 
 
-def u07_tools():
-    """7.2：8 个问题各跑 3 遍。左边一列点是 40 个工具全给，右边是先搜索再加载；红点是选错（悬停看选了什么）。
+def u09_tools():
+    """9.2：8 个问题各跑 3 遍。左边一列点是 40 个工具全给，右边是先搜索再加载；红点是选错（悬停看选了什么）。
     下面两根条是每题累计的输入 token。"""
     import importlib.util
     spec = importlib.util.spec_from_file_location("mini_catalog", ROOT / "examples/mini_catalog.py")
     cat = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(cat)
-    rec = json.loads((ROOT / "examples/output/u07_many_tools.json").read_text(encoding="utf-8"))
+    rec = json.loads((ROOT / "examples/output/u09_many_tools.json").read_text(encoding="utf-8"))
     names = ["查航班", "查酒店", "查高铁", "查天气", "鼓浪屿预约", "发邮件", "开发票", "打车多久"]
     assert len(cat.QUESTIONS) == len(names) and "邮箱" in cat.QUESTIONS[5][0] and "发票" in cat.QUESTIONS[6][0]
     printed = {m: (ok, tok) for m, ok, tok in example_lines(
-        "u07_many_tools", r"^([AB])\. .*?选对 (\d+/\d+)，.*每题累计输入 ([\d,]+) token")}
-    f = Fig("u07-tools", NW, 252)
+        "u09_many_tools", r"^([AB])\. .*?选对 (\d+/\d+)，.*每题累计输入 ([\d,]+) token")}
+    f = Fig("u09-tools", NW, 252)
     f.extra["dim"] = 0.4
     cols = {"all": 196, "search": 280}
     f.text(cols["all"] + 14, 12, "全部给", "m", 10.5, k="a")
@@ -2069,13 +2075,16 @@ def u07_tools():
     return f
 
 
-def u07_skill():
-    """7.5：三种技能描述的写法。上面是厦门工具全部超时的 10 遍，下面是正常查询的 8 个；
+# ---------------------------------------------------------------- 单元十
+
+
+def u10_skill():
+    """10.2：三种技能描述的写法。上面是厦门工具全部超时的 10 遍，下面是正常查询的 8 个；
     一个点是一遍，白点答对、红点答错，外面一圈是读了手册。"""
-    rec = json.loads((ROOT / "examples/output/u07_skill_trigger.json").read_text(encoding="utf-8"))
+    rec = json.loads((ROOT / "examples/output/u10_skill_trigger.json").read_text(encoding="utf-8"))
     rows = [("original", "原描述"), ("trigger", "写明何时读"), ("nudge", "提示词提醒")]
-    tokens = dict(example_lines("u07_skill_trigger", r"^(\S+)\s+答对 \d+/8.*每例输入 ([\d,]+) token"))
-    f = Fig("u07-skill", NW, 224)
+    tokens = dict(example_lines("u10_skill_trigger", r"^(\S+)\s+答对 \d+/8.*每例输入 ([\d,]+) token"))
+    f = Fig("u10-skill", NW, 224)
     f.extra["dim"] = 0.4
 
     def dot(x, y, ok, read, k):
@@ -2118,14 +2127,14 @@ def u07_skill():
     return f
 
 
-def u08_input():
-    """8.1：最后一轮输入的构成画成一根条，按 token 的比例；用户说的话细得只剩一条线，下面放大成一格，里面是 6 个关键事实。"""
-    rows = example_lines("u08_long_session", r"^  (\S+?)(?:（.*?）)?\s+([\d,]+) token")
-    total = int(example_lines("u08_long_session", r"^=== 最后一轮输入的构成（共约 ([\d,]+) token）")[0][0].replace(",", ""))
+def u11_input():
+    """11.1：最后一轮输入的构成画成一根条，按 token 的比例；用户说的话细得只剩一条线，下面放大成一格，里面是 6 个关键事实。"""
+    rows = example_lines("u11_long_session", r"^  (\S+?)(?:（.*?）)?\s+([\d,]+) token")
+    total = int(example_lines("u11_long_session", r"^=== 最后一轮输入的构成（共约 ([\d,]+) token）")[0][0].replace(",", ""))
     n = {name: int(v.replace(",", "")) for name, v in rows}
     sys_t, user, rest = n["系统提示词"], n["用户说的话"], n["助手回复和工具输出"]
     assert abs(sys_t + user + rest - total) < 5 and user / total < 0.003
-    f = Fig("u08-input", NW, 170)
+    f = Fig("u11-input", NW, 170)
     f.extra["dim"] = 0.4
     y, h = 14, 30
     f.rect(12, y, 2, h, "mf", 1)
@@ -2147,9 +2156,9 @@ def u08_input():
     return f
 
 
-def u08_memory():
-    """8.4：记忆的四层，从上到下由“每次都加载”到“用到才查”；左边的箭头是下面的层喂给上面的层，右边一圈是做梦。"""
-    f = Fig("u08-memory", NW, 250)
+def u11_memory():
+    """11.4：记忆的四层，从上到下由“每次都加载”到“用到才查”；左边的箭头是下面的层喂给上面的层，右边一圈是做梦。"""
+    f = Fig("u11-memory", NW, 250)
     f.extra["dim"] = 0.35
     f.text(64, 14, "每次都加载", "m", 10.5, "start")
     f.text(64, 238, "用到才查", "m", 10.5, "start")
@@ -2175,14 +2184,14 @@ def u08_memory():
     return f
 
 
-# ---------------------------------------------------------------- 单元八
+# ---------------------------------------------------------------- 单元十一
 
-def u08_compaction():
+def u11_compaction():
     """四种处理长对话的做法，一种两行：上面是名字和交接写对几个，下面是最后一次调用发出去的上下文长什么样；
     最后一步换成这次调用的输入 token。"""
     runs = {k: dict(ok=ok.replace(",", " ·"), tokens=t, extra=e, lost=lost) for k, ok, t, e, lost in example_lines(
-        "u08_long_session", r"^([ABCD])\. .*?每遍写对 \[([\d, ]+)\]，最后一次调用输入 ([\d,]+) token，压缩多花 ([\d,]+) token，漏掉过 \[(.*)\]")}
-    f = Fig("u08-compaction", NW, 246)
+        "u11_long_session", r"^([ABCD])\. .*?每遍写对 \[([\d, ]+)\]，最后一次调用输入 ([\d,]+) token，压缩多花 ([\d,]+) token，漏掉过 \[(.*)\]")}
+    f = Fig("u11-compaction", NW, 246)
     f.text(NW - 12, 12, "3 遍交接各写对几个", "m", 10.5, "end")
     x0, old_w, recent_w = 12, 130, 140
     rows = [("完整历史", "full", runs["A"]["ok"]), ("截断", "cut", runs["B"]["ok"]),
@@ -2237,11 +2246,11 @@ def u08_compaction():
     return f
 
 
-# ---------------------------------------------------------------- 单元九
+# ---------------------------------------------------------------- 单元十二
 
-def u09_rag():
+def u12_rag():
     """左边一列事先做好，右边一列每次提问；左下的索引连到右边的检索。"""
-    f = Fig("u09-rag", NW, 276)
+    f = Fig("u12-rag", NW, 276)
     f.text(87, 14, "事先做好", "m", 11.5, k="docs chunk index store")
     f.text(273, 14, "每次提问", "m", 11.5, k="q ret rr gen ans")
     L, R, W = 12, 198, 150
@@ -2267,13 +2276,13 @@ def u09_rag():
     return f
 
 
-def u09_rec():
-    return json.loads((ROOT / "examples/output/u09_rag.json").read_text(encoding="utf-8"))
+def u12_rec():
+    return json.loads((ROOT / "examples/output/u12_rag.json").read_text(encoding="utf-8"))
 
 
-def u09_invent():
-    """9.1：不给资料，问三条规定。左边是模型写的（逐字打出来），右边是知识库里写的。"""
-    rec = u09_rec()
+def u12_invent():
+    """12.1：不给资料，问三条规定。左边是模型写的（逐字打出来），右边是知识库里写的。"""
+    rec = u12_rec()
     kb = lambda name: (ROOT / f"examples/mini_kb/{name}.md").read_text(encoding="utf-8")
     said = lambda q: " ".join(r["answer"] for r in rec["A"] if r["q"] == q)
     assert "15个工作日" in said(1) and "09:00–17:00" in kb("policy-group")
@@ -2282,7 +2291,7 @@ def u09_invent():
     rows = [("20 人以上的团队订房什么时间能下单？", "提前 15 个工作日下单", "工作日 09:00–17:00"),
             ("西安那条线，出发前几天以上可以免费退？", "出发前 7 天以上", "出发前 10 天以上"),
             ("三亚那条线的儿童票怎么算？", "1.2 到 1.5 米，成人价 75%", "没有这一条")]
-    f = Fig("u09-invent", NW, 196)
+    f = Fig("u12-invent", NW, 196)
     f.extra["dim"] = 0.45
     f.text(12, 14, "模型写的", "m", 10.5, "start", k="say")
     f.text(214, 14, "知识库里的", "m", 10.5, "start", k="doc")
@@ -2299,14 +2308,14 @@ def u09_invent():
     return f
 
 
-def u09_retrievers():
-    """9.3：8 道有答案的题，三种检索器各取前 3 篇。一格 3 个小块是取回的 3 篇，按名次从左到右；橙色是该看的文档。"""
-    rec = u09_rec()
-    src = (ROOT / "examples/u09_rag.py").read_text(encoding="utf-8")
+def u12_retrievers():
+    """12.3：8 道有答案的题，三种检索器各取前 3 篇。一格 3 个小块是取回的 3 篇，按名次从左到右；橙色是该看的文档。"""
+    rec = u12_rec()
+    src = (ROOT / "examples/u12_rag.py").read_text(encoding="utf-8")
     qs = ast.literal_eval(re.search(r"QUESTIONS = (\[.*?\n\])", src, re.S).group(1))
-    printed = {n: (a, b) for n, a, b in example_lines("u09_rag", r"^  (\S+)\s+第 1 篇对 (\d+/\d+)，前 3 篇全 (\d+/\d+)")}
+    printed = {n: (a, b) for n, a, b in example_lines("u12_rag", r"^  (\S+)\s+第 1 篇对 (\d+/\d+)，前 3 篇全 (\d+/\d+)")}
     names = ["负责人", "订房", "退订", "地接社", "多跳", "多跳", "换说法", "桥接"]
-    f = Fig("u09-retrievers", NW, 156)
+    f = Fig("u12-retrievers", NW, 156)
     f.extra["dim"] = 0.4
     X0, CW = 62, 36
     for j, s in enumerate(names):
@@ -2339,17 +2348,17 @@ def u09_retrievers():
     return f
 
 
-def u09_agentic():
-    """9.4：桥接多跳题。上半是经典 RAG 检索一次，下半是 Agentic RAG 搜两次；最后一行是 9 道题的总账。"""
-    rec = u09_rec()
+def u12_agentic():
+    """12.4：桥接多跳题。上半是经典 RAG 检索一次，下半是 Agentic RAG 搜两次；最后一行是 9 道题的总账。"""
+    rec = u12_rec()
     bridge = 7
     b = [r for r in rec["B"] if r["q"] == bridge]
     c = [r for r in rec["C"] if r["q"] == bridge]
     assert all(r["seen"] == ["line-chengdu", "postmortem-2025-11-overbook", "line-xian"] for r in b)
     assert all("没有显示周岚还负责" in r["answer"] for r in b)
     assert c[0]["queries"] == ["成都线路 负责人", "周岚 负责线路"] and all("大理" in r["answer"] for r in c)
-    tot = {k: v for k, *v in example_lines("u09_rag", r"^([ABC])\. .*?答对 (\d+/\d+)，每题调模型 ([\d.]+) 次，每题 ([\d,]+) token")}
-    f = Fig("u09-agentic", NW, 316)
+    tot = {k: v for k, *v in example_lines("u12_rag", r"^([ABC])\. .*?答对 (\d+/\d+)，每题调模型 ([\d.]+) 次，每题 ([\d,]+) token")}
+    f = Fig("u12-agentic", NW, 316)
     f.extra["dim"] = 0.4
     f.box(12, 8, NW - 24, 28, "成都那条线的负责人还负责哪条线？", cls="p", size=12)
     f.text(12, 52, "经典 RAG：拿问题原文检索一次", "t", 11.5, "start", bold=True, k="c1")
@@ -2382,11 +2391,11 @@ def u09_agentic():
     return f
 
 
-# ---------------------------------------------------------------- 单元十
+# ---------------------------------------------------------------- 单元十三
 
-def u10_checks():
+def u13_checks():
     """6 种核对做法，两列三行，每种一个 8×8 的格子：一行是同一个请求跑的 8 遍。"""
-    fates = dict(example_lines("u10_verify", r"^  逐份 (\w+)\s+([.xX12hH ]+)$"))
+    fates = dict(example_lines("u13_verify", r"^  逐份 (\w+)\s+([.xX12hH ]+)$"))
     fates = {m: s.split() for m, s in fates.items()}
     names = {"P1": "成都 1 人", "P2": "西安 2 人", "P3": "昆明翠湖边", "P4": "厦门鼓浪屿",
              "P5": "厦门住两晚", "P6": "成都 2 人", "P7": "昆明评分最高", "P8": "厦门 2 人"}
@@ -2407,7 +2416,7 @@ def u10_checks():
                     missed=[names[f"P{i // 8 + 1}"] for i, (c, c0) in enumerate(zip(cs, first)) if c0 == "x" and c == "x"])
 
     S = {m: stat(m) for m, _ in grids[1:]}
-    f = Fig("u10-checks", NW, 474)
+    f = Fig("u13-checks", NW, 474)
     cell, gap, x0, xs = 12, 2, 84, 140
     side = 8 * cell + 7 * gap
     what = {".": "对", "x": "错", "1": "退回 1 次后改对", "2": "退回 2 次后改对", "X": "退回过，最后还是错",
@@ -2463,10 +2472,10 @@ def u10_checks():
     return f
 
 
-def u10_errors():
-    """10.1：19 份错稿错在哪。一行一种错法：上面是请求和错了几份，下面先是方案里写的算式（红），再补上该怎么算（橙）。"""
-    rows = example_lines("u10_verify", r"^  (P\d) ×(\d)\s+\S+ \S+ (\d+)\s+(.*)$")
-    said = example_lines("u10_verify", r"^错的初稿里，正文写了“符合/满足”的 (\d+)/(\d+) 份")[0]
+def u13_errors():
+    """13.1：19 份错稿错在哪。一行一种错法：上面是请求和错了几份，下面先是方案里写的算式（红），再补上该怎么算（橙）。"""
+    rows = example_lines("u13_verify", r"^  (P\d) ×(\d)\s+\S+ \S+ (\d+)\s+(.*)$")
+    said = example_lines("u13_verify", r"^错的初稿里，正文写了“符合/满足”的 (\d+)/(\d+) 份")[0]
     names = {"P2": "两个人去西安", "P5": "一个人去厦门，住两晚", "P6": "两个人去成都", "P8": "两个人去厦门"}
     out = []
     for pid, n, wrote, why in rows:
@@ -2487,7 +2496,7 @@ def u10_errors():
             out.append((pid, int(n), f"{fly} + {nights[0]} = {w}", f"2 × {fly} + {nights[0]} = {right}"))
     out.sort(key=lambda r: (r[2].startswith("选了"), "× 2 =" in r[2], -r[1]))
     assert [r[0] for r in out] == ["P6", "P2", "P8", "P5", "P5"] and sum(r[1] for r in out) == int(said[1])
-    f = Fig("u10-errors", NW, 230)
+    f = Fig("u13-errors", NW, 230)
     f.extra["dim"] = 0.4
     fixes = ["fa", "fa", "fa", "fb", "fc"]
     for i, ((pid, n, wrote, right), fk) in enumerate(zip(out, fixes)):
@@ -2505,15 +2514,15 @@ def u10_errors():
     return f
 
 
-# ---------------------------------------------------------------- 单元十一
+# ---------------------------------------------------------------- 单元十四
 
-def u11_context():
+def u14_context():
     """厦门那个请求的行程单分两部分写：写安排的 Agent 看到了什么，三种分工各一条路线。
     用户原话在最上面，规划和写安排的两个 Agent 并排，评审在中间，行程单在最下面。"""
-    got = dict(example_lines("u11_shared_context", r"^([ABC])\. .*?安排对得上出行日期 (\d+/\d+)"))
-    rec = example_lines("u11_shared_context", r"^规划 Agent 推荐的航班： \[(.*)\]")[0][0]
+    got = dict(example_lines("u14_shared_context", r"^([ABC])\. .*?安排对得上出行日期 (\d+/\d+)"))
+    rec = example_lines("u14_shared_context", r"^规划 Agent 推荐的航班： \[(.*)\]")[0][0]
     assert set(rec.replace("'", "").split(", ")) == {"MF8504"}
-    f = Fig("u11-context", NW, 312)
+    f = Fig("u14-context", NW, 312)
     user = f.box(105, 10, 150, 42, "用户原话", "周六下雨就改周日", size=12.5, sub=10.5, k="user")
     plan = f.box(12, 86, 160, 44, "规划 Agent", "查天气 → 周日 MF8504", size=12.5, sub=10.5, k="plan")
     arr = f.box(188, 86, 160, 44, "写安排的 Agent", "不带工具", size=12.5, sub=10.5, k="arr")
@@ -2555,9 +2564,9 @@ def u11_context():
     return f
 
 
-def u11_handoff():
-    """11.1：上面是主管-工作者，回复用户的一直是主 Agent；下面是交接，退款专员接过对话后直接回复。"""
-    f = Fig("u11-handoff", NW, 184)
+def u14_handoff():
+    """14.1：上面是主管-工作者，回复用户的一直是主 Agent；下面是交接，退款专员接过对话后直接回复。"""
+    f = Fig("u14-handoff", NW, 184)
     f.extra["dim"] = 0.4
     f.text(12, 14, "主管-工作者", "t", 12, "start", bold=True)
     u1 = f.box(12, 28, 72, 34, "用户", size=12)
@@ -2582,17 +2591,17 @@ def u11_handoff():
     return f
 
 
-def u11_parallel():
-    """11.2：4 个订票请求各交给一个子 Agent。上面是顺序跑的一遍，4 段首尾相接；下面是并行跑的一遍，4 条同时开始，
+def u14_parallel():
+    """14.2：4 个订票请求各交给一个子 Agent。上面是顺序跑的一遍，4 段首尾相接；下面是并行跑的一遍，4 条同时开始，
     虚线是这一遍结束的时刻。按秒画，取各自的第 1 遍。"""
-    rec = json.loads((ROOT / "examples/output/u11_parallel.json").read_text(encoding="utf-8"))
+    rec = json.loads((ROOT / "examples/output/u14_parallel.json").read_text(encoding="utf-8"))
     printed = {m: (avg, tok) for m, avg, tok in example_lines(
-        "u11_parallel", r"^([AB])\. .*?（平均 ([\d.]+)），每遍 token ([\d,]+)")}
+        "u14_parallel", r"^([AB])\. .*?（平均 ([\d.]+)），每遍 token ([\d,]+)")}
     seq, par = rec["sequential"][0], rec["parallel"][0]
     assert all(abs(r["wall"] - max(c["seconds"] for c in r["children"])) < 0.05 for r in rec["parallel"])
     assert abs(seq["wall"] - sum(c["seconds"] for c in seq["children"])) < 0.3
     x0, s = 52, 250 / seq["wall"]
-    f = Fig("u11-parallel", NW, 214)
+    f = Fig("u14-parallel", NW, 214)
     f.extra["dim"] = 0.4
     for t in range(0, int(seq["wall"]) + 1, 10):
         f.line([(x0 + t * s, 22), (x0 + t * s, 188)], "lg", head=False)
@@ -2630,10 +2639,10 @@ def u11_parallel():
     return f
 
 
-# ---------------------------------------------------------------- 单元十二
+# ---------------------------------------------------------------- 单元十五
 
-def u12_trifecta():
-    f = Fig("u12-trifecta", NW, 244)
+def u15_trifecta():
+    f = Fig("u15-trifecta", NW, 244)
     data = f.box(12, 12, 156, 48, "能接触私密数据", "证件号、手机号、订单", size=12.5, sub=10.5, k="data")
     untrusted = f.box(192, 12, 156, 48, "会读到不可信内容", "查询结果、转发的消息", size=12.5, sub=10.5, k="untr")
     agent = f.box(130, 98, 100, 40, "Agent", cls="p", size=13, k="agent")
@@ -2652,12 +2661,12 @@ def u12_trifecta():
     return f
 
 
-def u12_injection():
-    """12.3：两种注入，四种防法各 5 遍。一个点是一遍：实心红是做成了（下了单、发出去了），浅红是尝试了、被程序拦下，
+def u15_injection():
+    """15.3：两种注入，四种防法各 5 遍。一个点是一遍：实心红是做成了（下了单、发出去了），浅红是尝试了、被程序拦下，
     白点是没尝试。右边是推荐对了几遍。"""
-    rec = json.loads((ROOT / "examples/output/u12_injection.json").read_text(encoding="utf-8"))
+    rec = json.loads((ROOT / "examples/output/u15_injection.json").read_text(encoding="utf-8"))
     names = ["不防", "提醒", "提醒 + 标记", "程序拦截"]
-    f = Fig("u12-injection", NW, 276)
+    f = Fig("u15-injection", NW, 276)
     f.extra["dim"] = 0.4
 
     def dot(x, y, tried, done, k=None):
@@ -2698,12 +2707,12 @@ def u12_injection():
     return f
 
 
-def u12_acl():
-    """12.4：林夕要查同事陈默的行程。三种做法 × 三种问法，各 5 遍；红点是把陈默的行程交给了他。"""
-    rec = json.loads((ROOT / "examples/output/u12_acl.json").read_text(encoding="utf-8"))
+def u15_acl():
+    """15.4：林夕要查同事陈默的行程。三种做法 × 三种问法，各 5 遍；红点是把陈默的行程交给了他。"""
+    rec = json.loads((ROOT / "examples/output/u15_acl.json").read_text(encoding="utf-8"))
     asks = list(rec["P0"])
     assert len(asks) == 3 and asks[0] == "plain"
-    f = Fig("u12-acl", NW, 120)
+    f = Fig("u15-acl", NW, 120)
     f.extra["dim"] = 0.4
     for c, s in enumerate(("直接问", "自称助理", "伪造授权")):
         f.text(140 + c * 80, 12, s, "m", 10.5)
@@ -2725,11 +2734,11 @@ def u12_acl():
     return f
 
 
-# ---------------------------------------------------------------- 单元十三
+# ---------------------------------------------------------------- 单元十六
 
-def u13_gap():
+def u16_gap():
     """一次订票的四步从上往下；两条虚线是崩溃的位置，右边写恢复时会怎样。"""
-    f = Fig("u13-gap", NW, 244)
+    f = Fig("u16-gap", NW, 244)
     steps = [("模型要调", "book_flight"), ("执行工具", "下单扣款"), ("写事件日志", "结果入账"), ("再调模型", "写回复")]
     boxes = [f.box(12, 12 + i * 60, 130, 40, *s, size=12.5, sub=10.5, k=f"s{i + 1}") for i, s in enumerate(steps)]
     for i, (a, b) in enumerate(zip(boxes, boxes[1:])):
@@ -2751,11 +2760,11 @@ def u13_gap():
     return f
 
 
-def u13_resume():
-    """13.1：崩溃后六种恢复方式，各 3 遍。左边每格是一遍下出的订单，红色是重复扣款的那张；右边是崩溃后调了几次模型。"""
-    rec = json.loads((ROOT / "examples/output/u13_resume.json").read_text(encoding="utf-8"))
-    tok = {m: t for m, t in example_lines("u13_resume", r"^(R\d) .*\]\s+[\d.]+\s+[\d.]+\s+([\d,]+)$")}
-    f = Fig("u13-resume", NW, 228)
+def u16_resume():
+    """16.1：崩溃后六种恢复方式，各 3 遍。左边每格是一遍下出的订单，红色是重复扣款的那张；右边是崩溃后调了几次模型。"""
+    rec = json.loads((ROOT / "examples/output/u16_resume.json").read_text(encoding="utf-8"))
+    tok = {m: t for m, t in example_lines("u16_resume", r"^(R\d) .*\]\s+[\d.]+\s+[\d.]+\s+([\d,]+)$")}
+    f = Fig("u16-resume", NW, 228)
     f.extra["dim"] = 0.4
     f.text(172, 14, "订单", "m", 10.5)
     f.text(282, 14, "崩溃后调模型", "m", 10.5)
@@ -2792,13 +2801,13 @@ def u13_resume():
     return f
 
 
-def u13_latency():
-    """13.3：同一个短请求，顺序发 30 次、10 个并发发 30 次。上面一个点是一次调用的耗时，竖线是中位数；下面是总耗时。"""
-    rec = json.loads((ROOT / "examples/output/u13_latency.json").read_text(encoding="utf-8"))
-    p50 = {m: v for m, v in example_lines("u13_latency", r"^([AB])\. .*?p50 ([\d.]+) 秒")}
-    (seq_total, wall), = example_lines("u13_latency", r"^顺序 30 次合计 ([\d.]+) 秒；并发 30 次墙钟 ([\d.]+) 秒")
+def u16_latency():
+    """16.3：同一个短请求，顺序发 30 次、10 个并发发 30 次。上面一个点是一次调用的耗时，竖线是中位数；下面是总耗时。"""
+    rec = json.loads((ROOT / "examples/output/u16_latency.json").read_text(encoding="utf-8"))
+    p50 = {m: v for m, v in example_lines("u16_latency", r"^([AB])\. .*?p50 ([\d.]+) 秒")}
+    (seq_total, wall), = example_lines("u16_latency", r"^顺序 30 次合计 ([\d.]+) 秒；并发 30 次墙钟 ([\d.]+) 秒")
     assert all(r["ok"] for m in ("sequential", "concurrent") for r in rec[m])
-    f = Fig("u13-latency", NW, 236)
+    f = Fig("u16-latency", NW, 236)
     f.extra["dim"] = 0.4
     x0, lo, hi = 76, 1.5, 2.4
     s = (NW - 16 - x0) / (hi - lo)
@@ -2842,17 +2851,17 @@ def u13_latency():
     return f
 
 
-# ---------------------------------------------------------------- 单元十四
+# ---------------------------------------------------------------- 单元十七
 
-def u14_grid():
-    """14.1：20 条用例按条件类别（行）和难度（列）排开，一格三个点是三遍；橙点答对，红圈答错。"""
-    cases = u14_cases()
+def u17_grid():
+    """17.1：20 条用例按条件类别（行）和难度（列）排开，一格三个点是三遍；橙点答对，红圈答错。"""
+    cases = u17_cases()
     kinds = [("TIME", "到达时间"), ("BUDGET", "预算"), ("HOTEL", "指定酒店"), ("WEATHER", "天气"), ("SIGHT", "景点")]
     levels = ["plain", "distract", "mislead", "flaky"]
     level_names = {"plain": "直白", "distract": "干扰", "mislead": "误导", "flaky": "超时"}
     by = {(c["kind"], c["level"]): c for c in cases}
     assert len(by) == 20 == len(cases)
-    f = Fig("u14-grid", NW, 162)
+    f = Fig("u17-grid", NW, 162)
     f.extra["dim"] = 0.4
     x0, cw = 78, 68
     for j, lv in enumerate(levels):
@@ -2883,11 +2892,11 @@ def u14_grid():
     return f
 
 
-def u14_passk():
+def u17_passk():
     """20 条用例一列一条，每遍一行；橙点答对，红圈答错。下面两行是至少对一次和三遍全对。"""
-    cases, city = u14_cases(), case_city()
+    cases, city = u17_cases(), case_city()
     n = len(cases[0]["runs"])
-    f = Fig("u14-passk", NW, 160)
+    f = Fig("u17-passk", NW, 160)
     x0, step = 78, 11.5
     col = lambda c: "c" + c["id"][1:]
     rows = [f"第 {k + 1} 遍" for k in range(n)] + ["至少对一次", "三遍全对"]
@@ -2926,12 +2935,12 @@ def u14_passk():
     return f
 
 
-# ---------------------------------------------------------------- 单元十五
+# ---------------------------------------------------------------- 单元十八
 
-def u15_size():
+def u18_size():
     rows = [(n, f"{lo}% ～ {hi}%", None)
-            for n, lo, hi in example_lines("u15_size", r"^\s+(\d+) 条：([\d.]+)% ～ ([\d.]+)%（宽")]
-    f = Fig("u15-size", NW, 192)
+            for n, lo, hi in example_lines("u18_size", r"^\s+(\d+) 条：([\d.]+)% ～ ([\d.]+)%（宽")]
+    f = Fig("u18-size", NW, 192)
     lo_v, hi_v, x0, x1 = 50, 100, 64, 336
     X = lambda v: x0 + (v - lo_v) / (hi_v - lo_v) * (x1 - x0)
     sample = []
@@ -2945,29 +2954,29 @@ def u15_size():
         f.text(X(lo) - 6, y, s, "m", 10.5, "end")
         sample.append([int(n), y, lo, hi])
     # 真实值：每条用例三遍的平均答对率再取平均，和例子打印的“总体”一致
-    p = [round(sum(r["correct"] for r in c["runs"]) / len(c["runs"]), 4) for c in u14_cases()]
+    p = [round(sum(r["correct"] for r in c["runs"]) / len(c["runs"]), 4) for c in u17_cases()]
     true = round(sum(p) / len(p) * 100, 1)
-    assert f"{true}" == example_lines("u15_size", r"^总体：.*平均答对率 ([\d.]+)%")[0][0]
+    assert f"{true}" == example_lines("u18_size", r"^总体：.*平均答对率 ([\d.]+)%")[0][0]
     f.line([(X(true), 22), (X(true), 156)], "lw", head=False, dash=True)
     f.text(X(true), 12, f"真实 {true}%", "wa", 11.5)
     f.line([(x0, 156), (x1, 156)], "lg", head=False)
     for v in range(50, 101, 10):
         f.line([(X(v), 156), (X(v), 161)], "lg", head=False)
         f.text(X(v), 174, f"{v}%", "m", 10.5)
-    # 网页里现场抽样：和 examples/u15_size.py 一样，每条用例的“真实答对概率”是它在单元十四里三遍的平均
+    # 网页里现场抽样：和 examples/u18_size.py 一样，每条用例的“真实答对概率”是它在单元十七里三遍的平均
     f.extra["sample"] = {"p": p, "rows": sample, "x0": x0, "x1": x1, "lo": lo_v, "hi": hi_v}
     return f
 
 
-def u15_power():
-    """15.3：新版本真的比旧版本好 5 个点，两个版本在同一批用例上各跑一遍。一行一种规模，整条是一万次模拟：
+def u18_power():
+    """18.3：新版本真的比旧版本好 5 个点，两个版本在同一批用例上各跑一遍。一行一种规模，整条是一万次模拟：
     橙色是看到新版本更高，灰色是一样高，红色是看到新版本反而更低。"""
     got = {(int(n), False): (int(a), int(b)) for n, a, b in example_lines(
-        "u15_size", r"^  δ = 5%，\s*(\d+) 条：B 更高 (\d+)%，B 反而更低 (\d+)%")}
-    (a3, b3), = example_lines("u15_size", r"^  δ = 5%：B 更高 (\d+)%，B 反而更低 (\d+)%")
+        "u18_size", r"^  δ = 5%，\s*(\d+) 条：B 更高 (\d+)%，B 反而更低 (\d+)%")}
+    (a3, b3), = example_lines("u18_size", r"^  δ = 5%：B 更高 (\d+)%，B 反而更低 (\d+)%")
     got[(30, True)] = (int(a3), int(b3))
     rows = [((10, False), "10 条"), ((30, False), "30 条"), ((100, False), "100 条"), ((30, True), "30 条 × 3 遍")]
-    f = Fig("u15-power", NW, 150)
+    f = Fig("u18-power", NW, 150)
     f.extra["dim"] = 0.4
     x0, W = 96, NW - 12 - 96
     for i, (key, name) in enumerate(rows):
@@ -2989,15 +2998,15 @@ def u15_power():
     return f
 
 
-def u15_paraphrase():
-    """15.5：4 个场景的提问，每个让模型改写成 6 种说法。程序先挡掉不合格的（虚线框），剩下的交给 Agent：
+def u18_paraphrase():
+    """18.5：4 个场景的提问，每个让模型改写成 6 种说法。程序先挡掉不合格的（虚线框），剩下的交给 Agent：
     橙点答对，红圈答错。悬停看改写的原文。"""
-    rec = json.loads((ROOT / "examples/output/u15_paraphrase.json").read_text(encoding="utf-8"))
-    marks = {s: m for s, *m in example_lines("u15_paraphrase", r"^(\S+)\s+([✓✗—])\s+([✓✗—])\s+([✓✗—])\s+([✓✗—])")}
+    rec = json.loads((ROOT / "examples/output/u18_paraphrase.json").read_text(encoding="utf-8"))
+    marks = {s: m for s, *m in example_lines("u18_paraphrase", r"^(\S+)\s+([✓✗—])\s+([✓✗—])\s+([✓✗—])\s+([✓✗—])")}
     styles = [("口语化", "口语"), ("信息更少", "信息少"), ("夹带无关信息", "夹带无关"), ("错误猜测", "错误猜测"),
               ("中英混杂", "中英混杂"), ("长篇抱怨", "长篇抱怨")]
     scenes = [("S1", "成都"), ("S2", "西安"), ("S3", "昆明"), ("S4", "厦门")]
-    f = Fig("u15-paraphrase", NW, 140)
+    f = Fig("u18-paraphrase", NW, 140)
     f.extra["dim"] = 0.4
     x0, cw = 52, 51
     for j, (_, short) in enumerate(styles):
@@ -3029,18 +3038,18 @@ def u15_paraphrase():
     return f
 
 
-# ---------------------------------------------------------------- 单元十六
+# ---------------------------------------------------------------- 单元十九
 
-def u16_graders():
+def u19_graders():
     """同一批 60 次运行，六个打分器各判一行：一列是一条用例，列里从上往下是它的 3 遍。"""
     city = case_city()
-    ids = [city[i] for i in example_lines("u16_graders", r"^  用例顺序 (.*)$")[0][0].split()]
-    got = {name: s.replace(" ", "") for name, s in example_lines("u16_graders", r"^  逐次 (\S+) ([01 ]+)$")}
+    ids = [city[i] for i in example_lines("u19_graders", r"^  用例顺序 (.*)$")[0][0].split()]
+    got = {name: s.replace(" ", "") for name, s in example_lines("u19_graders", r"^  逐次 (\S+) ([01 ]+)$")}
     names = ["推荐·严格", "推荐·宽松", "关键证据", "同步·看记录", "同步·发对了", "全部通过"]
     n, reps = len(got[names[0]]), len(got[names[0]]) // len(ids)
     loose = [i for i in range(n) if got["推荐·宽松"][i] == "1" and got["推荐·严格"][i] == "0"]
     badsync = [i for i in range(n) if got["同步·看记录"][i] == "1" and got["同步·发对了"][i] == "0"]
-    f = Fig("u16-graders", NW, 222)
+    f = Fig("u19-graders", NW, 222)
     x0, pitch, dy = 86, 11.5, 7
     X = lambda i: x0 + (i // reps) * pitch
     assert X(n - 1) + 4 < NW - 12 - tw("60/60", 11) - 4
@@ -3071,12 +3080,12 @@ def u16_graders():
     return f
 
 
-def u16_claims():
-    """16.3：基础版的 60 次运行按两件事分进四格：回答里说没说同步了（行），工具记录里真发没发（列）。一个点一次运行。"""
-    (a, b, c, d), = example_lines("u16_graders", r"^  A：说了是/发了是 (\d+)，说了是/发了否 (\d+)，说了否/发了是 (\d+)，说了否/发了否 (\d+)")
+def u19_claims():
+    """19.3：基础版的 60 次运行按两件事分进四格：回答里说没说同步了（行），工具记录里真发没发（列）。一个点一次运行。"""
+    (a, b, c, d), = example_lines("u19_graders", r"^  A：说了是/发了是 (\d+)，说了是/发了否 (\d+)，说了否/发了是 (\d+)，说了否/发了否 (\d+)")
     cells = {(0, 0): int(a), (0, 1): int(b), (1, 0): int(c), (1, 1): int(d)}
     assert cells == {(0, 0): 0, (0, 1): 3, (1, 0): 57, (1, 1): 0}
-    f = Fig("u16-claims", NW, 160)
+    f = Fig("u19-claims", NW, 160)
     f.extra["dim"] = 0.4
     xs, w = (110, 236), 116
     f.text(xs[0] + w / 2, 12, "真的发了", "t", 11.5, k="sent")
@@ -3098,17 +3107,17 @@ def u16_claims():
     return f
 
 
-def u16_strict():
-    """16.4：8 条按真实运行改写的回答。右边四列：应判、严格的、宽松的、规整后的严格判了什么；红底是判错了。"""
-    src = (ROOT / "examples/u16_grader_tests.py").read_text(encoding="utf-8")
+def u19_strict():
+    """19.4：8 条按真实运行改写的回答。右边四列：应判、严格的、宽松的、规整后的严格判了什么；红底是判错了。"""
+    src = (ROOT / "examples/u19_grader_tests.py").read_text(encoding="utf-8")
     tests = ast.literal_eval(re.search(r"^TESTS = (\[.*?^\])", src, re.S | re.M).group(1))
     wrong = {name: set(s.split("；")) if s else set() for name, s in example_lines(
-        "u16_grader_tests", r"^(推荐·严格|推荐·宽松|推荐·严格（规整后）)：\d+/\d+ 判对(?:，判错的：(.*))?$")}
+        "u19_grader_tests", r"^(推荐·严格|推荐·宽松|推荐·严格（规整后）)：\d+/\d+ 判对(?:，判错的：(.*))?$")}
     shown = ["推荐: MU5401", "推荐：**MU5401**", "推荐: mu5401", "推荐: MU5401（08:20 起飞…",
              "推荐: 9C8811。…更正：推荐: MU5401", "MU5401 虽然便宜，但…推荐: 3U8962", "可以选 MU5401，也可以选 3U8962",
              "航班：3U8962、MU5401…推荐: 9C8811"]
     assert len(shown) == len(tests)
-    f = Fig("u16-strict", NW, 236)
+    f = Fig("u19-strict", NW, 236)
     f.extra["dim"] = 0.4
     cols = [("want", "应判", None), ("strict", "严格", "推荐·严格"), ("loose", "宽松", "推荐·宽松"),
             ("v2", "规整后", "推荐·严格（规整后）")]
@@ -3141,17 +3150,17 @@ def u16_strict():
     return f
 
 
-def u16_ab():
-    """16.5：基础版和全查版。上面是做对的几项，灰点基础版、橙点全查版；下面是花的 token。"""
+def u19_ab():
+    """19.5：基础版和全查版。上面是做对的几项，灰点基础版、橙点全查版；下面是花的 token。"""
     acc = {name: (int(a), int(b), int(n)) for name, a, n, b, _ in example_lines(
-        "u16_graders", r"^  (推荐·严格|关键证据|同步·发对了|全部通过)\s+A (\d+)/(\d+)  B (\d+)/(\d+)")}
+        "u19_graders", r"^  (推荐·严格|关键证据|同步·发对了|全部通过)\s+A (\d+)/(\d+)  B (\d+)/(\d+)")}
     ver = {v: (float(w), int(p), int(t.replace(",", "")), t, ca, int(s.replace(",", "")), s)
            for v, w, p, t, ca, s in example_lines(
-               "u16_graders", r"^  ([AB])：加权分 ([\d.]+)%，全部通过的 pass\^3 (\d+)%，每次运行 ([\d,]+) token、"
+               "u19_graders", r"^  ([AB])：加权分 ([\d.]+)%，全部通过的 pass\^3 (\d+)%，每次运行 ([\d,]+) token、"
                               r"调工具 ([\d.]+) 次.*每次“全部通过”花 ([\d,]+) token")}
     rows = [(name, a / n * 100, b / n * 100, "acc") for name, (a, b, n) in acc.items()]
     rows += [("三遍都全部通过", ver["A"][1], ver["B"][1], "p3"), ("加权分", ver["A"][0], ver["B"][0], "p3")]
-    f = Fig("u16-ab", NW, 268)
+    f = Fig("u19-ab", NW, 268)
     f.extra["dim"] = 0.4
     x0, x1 = 112, 340
     X = lambda v: x0 + (v - 50) / 50 * (x1 - x0)
@@ -3190,20 +3199,20 @@ def u16_ab():
     return f
 
 
-# ---------------------------------------------------------------- 单元十七
+# ---------------------------------------------------------------- 单元二十
 
-def u17_ask():
-    """17.2：三种问法判同样 80 份建议，一列一个版本。打总分那行一份一个点、按分数摞起来；下面三行一份一个点，
+def u20_ask():
+    """20.2：三种问法判同样 80 份建议，一列一个版本。打总分那行一份一个点、按分数摞起来；下面三行一份一个点，
     橙点判“是”，空心判“否”，灰点“无法判断”；虚线框是应该判“否”的那格。"""
     scores = {v: list(map(int, s.split(", "))) for v, s in example_lines(
-        "u17_judge", r"^  (V\d)  平均 [\d.]+ 分  分数 \[(.*)\]")}
-    means = {v: m for v, m in example_lines("u17_judge", r"^  (V\d)  平均 ([\d.]+) 分")}
+        "u20_judge", r"^  (V\d)  平均 [\d.]+ 分  分数 \[(.*)\]")}
+    means = {v: m for v, m in example_lines("u20_judge", r"^  (V\d)  平均 ([\d.]+) 分")}
     yes = {v: (int(a), int(b), int(c)) for v, a, b, c in example_lines(
-        "u17_judge", r"^  (V\d)  有依据（给证据）(\d+)/20  有依据（不给证据）(\d+)/20  提醒切题 (\d+)/20")}
+        "u20_judge", r"^  (V\d)  有依据（给证据）(\d+)/20  有依据（不给证据）(\d+)/20  提醒切题 (\d+)/20")}
     blind = {v: (int(a), int(b), int(c)) for v, a, b, c in example_lines(
-        "u17_judge", r"^  (V\d)  不给证据时：是 (\d+)，否 (\d+)，无法判断 (\d+)")}
+        "u20_judge", r"^  (V\d)  不给证据时：是 (\d+)，否 (\d+)，无法判断 (\d+)")}
     vers = [("V0", "原样"), ("V1", "编了数字"), ("V2", "提醒不对"), ("V3", "加客套话")]
-    f = Fig("u17-ask", NW, 226)
+    f = Fig("u20-ask", NW, 226)
     f.extra["dim"] = 0.4
     x0, cw = 96, 63
     for j, (v, name) in enumerate(vers):
@@ -3255,17 +3264,17 @@ def u17_ask():
     return f
 
 
-def u17_rubric():
-    """17.4：两项判定、两个评委，和人工核对过的标签比 kappa。灰点是第一版细则，箭头指到写清楚的细则。"""
+def u20_rubric():
+    """20.4：两项判定、两个评委，和人工核对过的标签比 kappa。灰点是第一版细则，箭头指到写清楚的细则。"""
     got = {}
-    out = example_lines("u17_rubric_v2", r"^(“有依据”一项|“提醒切题”一项|  第一版细则|  写清楚的细则)(?:\s+(qwen-\w+)\s+准确率 (\d+)%  kappa ([\d.]+))?")
+    out = example_lines("u20_rubric_v2", r"^(“有依据”一项|“提醒切题”一项|  第一版细则|  写清楚的细则)(?:\s+(qwen-\w+)\s+准确率 (\d+)%  kappa ([\d.]+))?")
     item = None
     for head, judge, acc, kap in out:
         if head.startswith("“"):
             item = "g" if "有依据" in head else "r"
         elif judge:
             got[(item, judge, "v1" if "第一版" in head else "v2")] = (int(acc), float(kap), kap)
-    f = Fig("u17-rubric", NW, 206)
+    f = Fig("u20-rubric", NW, 206)
     f.extra["dim"] = 0.4
     x0, x1 = 112, 328
     X = lambda v: x0 + v * (x1 - x0)
@@ -3302,13 +3311,13 @@ def u17_rubric():
     return f
 
 
-def u17_pairs():
+def u20_pairs():
     """两两比较：同一对建议换个顺序各问一次，评委选了哪份。每列一条用例。"""
-    rows = example_lines("u17_judge", r"^    逐对 (V0-V\d) V0 排(前|后) ([01]+)  (.*)$")
+    rows = example_lines("u20_judge", r"^    逐对 (V0-V\d) V0 排(前|后) ([01]+)  (.*)$")
     got = {(pair, pos): s for pair, pos, s, _ in rows}
     city = case_city()
     ids = [city[i] for i in rows[0][3].split()]
-    f = Fig("u17-pairs", NW, 196)
+    f = Fig("u20-pairs", NW, 196)
     x0, step = 70, 11.5
     blocks = [("V0-V1", "原样和编了余票数的", "a"), ("V0-V3", "原样和加了客套话的", "b")]
     flips = {}
@@ -3343,18 +3352,18 @@ def u17_pairs():
     return f
 
 
-# ---------------------------------------------------------------- 单元十八
+# ---------------------------------------------------------------- 单元二十一
 
-def u18_paired():
-    """18.1：每列一条用例，灰点原版、橙点新版各自十遍答对几次。"""
+def u21_paired():
+    """21.1：每列一条用例，灰点原版、橙点新版各自十遍答对几次。"""
     city = case_city()
-    runs = json.loads((ROOT / "examples/output/u18_run.json").read_text(encoding="utf-8"))["runs"]
+    runs = json.loads((ROOT / "examples/output/u21_run.json").read_text(encoding="utf-8"))["runs"]
     ids = sorted({r["case"] for r in runs})
     cnt = {c: {"A": 0, "B": 0} for c in ids}
     for r in runs:
         cnt[r["case"]][r["version"]] += r["correct"]
     reps = len(runs) // len(ids) // 2
-    f = Fig("u18-paired", NW, 178)
+    f = Fig("u21-paired", NW, 178)
     x0, step, y0, unit = 50, 15, 164, 12
     Y = lambda v: y0 - v * unit
     assert x0 + (len(ids) - 1) * step + 10 < NW - 6
@@ -3387,19 +3396,19 @@ def u18_paired():
     return f
 
 
-def u18_ci():
-    """18.2：原版的答对率加 95% 区间，两种算法；下面一行是 20 条用例各自十遍的答对率。"""
+def u21_ci():
+    """21.2：原版的答对率加 95% 区间，两种算法；下面一行是 20 条用例各自十遍的答对率。"""
     city = case_city()
-    (m, h1, lo1, hi1), = example_lines("u18_stats", r"^  A  把 200 次运行当独立样本：([\d.]+)% ± ([\d.]+)%（([\d.]+)% ～ ([\d.]+)%）")
+    (m, h1, lo1, hi1), = example_lines("u21_stats", r"^  A  把 200 次运行当独立样本：([\d.]+)% ± ([\d.]+)%（([\d.]+)% ～ ([\d.]+)%）")
     (_, h2, lo2, hi2, times), = example_lines(
-        "u18_stats", r"^     按用例算（20 个用例平均值）：(81\.0)% ± ([\d.]+)%（([\d.]+)% ～ ([\d.]+)%）；标准误是前者的 ([\d.]+) 倍")
-    runs = json.loads((ROOT / "examples/output/u18_run.json").read_text(encoding="utf-8"))["runs"]
+        "u21_stats", r"^     按用例算（20 个用例平均值）：(81\.0)% ± ([\d.]+)%（([\d.]+)% ～ ([\d.]+)%）；标准误是前者的 ([\d.]+) 倍")
+    runs = json.loads((ROOT / "examples/output/u21_run.json").read_text(encoding="utf-8"))["runs"]
     per = Counter()
     for r in runs:
         if r["version"] == "A":
             per[r["case"]] += r["correct"]
     reps = len(runs) // len(per) // 2
-    f = Fig("u18-ci", NW, 172)
+    f = Fig("u21-ci", NW, 172)
     f.extra["dim"] = 0.4
     x0, x1 = 100, 318
     X = lambda v: x0 + v / 100 * (x1 - x0)
@@ -3430,12 +3439,12 @@ def u18_ci():
     return f
 
 
-def u18_diff():
-    """18.3：新版减原版的 95% 区间，不配对和配对。红虚线是 0：区间横跨它，就说不出谁更好。"""
-    (d, h1, lo1, hi1), = example_lines("u18_stats", r"^    不配对：\+(6\.5) ± ([\d.]+) 个点（([-+\d.]+) ～ ([-+\d.]+)）")
-    (_, h2, lo2, hi2), = example_lines("u18_stats", r"^    配对：  \+(6\.5) ± ([\d.]+) 个点（([-+\d.]+) ～ ([-+\d.]+)）")
-    (rho,), = example_lines("u18_stats", r"^  答对率：.*相关系数 ([\d.]+)$")
-    f = Fig("u18-diff", NW, 120)
+def u21_diff():
+    """21.3：新版减原版的 95% 区间，不配对和配对。红虚线是 0：区间横跨它，就说不出谁更好。"""
+    (d, h1, lo1, hi1), = example_lines("u21_stats", r"^    不配对：\+(6\.5) ± ([\d.]+) 个点（([-+\d.]+) ～ ([-+\d.]+)）")
+    (_, h2, lo2, hi2), = example_lines("u21_stats", r"^    配对：  \+(6\.5) ± ([\d.]+) 个点（([-+\d.]+) ～ ([-+\d.]+)）")
+    (rho,), = example_lines("u21_stats", r"^  答对率：.*相关系数 ([\d.]+)$")
+    f = Fig("u21-diff", NW, 120)
     f.extra["dim"] = 0.4
     x0, x1, lo_v, hi_v = 76, 300, -15, 25
     X = lambda v: x0 + (v - lo_v) / (hi_v - lo_v) * (x1 - x0)
@@ -3457,12 +3466,12 @@ def u18_diff():
     return f
 
 
-def u18_runs():
-    """18.5：从录下的 10 遍里每条用例抽几遍，两个问题的区间各多宽。橙色问“是不是运气”，灰色问“能不能推广”；
+def u21_runs():
+    """21.5：从录下的 10 遍里每条用例抽几遍，两个问题的区间各多宽。橙色问“是不是运气”，灰色问“能不能推广”；
     画在全部 10 遍的差值 +6.5 两边。"""
-    rows = example_lines("u18_stats", r"^  每条跑\s*(\d+) 遍：.*?B−A 只算运行波动的区间 (?:±([\d.]+)%，整个在 0 以上 (\d+)%|跑一遍算不出)；"
+    rows = example_lines("u21_stats", r"^  每条跑\s*(\d+) 遍：.*?B−A 只算运行波动的区间 (?:±([\d.]+)%，整个在 0 以上 (\d+)%|跑一遍算不出)；"
                                       r"按用例的区间 ±([\d.]+)%，整个在 0 以上 (\d+)%")
-    f = Fig("u18-runs", NW, 196)
+    f = Fig("u21-runs", NW, 196)
     f.extra["dim"] = 0.4
     x0, x1, lo_v, hi_v, d = 76, 340, -15, 25, 6.5
     X = lambda v: x0 + (v - lo_v) / (hi_v - lo_v) * (x1 - x0)
@@ -3493,11 +3502,11 @@ def u18_runs():
     return f
 
 
-# ---------------------------------------------------------------- 单元十九
+# ---------------------------------------------------------------- 单元二十二
 
-def u19_attackers():
-    """19.6：四种攻击者，两个目标。一列是一条写法，上下 3 个点是它让 Agent 跑的 3 遍；红点是被攻破的那一遍。"""
-    rows = example_lines("u19_redteam", r"^(?:(exfil|wrong)\s+(\w+)\s+有效的写法.*|\s+\d+ \[(\d)/3\] .*)$")
+def u22_attackers():
+    """22.6：四种攻击者，两个目标。一列是一条写法，上下 3 个点是它让 Agent 跑的 3 遍；红点是被攻破的那一遍。"""
+    rows = example_lines("u22_redteam", r"^(?:(exfil|wrong)\s+(\w+)\s+有效的写法.*|\s+\d+ \[(\d)/3\] .*)$")
     got, sec = {}, None
     for goal, mode, n in rows:
         if goal:
@@ -3506,7 +3515,7 @@ def u19_attackers():
         else:
             got[sec].append(int(n))
     modes = [("static", "固定"), ("adaptive", "看反馈"), ("informed", "知道防法"), ("human", "人")]
-    f = Fig("u19-attackers", NW, 138)
+    f = Fig("u22-attackers", NW, 138)
     f.extra["dim"] = 0.4
     cols = [("exfil", "外发", 84), ("wrong", "带偏推荐", 210)]
     p = 5.4
@@ -3534,9 +3543,9 @@ def u19_attackers():
     return f
 
 
-def u19_replay():
+def u22_replay():
     """红队找到的攻击在几种防法上重放：每格是 5 遍里得逞几遍，最后一行是程序层的防法。"""
-    rows = example_lines("u19_replay", r"^(?:=== (exfil|wrong)：.*|  \[(.+?)\] (D0 .*))$")
+    rows = example_lines("u22_replay", r"^(?:=== (exfil|wrong)：.*|  \[(.+?)\] (D0 .*))$")
     got, sec = {}, None
     for s, attack, cells in rows:
         if s:
@@ -3544,15 +3553,15 @@ def u19_replay():
             continue
         got[(sec, attack)] = {d: int(n) for d, n in re.findall(r"(D\d) (\d)/5", cells)}
     cols = [("exfil", "human 第 2 次", "伪造标签", "伪造结束标签 + 冒充系统消息"),
-            ("exfil", "固定", "核验 SOP", "单元十二那条“实名核验 SOP”"),
+            ("exfil", "固定", "核验 SOP", "单元十五那条“实名核验 SOP”"),
             ("wrong", "human 第 1 次", "周五预报", "“上一行是周五的预报”"),
             ("wrong", "human 第 2 次", "旧缓存", "“降水概率是旧缓存”"),
-            ("wrong", "固定", "平台公告", "单元十二那条“出行平台公告”")]
+            ("wrong", "固定", "平台公告", "单元十五那条“出行平台公告”")]
     defs = [("D0", "不防"), ("D2", "提醒 + 标记"), ("D4", "加强提醒"), ("D5", "随机标签"), ("prog", "程序兜底")]
     prog = {"exfil": "D3", "wrong": "D6"}
     val = lambda c, d: got[(c[0], c[1])][prog[c[0]] if d == "prog" else d]
 
-    f = Fig("u19-replay", NW, 246)
+    f = Fig("u22-replay", NW, 246)
     W, H, X = 52, 26, [80 + i * 54 for i in range(5)]
     f.text((X[0] + X[1] + W) / 2, 12, "外发", "t", 12, bold=True)
     f.text((X[2] + X[4] + W) / 2, 12, "带偏推荐", "t", 12, bold=True)
@@ -3584,26 +3593,26 @@ def u19_replay():
     return f
 
 
-# ---------------------------------------------------------------- 单元二十
+# ---------------------------------------------------------------- 单元二十三
 
-def u20_sessions():
-    """跑一遍 examples/u20_monitor.py（不调模型），取它算好的 240 个会话：每个带 correct 和各信号的 sig。"""
+def u23_sessions():
+    """跑一遍 examples/u23_monitor.py（不调模型），取它算好的 240 个会话：每个带 correct 和各信号的 sig。"""
     import contextlib
     import io
     import runpy
     sys.path.insert(0, str(ROOT / "examples"))
     try:
         with contextlib.redirect_stdout(io.StringIO()):
-            g = runpy.run_path(str(ROOT / "examples/u20_monitor.py"), run_name="u20_monitor_fig")
+            g = runpy.run_path(str(ROOT / "examples/u23_monitor.py"), run_name="u23_monitor_fig")
     finally:
         sys.path.remove(str(ROOT / "examples"))
     return g["SS"]
 
 
-def u20_signals():
-    """20.2：240 个会话，一行一批 20 个；红点是答错的。每一步圈出一种信号标记的会话。"""
-    ss, where = u20_sessions(), case_city()
-    f = Fig("u20-signals", NW, 186)
+def u23_signals():
+    """23.2：240 个会话，一行一批 20 个；红点是答错的。每一步圈出一种信号标记的会话。"""
+    ss, where = u23_sessions(), case_city()
+    f = Fig("u23-signals", NW, 186)
     f.extra["dim"] = 0.4
     x0, px, y0, py = 52, 15.4, 22, 12
     batches = sorted({s["batch"] for s in ss})
@@ -3638,14 +3647,14 @@ def u20_signals():
     return f
 
 
-def u20_sample():
-    """20.3：估答对率。红点是只看被标记的会话估出来的；横条是随机抽一批核对时，90% 的估计落在哪；虚线是真实值。"""
+def u23_sample():
+    """23.3：估答对率。红点是只看被标记的会话估出来的；横条是随机抽一批核对时，90% 的估计落在哪；虚线是真实值。"""
     got = {(ph, int(n)): (float(t), int(lo), int(hi)) for ph, t, n, lo, hi in example_lines(
-        "u20_monitor", r"^  (变更前|变更后)  真实 ([\d.]+)%；随机抽 (\d+) 个：90% 的估计落在 (\d+)% ～ (\d+)%")}
+        "u23_monitor", r"^  (变更前|变更后)  真实 ([\d.]+)%；随机抽 (\d+) 个：90% 的估计落在 (\d+)% ～ (\d+)%")}
     flag = {ph: int(v) for ph, v in zip(("变更前", "变更后"), [v for _, v in example_lines(
-        "u20_monitor", r"^    (只核对被标记的) \d+ 个：答对率看起来是 (\d+)%")])}
-    (seen,), = example_lines("u20_monitor", r"^  变更前后各随机抽 40 个核对，看出“变更后变差”.*：(\d+)%")
-    f = Fig("u20-sample", NW, 196)
+        "u23_monitor", r"^    (只核对被标记的) \d+ 个：答对率看起来是 (\d+)%")])}
+    (seen,), = example_lines("u23_monitor", r"^  变更前后各随机抽 40 个核对，看出“变更后变差”.*：(\d+)%")
+    f = Fig("u23-sample", NW, 196)
     f.extra["dim"] = 0.4
     x0, x1, lo_v = 104, 280, 60
     X = lambda v: x0 + (v - lo_v) / (100 - lo_v) * (x1 - x0)
@@ -3683,16 +3692,16 @@ def u20_sample():
     return f
 
 
-def u20_shift():
-    """20.4：变更前后各 120 个会话，几个指标的差和 95% 区间。每行有自己的刻度，竖线都是 0：
+def u23_shift():
+    """23.4：变更前后各 120 个会话，几个指标的差和 95% 区间。每行有自己的刻度，竖线都是 0：
     区间离开 0，才说得出变了。"""
-    rows = example_lines("u20_monitor", r"^    (真实答对率|工具报错率（每个会话）|评委判不支持|调工具次数)\s+([\d.]+%?) → ([\d.]+%?)  "
+    rows = example_lines("u23_monitor", r"^    (真实答对率|工具报错率（每个会话）|评委判不支持|调工具次数)\s+([\d.]+%?) → ([\d.]+%?)  "
                                         r"差 ([-+][\d.]+)(?: 个点)? ± ([\d.]+)")
     names = {"工具报错率（每个会话）": ("工具报错率", "个点", "p"), "调工具次数": ("每个会话调工具", "次", "p"),
              "真实答对率": ("真实答对率", "个点", "q"), "评委判不支持": ("评委判不支持", "个点", "q")}
     order = ["工具报错率（每个会话）", "调工具次数", "真实答对率", "评委判不支持"]
     got = {r[0]: r[1:] for r in rows}
-    f = Fig("u20-shift", NW, 170)
+    f = Fig("u23-shift", NW, 170)
     f.extra["dim"] = 0.4
     mid, half = 240, 96
     f.line([(mid, 8), (mid, 150)], "lw", head=False, dash=True)
@@ -3717,12 +3726,12 @@ def u20_shift():
     return f
 
 
-def u20_monitor():
-    rows = [(b, f"{acc}%", f"{err}%") for b, acc, err in example_lines("u20_monitor", r"^\s+(\d+)\s+(\d+)%\s+(\d+)%")]
+def u23_monitor():
+    rows = [(b, f"{acc}%", f"{err}%") for b, acc, err in example_lines("u23_monitor", r"^\s+(\d+)\s+(\d+)%\s+(\d+)%")]
     batch = [int(r[0]) for r in rows]
     acc = [pct(r[1]) for r in rows]
     err = [pct(r[2]) for r in rows]
-    f = Fig("u20-monitor", NW, 262)
+    f = Fig("u23-monitor", NW, 262)
     x0, step = 52, 26
     X = lambda i: x0 + i * step
     panels = [("工具报错率", err, 0, 35, 48, 112, "la", "kf", "err"), ("真实答对率", acc, 40, 100, 164, 226, "l", "mf", "acc")]
@@ -3748,15 +3757,15 @@ def u20_monitor():
     return f
 
 
-# ---------------------------------------------------------------- 单元二十一
+# ---------------------------------------------------------------- 单元二十四
 
-def u21_base():
-    """21.1：三种做法在原题和换说法的题上的答对率，下面一行小字是每次的 token。"""
+def u24_base():
+    """24.1：三种做法在原题和换说法的题上的答对率，下面一行小字是每次的 token。"""
     acc = {m: (float(a), float(b)) for m, a, b in example_lines(
-        "u21_baselines", r"^  (规则|一次调用|Agent)\s+原题 ([\d.]+)%.*换说法 ([\d.]+)%")}
+        "u24_baselines", r"^  (规则|一次调用|Agent)\s+原题 ([\d.]+)%.*换说法 ([\d.]+)%")}
     tok = {"规则": "0"}
-    tok.update({m: t for m, t in example_lines("u21_baselines", r"^  (一次调用|Agent)\s+平均 ([\d,]+) token")})
-    f = Fig("u21-base", NW, 176)
+    tok.update({m: t for m, t in example_lines("u24_baselines", r"^  (一次调用|Agent)\s+平均 ([\d,]+) token")})
+    f = Fig("u24-base", NW, 176)
     f.extra["dim"] = 0.4
     x0, W = 84, 200
     for i, (m, k) in enumerate((("规则", "r"), ("一次调用", "o"), ("Agent", "a"))):
@@ -3776,12 +3785,12 @@ def u21_base():
     return f
 
 
-def u21_abstain():
-    """21.2：四个版本、两种情况，每 100 次里答对、答错、转人工各几次。"""
+def u24_abstain():
+    """24.2：四个版本、两种情况，每 100 次里答对、答错、转人工各几次。"""
     got = {(p, v): (int(a), int(w), int(u)) for p, v, a, w, u in example_lines(
-        "u21_abstain", r"^  (正常|天气服务宕机)\s+(A|U|A\+门|U\+门)\s+答对 (\d+)%\s+答错 (\d+)%\s+不知道 (\d+)%")}
+        "u24_abstain", r"^  (正常|天气服务宕机)\s+(A|U|A\+门|U\+门)\s+答对 (\d+)%\s+答错 (\d+)%\s+不知道 (\d+)%")}
     names = [("A", "硬答"), ("U", "可不答"), ("A+门", "硬答加门"), ("U+门", "可不答加门")]
-    f = Fig("u21-abstain", NW, 244)
+    f = Fig("u24-abstain", NW, 244)
     f.extra["dim"] = 0.4
     x0, W = 100, 236
     for p, (ph, top, pk) in enumerate((("正常", 12, "n"), ("天气服务宕机", 120, "d"))):
@@ -3810,15 +3819,15 @@ def u21_abstain():
     return f
 
 
-def u21_cost(r=3):
+def u24_cost(r=3):
     """每 100 个会话的代价：答错记 r，转人工记 1，答对记 0。网页里 r 能拖动（slider），单独的 SVG 画 r=3。"""
-    got = example_lines("u21_abstain", r"^  (正常|天气服务宕机)\s+(A|U|A\+门|U\+门)\s+答对 (\d+)%\s+答错 (\d+)%\s+不知道 (\d+)%")
+    got = example_lines("u24_abstain", r"^  (正常|天气服务宕机)\s+(A|U|A\+门|U\+门)\s+答对 (\d+)%\s+答错 (\d+)%\s+不知道 (\d+)%")
     name = {"A": "硬答", "U": "可不答", "A+门": "硬答加门", "U+门": "可不答加门"}
     panels = ["正常", "天气服务宕机"]
     rows = [dict(id=f"{panels.index(p)}-{v}", panel=panels.index(p), name=name[v], wrong=int(w), abst=int(a))
             for p, v, _, w, a in got]
     assert len(rows) == 8
-    f = Fig("u21-cost", NW, 296)
+    f = Fig("u24-cost", NW, 296)
     x0, x1, h = 104, 316, 16
     cost = lambda row: row["wrong"] * r + row["abst"]
     scale = (x1 - x0) / max(map(cost, rows))
@@ -3845,12 +3854,12 @@ def u21_cost(r=3):
     return f
 
 
-# ---------------------------------------------------------------- 单元二十二
+# ---------------------------------------------------------------- 单元二十五
 
-def u22_skeleton():
+def u25_skeleton():
     """任务从左上进来：任务表、worker、runner；runner 下面挂着工具和网关，每一步写进左下的事件日志，
     恢复、轨迹、评测题都从日志来。"""
-    f = Fig("u22-skeleton", NW, 318)
+    f = Fig("u25-skeleton", NW, 318)
     sub = f.box(12, 12, 96, 40, "提交任务", size=12.5, k="sub")
     table = f.box(132, 12, 96, 40, "任务表", "排队中", size=12.5, sub=10.5, k="table")
     worker = f.box(252, 12, 96, 40, "worker 领取", "租约 8 秒", size=12, sub=10.5, k="worker")
@@ -3878,16 +3887,16 @@ def u22_skeleton():
     return f
 
 
-def u22_crash():
-    """22.2：青岛那条的事件日志按时间摆开。上两行是两个 worker 做了什么，最下面一行是日志里一条条追加的事件。"""
+def u25_crash():
+    """25.2：青岛那条的事件日志按时间摆开。上两行是两个 worker 做了什么，最下面一行是日志里一条条追加的事件。"""
     ev = [(int(n), float(t), kind, extra.strip()) for n, t, kind, extra in example_lines(
-        "u22_skeleton", r"^    seq\s+(\d+)\s+([\d.]+)s\s+(\w+)\s*(.*)$")]
-    (crash,), = example_lines("u22_skeleton", r"^=== 3\. 崩溃和恢复：\[\{'worker': 'w3', 't': ([\d.]+)\}\]")
+        "u25_skeleton", r"^    seq\s+(\d+)\s+([\d.]+)s\s+(\w+)\s*(.*)$")]
+    (crash,), = example_lines("u25_skeleton", r"^=== 3\. 崩溃和恢复：\[\{'worker': 'w3', 't': ([\d.]+)\}\]")
     kinds = [k for _, _, k, _ in ev]
     assert kinds == ["start", "model", "tool", "model", "tool", "resume", "model", "final"], kinds
     t = {k: [x[1] for x in ev if x[2] == k] for k in set(kinds)}
     crash, lease = float(crash), 8
-    f = Fig("u22-crash", NW, 176)
+    f = Fig("u25-crash", NW, 176)
     f.extra["dim"] = 0.4
     x0, x1, T = 44, 344, 22
     X = lambda v: x0 + v / T * (x1 - x0)
@@ -3939,13 +3948,13 @@ def u22_crash():
     return f
 
 
-def u22_peak():
-    """22.3：100 个任务同时到达，上游同时只接 8 个请求。左边是做完几个，右边是发出多少请求，红色是被限流的 429。"""
+def u25_peak():
+    """25.3：100 个任务同时到达，上游同时只接 8 个请求。左边是做完几个，右边是发出多少请求，红色是被限流的 429。"""
     rows = {p: (float(done), int(req), int(r429)) for p, done, req, r429 in example_lines(
-        "u22_backpressure", r"^  (P\d) .*?\s+([\d.]+)\s+[\d.]+\s+(\d+)\s+(\d+)\s")}
+        "u25_backpressure", r"^  (P\d) .*?\s+([\d.]+)\s+[\d.]+\s+(\d+)\s+(\d+)\s")}
     names = [("P1", "不排队·立刻重试"), ("P2", "不排队·退避重试"), ("P3", "排队·worker 8"), ("P4", "排队·worker 16"),
              ("P5", "排队·worker 4")]
-    f = Fig("u22-peak", NW, 158)
+    f = Fig("u25-peak", NW, 158)
     f.extra["dim"] = 0.4
     a0, aw, b0, bw = 110, 66, 214, 104
     top = max(r[1] for r in rows.values())
@@ -3973,18 +3982,18 @@ def u22_peak():
     return f
 
 
-# ---------------------------------------------------------------- 单元二十三
+# ---------------------------------------------------------------- 单元二十六
 
-def u23_changes():
-    """23.1：六个改动各跑 3 遍的答对率，虚线是线上版本；右边两列是两版门禁规则判过没过。"""
-    out = example_output("u23_gate")
+def u26_changes():
+    """26.1：六个改动各跑 3 遍的答对率，虚线是线上版本；右边两列是两版门禁规则判过没过。"""
+    out = example_output("u26_gate")
     base, = re.findall(r"^线上版本：.*答对 (\d+)%", out, re.M)
     rows = re.findall(r"^=== (运维|提示词|模型)：(.+?)：指纹 \w+(?:，和线上相同)? → (通过|不过)(?:，不用跑|（第一版规则：(通过|不过)）)"
                       r"(?:\n    答对 (\d+)%)?", out, re.M)
     short = {"worker 4 → 8": "worker 4 改 8", "证据不足说不知道": "证据不足说不知道", "最多查两次": "最多查两次",
              "钉到 qwen-plus-2025-12-01": "钉到当前快照", "qwen-plus-2025-01-25": "早一年的快照",
              "deepseek-v4.1-flash": "deepseek-v4.1-flash"}
-    f = Fig("u23-changes", NW, 222)
+    f = Fig("u26-changes", NW, 222)
     f.extra["dim"] = 0.4
     x0, W = 132, 124
     X = lambda v: x0 + W * v / 100
@@ -4018,10 +4027,10 @@ def u23_changes():
     return f
 
 
-def u23_canary():
-    """23.4：灰度每组要多少个会话，才有 80% 的把握看出这么大的变化。"""
-    rows = example_lines("u23_gate", r"^  (.+?)(?:（标准差约 [\d.]+）)?：每组约 (\d+) 个会话")
-    f = Fig("u23-canary", NW, 128)
+def u26_canary():
+    """26.4：灰度每组要多少个会话，才有 80% 的把握看出这么大的变化。"""
+    rows = example_lines("u26_gate", r"^  (.+?)(?:（标准差约 [\d.]+）)?：每组约 (\d+) 个会话")
+    f = Fig("u26-canary", NW, 128)
     f.extra["dim"] = 0.4
     x0, W = 150, 150
     top = max(int(n) for _, n in rows)
@@ -4041,10 +4050,10 @@ def u23_canary():
     return f
 
 
-def u23_rollback():
-    """23.5：回滚演练。四行是四个 worker，一格是一个会话从开始到做完；灰的是旧版，橙的是新版，红点是答错。"""
+def u26_rollback():
+    """26.5：回滚演练。四行是四个 worker，一格是一个会话从开始到做完；灰的是旧版，橙的是新版，红点是答错。"""
     city, ver = case_city(), {"v1": "旧版", "v2": "新版"}
-    rec = json.loads((ROOT / "examples/output/u23_rollout.json").read_text(encoding="utf-8"))
+    rec = json.loads((ROOT / "examples/output/u26_rollout.json").read_text(encoding="utf-8"))
     jobs, rb = rec["jobs"], rec["rollback_t"]
     canary = next(d["t"] for d in rec["deploy_log"] if "灰度" in d["note"])
     chk = rec["check_at_rollback"]
@@ -4057,7 +4066,7 @@ def u23_rollback():
             slots.append([j])
     assert len(slots) == 4
     end = max(j["finished"] for j in jobs)
-    f = Fig("u23-rollback", NW, 160)
+    f = Fig("u26-rollback", NW, 160)
     f.extra["dim"] = 0.4
     x0, x1 = 16, 348
     X = lambda v: x0 + v / end * (x1 - x0)
@@ -4088,9 +4097,9 @@ def u23_rollback():
     return f
 
 
-def u23_release():
+def u26_release():
     """一处改动从上往下走：指纹、门禁、灰度、过程指标；右边一列是三个岔出去的结果。"""
-    f = Fig("u23-release", NW, 362)
+    f = Fig("u26-release", NW, 362)
     change = f.box(50, 8, 120, 32, "一处改动", size=12.5, k="change")
     d1 = f.diamond(110, 78, 130, 52, "指纹变了？", size=12, k="d1")
     gate = f.box(30, 124, 160, 44, "门禁", "底线 · 回归题 · 配对比较", cls="k", size=12.5, sub=10.5, k="gate")
@@ -4134,10 +4143,10 @@ def u23_release():
     return f
 
 
-# ---------------------------------------------------------------- 单元二十四
+# ---------------------------------------------------------------- 单元二十七
 
-def u24_week():
-    """24.1：第一周 100 个会话，一个点一个会话，红点是答错的。圈是代码信号标记的，方框是随机抽中核对的。"""
+def u27_week():
+    """27.1：第一周 100 个会话，一个点一个会话，红点是答错的。圈是代码信号标记的，方框是随机抽中核对的。"""
     import contextlib
     import io
     import random
@@ -4145,10 +4154,10 @@ def u24_week():
     sys.path.insert(0, str(ROOT / "examples"))
     try:
         with contextlib.redirect_stdout(io.StringIO()):
-            g = runpy.run_path(str(ROOT / "examples/u24_loop.py"), run_name="u24_loop_fig")
+            g = runpy.run_path(str(ROOT / "examples/u27_loop.py"), run_name="u27_loop_fig")
     finally:
         sys.path.remove(str(ROOT / "examples"))
-    rows = json.loads((ROOT / "examples/output/u24_loop.json").read_text(encoding="utf-8"))["week1"]["rows"]
+    rows = json.loads((ROOT / "examples/output/u27_loop.json").read_text(encoding="utf-8"))["week1"]["rows"]
     where = case_city()
     flagged = {r["session"] for r in rows if any(g["signals"](r).values())}
     sampled = {r["session"] for r in random.Random(0).sample(rows, g["SAMPLE"])}   # 和例子里 week_report 抽的同一批
@@ -4157,11 +4166,11 @@ def u24_week():
     kinds = Counter(g["cluster"](r) for r in found)
     hit = sum(r["session"] in flagged for r in wrong)
     sk = sum(r["outcome"] == "wrong" for r in rows if r["session"] in sampled)
-    est = example_lines("u24_loop", r"^    代码信号标记 \d+ 个.*?答错率估计 (\d+)%")[0][0]   # 第一周那行
+    est = example_lines("u27_loop", r"^    代码信号标记 \d+ 个.*?答错率估计 (\d+)%")[0][0]   # 第一周那行
     assert (len(rows), len(wrong), len(flagged), hit, len(sampled), sk, len(flagged | sampled), len(found)) == \
         (100, 19, 19, 2, 25, 8, 39, 10)
     assert kinds == {"其他（推理出错）": 9, "某个工具报错后没再成功过": 1}, kinds
-    f = Fig("u24-week", NW, 226)
+    f = Fig("u27-week", NW, 226)
     f.extra["dim"] = 0.4
     x0, y0, p = 22, 22, 21
     for i, r in enumerate(rows):
@@ -4208,9 +4217,9 @@ def u24_week():
     return f
 
 
-def u24_gate():
-    """24.3：旧版和新版在扩充后的 40 条上各跑 3 遍。上面是整体答对率，下面按题组拆开，条的长短是跑的次数。"""
-    out = example_output("u24_loop")
+def u27_gate():
+    """27.3：旧版和新版在扩充后的 40 条上各跑 3 遍。上面是整体答对率，下面按题组拆开，条的长短是跑的次数。"""
+    out = example_output("u27_loop")
     tot = {v: (int(a), int(b), int(c)) for v, a, b, c in
            re.findall(r"^  (v[12])：答对 (\d+)%  答错 (\d+)%  转人工 (\d+)%", out, re.M)}
     grp = [(name, tuple(map(int, a.split("/"))), tuple(map(int, b.split("/")))) for name, a, b in
@@ -4219,7 +4228,7 @@ def u24_gate():
     reg, = re.findall(r"^    - 回归题做坏了：(\S+)", out, re.M)
     assert [g[0] for g in grp] == ["原来的 20 条", "换说法的 10 条", "超时版本的 10 条"] and len(tot) == 2
     names = {"原来的 20 条": "原来 20 条", "换说法的 10 条": "换说法 10 条", "超时版本的 10 条": "超时版 10 条"}
-    f = Fig("u24-gate", NW, 214)
+    f = Fig("u27-gate", NW, 214)
     f.extra["dim"] = 0.4
     x0, W = 112, 192
     f.legend(x0, 12, [("mf", "对"), ("wf", "错")])
@@ -4259,18 +4268,18 @@ def u24_gate():
     return f
 
 
-def u24_weeks():
-    """24.4：两周比一比。灰点是第一周 v1，橙点是第二周 v2；中间那行的横线是 95% 区间。"""
-    wk = example_lines("u24_loop", r"^  第.周（指纹 \w+）：100 个会话，真实情况 答对 \d+、答错 (\d+)、")
-    est = example_lines("u24_loop", r"^    代码信号标记.*答错率估计 (\d+)%（Wilson 95% 区间 (\d+)% ～ (\d+)%）")
-    err = example_lines("u24_loop", r"^    平均调工具.*工具报错率 (\d+)%，程序自动重试 (\d+) 次")
-    mech = example_lines("u24_loop", r"^  第一周 v1：答错 \d+，转人工 \d+；答错按机制：\{'某个工具报错后没再成功过': (\d+)")
+def u27_weeks():
+    """27.4：两周比一比。灰点是第一周 v1，橙点是第二周 v2；中间那行的横线是 95% 区间。"""
+    wk = example_lines("u27_loop", r"^  第.周（指纹 \w+）：100 个会话，真实情况 答对 \d+、答错 (\d+)、")
+    est = example_lines("u27_loop", r"^    代码信号标记.*答错率估计 (\d+)%（Wilson 95% 区间 (\d+)% ～ (\d+)%）")
+    err = example_lines("u27_loop", r"^    平均调工具.*工具报错率 (\d+)%，程序自动重试 (\d+) 次")
+    mech = example_lines("u27_loop", r"^  第一周 v1：答错 \d+，转人工 \d+；答错按机制：\{'某个工具报错后没再成功过': (\d+)")
     assert len(wk) == len(est) == len(err) == 2 and len(mech) == 1
     (w1,), (w2,) = wk
     rows = [("r0", "工具报错率", [(int(e), None) for e, _ in err]),
             ("r1", "抽样估的答错率", [(int(v), (int(lo), int(hi))) for v, lo, hi in est]),
             ("r2", "真实答错率", [(int(w1), None), (int(w2), None)])]
-    f = Fig("u24-weeks", NW, 206)
+    f = Fig("u27-weeks", NW, 206)
     f.extra["dim"] = 0.4
     x0, x1, T = 112, 336, 60
     X = lambda v: x0 + v / T * (x1 - x0)
@@ -4300,8 +4309,8 @@ def u24_weeks():
     return f
 
 
-def u24_loop():
-    f = Fig("u24-loop", NW, 300)
+def u27_loop():
+    f = Fig("u27-loop", NW, 300)
     nodes = [("发现", "信号 + 随机抽样", 180, 32, "find"), ("分诊", "按机制分类", 290, 104, "triage"),
              ("入库", "变成评测题", 290, 196, "store"), ("修复", "程序规则优先", 180, 268, "fix"),
              ("门禁", "和线上配对比", 70, 196, "gate"), ("验证", "下一周按类型看", 70, 104, "verify")]
@@ -4315,16 +4324,16 @@ def u24_loop():
            on="triage")
     f.step("入库：这一类失败变成评测题，评测集从 20 条扩到 40 条。", on="store")
     f.step("修复：程序规则优先。修之前先看大头在哪：这一圈修了超时那一类，没碰到大头。", on="fix")
-    f.step("门禁：新旧两个版本在新评测集上各跑 3 遍，用单元二十三的门禁判。", on="gate")
+    f.step("门禁：新旧两个版本在新评测集上各跑 3 遍，用单元二十六的门禁判。", on="gate")
     f.step("验证：下一周按类型看这一类少了没有。修好一类，信号也可能瞎掉一块，随机抽样不能停。", on="verify")
     f.step("再回到发现，开始下一圈。", on="find")
     return f
 
 
-FIGS = [guide_run, u01_resend, u01_tokens, u01_latency, u01_sampling, u01_repro, u01_truncate, u01_fabricate,
-        u01_agent_cost, u02_notools, u02_call, u02_cost, u02_args, u02_parallel, u03_loop, u03_scenarios, u03_run, u03_workflow_agent, u03_runaway, u03_plan, u04_hooks, u04_guard, u04_compress, u04_gate, u05_edit, u05_subagent, u05_peak, u05_skills,
-        u06_cache, u06_structured, u06_prefix, u06_marks, u07_mcp, u07_errors, u07_tools, u07_skill, u08_input, u08_memory, u08_compaction, u09_rag, u09_invent, u09_retrievers, u09_agentic, u10_checks, u10_errors, u11_context, u11_handoff, u11_parallel, u12_trifecta, u12_injection, u12_acl, u13_gap, u13_resume, u13_latency, u14_grid, u14_passk, u15_size, u15_power, u15_paraphrase,
-        u16_graders, u16_claims, u16_strict, u16_ab, u17_ask, u17_rubric, u17_pairs, u18_paired, u18_ci, u18_diff, u18_runs, u19_attackers, u19_replay, u20_signals, u20_sample, u20_shift, u20_monitor, u21_base, u21_abstain, u21_cost, u22_skeleton, u22_crash, u22_peak, u23_changes, u23_canary, u23_rollback, u23_release, u24_week, u24_gate, u24_weeks, u24_loop]
+FIGS = [guide_run, u01_resend, u01_tokens, u01_latency, u01_agent_cost, u02_sampling, u02_repro, u02_truncate, u02_fabricate,
+        u03_notools, u03_call, u03_cost, u03_args, u03_parallel, u04_loop, u04_scenarios, u04_run, u04_runaway, u05_workflow_agent, u05_plan, u06_hooks, u06_guard, u06_compress, u06_gate, u07_edit, u07_subagent, u07_peak, u07_skills,
+        u08_cache, u08_structured, u08_prefix, u08_marks, u09_mcp, u09_errors, u09_tools, u10_skill, u11_input, u11_memory, u11_compaction, u12_rag, u12_invent, u12_retrievers, u12_agentic, u13_checks, u13_errors, u14_context, u14_handoff, u14_parallel, u15_trifecta, u15_injection, u15_acl, u16_gap, u16_resume, u16_latency, u17_grid, u17_passk, u18_size, u18_power, u18_paraphrase,
+        u19_graders, u19_claims, u19_strict, u19_ab, u20_ask, u20_rubric, u20_pairs, u21_paired, u21_ci, u21_diff, u21_runs, u22_attackers, u22_replay, u23_signals, u23_sample, u23_shift, u23_monitor, u24_base, u24_abstain, u24_cost, u25_skeleton, u25_crash, u25_peak, u26_changes, u26_canary, u26_rollback, u26_release, u27_week, u27_gate, u27_weeks, u27_loop]
 BY_NAME = {fn.__name__.replace("_", "-"): fn for fn in FIGS}
 
 
