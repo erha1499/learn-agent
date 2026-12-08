@@ -1031,7 +1031,7 @@ def u03_loop():
 
 
 def u03_run():
-    """S4 厦门那一遍：上面是模型和两个工具，下面是代码里的 messages 一条条长出来；
+    """厦门那一遍（S4）：上面是模型和两个工具，下面是代码里的 messages 一条条长出来；
     最后一步模型和工具让开，每组 messages 旁边写它发了几遍、一共占了多少输入 token。"""
     sys.path.insert(0, str(ROOT / "examples"))
     from mini_trip import TOOLS, execute
@@ -1120,7 +1120,7 @@ def u03_workflow_agent():
     """左右两列：Workflow 照写死的三步走，虚线框是它没做的查天气；Agent 先查天气再改查周日。"""
     f = Fig("u03-workflow-agent", NW, 270)
     f.text(92, 16, "Workflow：写死三步", "t", 12.5, bold=True)
-    f.text(268, 16, "Agent：S4 的一次运行", "t", 12.5, bold=True)
+    f.text(268, 16, "Agent：厦门的一次运行", "t", 12.5, bold=True)
     f.line([(180, 8), (180, 262)], "lg", head=False)
     left = [f.box(12, 38, 160, 36, "查周六的航班", size=12.5, k="w1"),
             f.box(12, 102, 160, 36, "查周六的酒店", size=12.5, k="w2"),
@@ -1134,7 +1134,7 @@ def u03_workflow_agent():
     for col, keys in ((left, ["w2", "w3", "w4"]), (right, ["a2", "a3", "a4"])):
         for (a, b), k in zip(zip(col, col[1:]), keys):
             f.line([(b.cx, a.y + a.h), b.t], k=k)
-    for k, say in [("w1 a1", "S4：周六下雨就改周日。Workflow 照写死的步骤先查周六的航班；Agent 先查周六、周日的天气，看到周六中到大雨。"),
+    for k, say in [("w1 a1", "厦门：周六下雨就改周日。Workflow 照写死的步骤先查周六的航班；Agent 先查周六、周日的天气，看到周六中到大雨。"),
                    ("w2 a2", "Workflow 接着查周六的酒店；Agent 决定改到周日，去查周日的航班。"),
                    ("w3 a3", "Workflow 写死的步骤到这里就让模型推荐，天气没查（虚线框）；Agent 拿着周日的航班表推荐。"),
                    ("w4 a4", "Workflow 推荐了周六上午到的 MF8502，5 遍全错；Agent 5 遍都推荐周日上午到的 MF8504。")]:
@@ -1219,7 +1219,7 @@ def u03_scenarios():
     for i, sid in enumerate(("S1", "S2", "S3", "S4")):
         r, y = rec[sid], 14 + i * 54
         assert r["pred"] == r["gold"] and not r["trace"][-1]["calls"]
-        f.text(12, y, f"{sid} {city[sid]}", "t", 12.5, "start", bold=True, k=f"s{i + 1}")
+        f.text(12, y, city[sid], "t", 12.5, "start", bold=True, k=f"s{i + 1}")
         for j, t in enumerate(r["trace"]):
             x, by = 12 + j * (w + gap), y + 24
             if t["calls"]:
@@ -1238,15 +1238,15 @@ def u03_scenarios():
                 f.warn.append(f"字出框：{s}")
             f.text(x + w / 2, by, s, "t", 11)
             f._wrap(start, k=f"s{i + 1}", mv=(-16, 0, j * 4))
-    f.step("S1、S2 只看航班就够了：查一次，下一轮就推荐。", on="s1 s2", show="s1 s2")
-    f.step("S3 的预算把机票和酒店绑在一起，它又去查了酒店。", on="s3", show="s3")
-    f.step("S4 一上来先查两天的天气，看到周六有雨，才去查周日的航班。", on="s4", show="s4")
+    f.step("成都、西安只看航班就够了：查一次，下一轮就推荐。", on="s1 s2", show="s1 s2")
+    f.step("昆明的预算把机票和酒店绑在一起，它又去查了酒店。", on="s3", show="s3")
+    f.step("厦门一上来先查两天的天气，看到周六有雨，才去查周日的航班。", on="s4", show="s4")
     f.step("4 个请求都推荐对了。查什么、查几次，是模型看情况定的。", on="s1 s2 s3 s4")
     return f
 
 
 def u03_runaway():
-    """3.4：S4 的工具全部超时，两种系统提示词各跑 5 遍。每一遍：调了几次工具（红格），停下来时最后一行写了什么。"""
+    """3.5：厦门那题（S4）的工具全部超时，两种系统提示词各跑 5 遍。每一遍：调了几次工具（红格），停下来时最后一行写了什么。"""
     rec = json.loads((ROOT / "examples/output/u03_runaway.json").read_text(encoding="utf-8"))
     f = Fig("u03-runaway", NW, 280)
     f.extra["dim"] = 0.4
@@ -1289,7 +1289,7 @@ def u03_runaway():
     calls = {x["tool_calls"] for x in rec["forced"]}
     assert len(calls) == 1
     n_empty, n_text = shapes.count("空着"), shapes.count("一句话")
-    f.step(f"S4 的三个工具全部超时，提示词原样：5 遍都试了 {calls.pop()} 次工具，然后自己停下。", on="t1", show="t1")
+    f.step(f"厦门那题的三个工具全部超时，提示词原样：5 遍都试了 {calls.pop()} 次工具，然后自己停下。", on="t1", show="t1")
     f.step(f"停下来时，最后一行一个编号都没有：{n_empty} 遍空着，{n_text} 遍写成一句话。程序分不清是“查不到”还是“格式写错了”。",
            on="t1 f1", show="f1")
     f.step("加一句“查不到就写 推荐: UNKNOWN，并说明还缺什么”：5 遍都按格式交了 UNKNOWN，还写清了缺什么。",
