@@ -3879,7 +3879,7 @@ def u22_skeleton():
 
 
 def u22_crash():
-    """22.2：C05 的事件日志按时间摆开。上两行是两个 worker 做了什么，最下面一行是日志里一条条追加的事件。"""
+    """22.2：青岛那条的事件日志按时间摆开。上两行是两个 worker 做了什么，最下面一行是日志里一条条追加的事件。"""
     ev = [(int(n), float(t), kind, extra.strip()) for n, t, kind, extra in example_lines(
         "u22_skeleton", r"^    seq\s+(\d+)\s+([\d.]+)s\s+(\w+)\s*(.*)$")]
     (crash,), = example_lines("u22_skeleton", r"^=== 3\. 崩溃和恢复：\[\{'worker': 'w3', 't': ([\d.]+)\}\]")
@@ -3895,8 +3895,8 @@ def u22_crash():
         f.line([(X(v), 18), (X(v), 140)], "lg", head=False)
         f.text(X(v), 154, f"{v} 秒", "m", 10)
     lanes = {"w3": 38, "w1": 80, "log": 122}
-    f.text(12, lanes["w3"], "w3", "t", 11.5, "start", bold=True)
-    f.text(12, lanes["w1"], "w1", "t", 11.5, "start", bold=True)
+    f.text(12, lanes["w3"], "先领", "t", 11, "start", bold=True)
+    f.text(12, lanes["w1"], "接手", "t", 11, "start", bold=True)
     f.text(12, lanes["log"], "日志", "m", 10.5, "start")
     # w3：开始、查航班、查酒店，然后崩溃；租约挂着，到期前没人能领
     y = lanes["w3"]
@@ -3932,10 +3932,10 @@ def u22_crash():
         f.rect(X(v) - 4 + seen[v] * 9, lanes["log"] - 6, 8, 12, "k" if kind == "tool" else "c", 2, k=k,
                tip=f"第 {n} 条：{kind}，{v} 秒")
         seen[v] += 1
-    f.step(f"worker w3 领走一个任务：查航班、查酒店，每个结果都先追加进事件日志。", on="a", show="a")
-    f.step(f"第二个工具结果写完，w3 崩溃。任务停在“运行中”，等 {lease} 秒的租约过期。", on="b", show="b")
-    f.step(f"{r} 秒，w1 领走它，从日志重放两次工具结果，不用再查。", on="c", show="c")
-    f.step(f"w1 调一次模型给出推荐，{end} 秒结束。", on="d", show="d")
+    f.step(f"一个 worker 领走任务：查航班、查酒店，每个结果都先追加进事件日志。", on="a", show="a")
+    f.step(f"第二个工具结果写完，它崩溃了。任务停在“运行中”，等 {lease} 秒的租约过期。", on="b", show="b")
+    f.step(f"{r} 秒，另一个 worker 接手，从日志重放两次工具结果，不用再查。", on="c", show="c")
+    f.step(f"接手的 worker 调一次模型给出推荐，{end} 秒结束。", on="d", show="d")
     return f
 
 
