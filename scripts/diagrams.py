@@ -2175,8 +2175,8 @@ def u08_compaction():
     f = Fig("u08-compaction", NW, 246)
     f.text(NW - 12, 12, "3 遍交接各写对几个", "m", 10.5, "end")
     x0, old_w, recent_w = 12, 130, 140
-    rows = [("A 完整历史", "full", runs["A"]["ok"]), ("B 截断", "cut", runs["B"]["ok"]),
-            ("C 朴素摘要", "free", runs["C"]["ok"]), ("D 结构化摘要", "fields", runs["D"]["ok"])]
+    rows = [("完整历史", "full", runs["A"]["ok"]), ("截断", "cut", runs["B"]["ok"]),
+            ("朴素摘要", "free", runs["C"]["ok"]), ("结构化摘要", "fields", runs["D"]["ok"])]
     for i, (label, kind, score) in enumerate(rows):
         k = "ABCD"[i]
         s = f"{k} s{k}"            # 示意部分：最后一步让给 token 条
@@ -2215,14 +2215,14 @@ def u08_compaction():
     f._wrap(start, k="sum", only=True)
     a_in, wan = n(runs["A"]["tokens"]), {f"{n(runs[k]['tokens']) / 1e4:.1f}" for k in "CD"}
     assert all(n(runs[k]["tokens"]) + n(runs[k]["extra"]) > a_in > n(runs[k]["tokens"]) for k in "CD") and len(wan) == 1
-    f.step("A 完整历史：什么都不删。橙色小块是 6 个关键事实，大多在最早的几轮。最后让它写交接，3 遍都写对 6 个。",
+    f.step("完整历史：什么都不删。橙色小块是 6 个关键事实，大多在最早的几轮。最后让它写交接，3 遍都写对 6 个。",
            on="A", show="A sA")
-    f.step(f"B 截断：只留最近 6 条，虚线是删掉的。事实跟着早先几轮一起丢了，3 遍只写对 "
+    f.step(f"截断：只留最近 6 条，虚线是删掉的。事实跟着早先几轮一起丢了，3 遍只写对 "
            f"{runs['B']['ok'].replace(' · ', '、')} 个，还编出了“7 天 6 晚、4 个人”。",
            on="B", show="B sB")
-    f.step("C 朴素摘要：让模型“总结一下”。有一遍交接漏了“不去九寨沟”。", on="C", show="C sC")
-    f.step("D 结构化摘要：指定保留事实、约束、已排除、待办，不留原始列表，3 遍交接都是 6 个全对。", on="D", show="D sD")
-    f.step(f"算上写摘要，C、D 这一次花的比完整历史还多。省下的是之后的每一轮：压缩后的输入约 {wan.pop()} 万 token，"
+    f.step("朴素摘要：让模型“总结一下”。有一遍交接漏了“不去九寨沟”。", on="C", show="C sC")
+    f.step("结构化摘要：指定保留事实、约束、已排除、待办，不留原始列表，3 遍交接都是 6 个全对。", on="D", show="D sD")
+    f.step(f"算上写摘要，两种摘要这一次花的都比完整历史多。省下的是之后的每一轮：压缩后的输入约 {wan.pop()} 万 token，"
            f"完整历史已经 {a_in:,}，还在涨。", on="A B C D sum", off="sA sB sC sD")
     return f
 
