@@ -102,6 +102,10 @@ nav{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;min-wi
 .toc .secs a:hover{background:none;color:var(--fg)}
 .toc .secs a.on{color:var(--fg)}
 html:not(.js) .toc .secs a.on{border-left-color:var(--acc)}
+/* 右边的阅读时间；读过的换成勾 */
+.toc a .t{flex:none;margin-left:auto;padding-left:8px;font-size:12px;font-weight:400;color:var(--mut);
+  font-variant-numeric:tabular-nums;white-space:nowrap}
+.toc a .t svg.i{width:14px;height:14px;margin-top:2px;color:var(--acc);stroke-width:2}
 .repo{flex:none;display:flex;align-items:center;gap:8px;height:48px;padding:0 20px;border-top:1px solid var(--line);
   font-size:13px;color:var(--mut);transition:color .15s var(--ease)}
 .repo:hover{color:var(--fg)}

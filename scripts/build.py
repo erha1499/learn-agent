@@ -29,6 +29,7 @@ import diagrams
 ROOT = Path(__file__).resolve().parent.parent
 CONTENT, SITE, OUT = ROOT / "content", ROOT / "scripts" / "site", ROOT / "docs" / "index.html"
 NAV_SKIP = ("小结", "做项目时", "面试常问", "自测", "延伸阅读", "导读")   # 这些二级标题不进导航
+CPM, STEP = 300, 15       # 估阅读时间：每分钟读多少字，图的每一步看多少秒
 
 BLOCK_START = re.compile(r"^(#{1,4} |```|\||>|!\[|\s*(-|\d+\.) )")
 FIGURE = re.compile(r"^!\[([^\]]*)\]\((img/[\w.-]+\.svg)\)\s*$")
@@ -79,6 +80,7 @@ class Unit:
     short: str = ""           # 冒号前的部分，用在导航和翻页
     part: str | None = None
     sections: list = field(default_factory=list)   # 导航里的二级标题 [(id, html)]
+    cost: dict = field(default_factory=dict)       # 导航里每一节的 id -> [字数, 图的步数]
     body: str = ""
 
 
@@ -146,6 +148,7 @@ class Renderer:
     def __init__(self, book, uid, num=0):
         self.book, self.uid, self.num = book, uid, num
         self.sections = []
+        self.cost, self.cur, self.steps = {}, None, 0   # 每节的分量、正在数的那一节、刚画的图有几步
         self.out = []
         self.deep = None          # 当前折叠块所在的标题级别
         self.quiz = False
@@ -153,9 +156,10 @@ class Renderer:
     def render(self, md):
         self.lines, self.i = md.split("\n"), 0
         while self.i < len(self.lines):
-            line = self.lines[self.i]
+            line, start = self.lines[self.i], self.i
             if re.match(r"^#{1,4} ", line):
                 self.heading(line)
+                continue
             elif line.startswith("```"):
                 self.code()
             elif line.startswith("|"):
@@ -170,8 +174,19 @@ class Renderer:
                 self.i += 1
             else:
                 self.para()
+            self.tally(self.lines[start:self.i])
         self.close_deep()
         return "\n".join(self.out)
+
+    def tally(self, lines):
+        """把一块正文的分量记到它所在的小节，导航里按它估阅读时间。「深入一层」可以跳过，不算。"""
+        if self.cur is None or self.deep is not None:
+            return
+        if lines and FIGURE.match(lines[0]):
+            self.cost[self.cur][1] += self.steps
+            return
+        text = re.sub(r"\]\([^)]*\)", "]", "\n".join(lines))
+        self.cost[self.cur][0] += len(re.sub(r"[\s|*`#>:\-]", "", text))
 
     def take_while(self, cond):
         start = self.i
@@ -215,6 +230,9 @@ class Renderer:
         self.out.append(f'<h{level} id="{hid}">{body}</h{level}>')
         if level == 2 and not title.startswith(NAV_SKIP):
             self.sections.append((hid, no, text))
+            self.cur, self.cost[hid] = hid, [0, 0]
+        elif level <= 2:
+            self.cur = None
 
     def code(self):
         self.i += 1
@@ -243,6 +261,7 @@ class Renderer:
         alt, src = FIGURE.match(self.lines[self.i]).groups()
         self.i += 1
         fig = diagrams.make(Path(src).stem)
+        self.steps = max(len(p["steps"]) for p in fig.paths)
         path = CONTENT / src
         if not path.exists() or path.read_text(encoding="utf-8") != fig.svg():
             sys.exit(f"{src} 不存在或和 diagrams.py 对不上，先跑 python scripts/diagrams.py")
@@ -343,7 +362,7 @@ def render_units(units, intro, book):
             head = f'<div class="part-intro" id="{pid}"><div class="part-name">{esc(u.part)}</div>{text}</div>'
         r = Renderer(book, u.uid, u.num)
         body = r.render(u.md)
-        u.sections = r.sections
+        u.sections, u.cost = r.sections, r.cost
         prev, nxt = units[k - 1] if k else None, units[k + 1] if k + 1 < len(units) else None
         page = lambda v, cls: (f'<a class="{cls}" href="#{v.uid}" title="{esc(v.name)}">'
                                f'{f"<span class=n>{v.num}</span>" if v.num else ""}{esc(v.short)}</a>')
@@ -354,7 +373,12 @@ def render_units(units, intro, book):
     return "\n".join(articles)
 
 
+def minutes(chars, steps):
+    return max(1, round(chars / CPM + steps * STEP / 60))
+
+
 def render_nav(units):
+    """单元和小节的右边是估计的阅读时间；app.js 把读过的小节换成勾，单元只算还没读的。"""
     out, last = [], None
     for u in units:
         if u.part != last:
@@ -362,10 +386,14 @@ def render_nav(units):
             if u.part:
                 out.append(f'<div class="group">{esc(u.part)}</div>')
         num = u.num or ""
+        mins = {hid: minutes(*u.cost[hid]) for hid, _, _ in u.sections}
+        total = f'<span class="t">{sum(mins.values())} 分钟</span>' if u.num and mins else ""
         out.append(f'<a class="u" href="#{u.uid}" data-unit="{u.uid}" title="{esc(u.name)}">'
-                   f'<span class="n">{num}</span><span>{esc(u.short)}</span></a>')
+                   f'<span class="n">{num}</span><span>{esc(u.short)}</span>{total}</a>')
         if u.sections:
-            links = "".join(f'<li><a href="#{hid}">{f"<span class=n>{no}</span>" if no else ""}<span>{text}</span></a></li>'
+            links = "".join(f'<li><a href="#{hid}" data-min="{mins[hid]}">'
+                            f'{f"<span class=n>{no}</span>" if no else ""}<span>{text}</span>'
+                            f'{f"<span class=t>{mins[hid]} 分钟</span>" if u.num else ""}</a></li>'
                             for hid, no, text in u.sections)
             out.append(f'<ol class="secs" data-unit="{u.uid}">{links}</ol>')
     return "".join(out)

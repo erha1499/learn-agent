@@ -48,6 +48,7 @@
       const uid = art.dataset.unit, label = art.dataset.label;
       $$(".toc .u").forEach((a) => a.classList.toggle("on", a.dataset.unit === uid));
       $$(".toc .secs").forEach((o) => o.classList.toggle("on", o.dataset.unit === uid));
+      stay = null;
       document.title = uid === "guide" ? "learn-agent" : `${label} · learn-agent`;
       barTitle.textContent = uid === "guide" ? "learn-agent" : label;
       revealInNav();
@@ -91,6 +92,7 @@
     let j = k;
     while (j >= 0 && heads[j].tagName !== "H2") j--;
     const h2 = heads[j];
+    track(heads.filter((h) => h.tagName === "H2"), h2);
     const id = head ? head.id : current.dataset.unit;
     if (id === spyId) return;
     spyId = id;
@@ -98,6 +100,44 @@
     const href = h2 ? "#" + h2.id : "";
     $$(".secs.on a").forEach((a) => a.classList.toggle("on", a.getAttribute("href") === href));
   }
+
+  /* 读过的小节：在一节里待够估计时间的四分之一（10～60 秒），再往下滚过它的结尾，就记下来。
+     目录里读过的小节换成勾，单元旁边的分钟数只算还没读的；全读过的单元也换成勾。跳转过去的不算。 */
+  const secLink = new Map($$(".toc .secs a[data-min]").map((a) => [decode(a.getAttribute("href").slice(1)), a]));
+  const CHECK = '<svg class="i" aria-label="读过"><use href="#i-check"/></svg>';
+  let read, stay = null;
+  try { read = new Set(JSON.parse(localStorage.getItem("read") || "[]")); } catch (e) { read = new Set(); }
+
+  function paintRead() {
+    secLink.forEach((a, id) => {
+      const done = read.has(id), t = $(".t", a);
+      a.classList.toggle("read", done);
+      if (t) t.innerHTML = done ? CHECK : `${a.dataset.min} 分钟`;
+    });
+    $$(".toc .u").forEach((u) => {
+      const t = $(".t", u);
+      if (!t) return;
+      const left = $$(`.secs[data-unit="${u.dataset.unit}"] a`)
+        .filter((a) => !read.has(decode(a.getAttribute("href").slice(1))))
+        .reduce((s, a) => s + +a.dataset.min, 0);
+      u.classList.toggle("read", !left);
+      t.innerHTML = left ? `${left} 分钟` : CHECK;
+    });
+  }
+
+  function track(h2s, h2) {
+    const k = h2s.indexOf(h2), now = Date.now();
+    if (stay && stay.k === k) return;
+    const a = stay && secLink.get(stay.id);
+    if (a && !pin && k > stay.k && !read.has(stay.id)
+        && now - stay.since >= Math.min(60, Math.max(10, a.dataset.min * 15)) * 1000) {
+      read.add(stay.id);
+      try { localStorage.setItem("read", JSON.stringify([...read])); } catch (e) {}
+      paintRead();
+    }
+    stay = { k, id: h2 ? h2.id : null, since: now };
+  }
+  paintRead();
 
   /* 小节目录左边那根线：标记滑到正在读的小节，线从上往下填到读到的位置（当前小节读了几成，就填它那一行的几成） */
   function rail() {
