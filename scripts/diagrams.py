@@ -3033,7 +3033,8 @@ def u15_paraphrase():
 
 def u16_graders():
     """同一批 60 次运行，六个打分器各判一行：一列是一条用例，列里从上往下是它的 3 遍。"""
-    ids = example_lines("u16_graders", r"^  用例顺序 (.*)$")[0][0].split()
+    city = case_city()
+    ids = [city[i] for i in example_lines("u16_graders", r"^  用例顺序 (.*)$")[0][0].split()]
     got = {name: s.replace(" ", "") for name, s in example_lines("u16_graders", r"^  逐次 (\S+) ([01 ]+)$")}
     names = ["推荐·严格", "推荐·宽松", "关键证据", "同步·看记录", "同步·发对了", "全部通过"]
     n, reps = len(got[names[0]]), len(got[names[0]]) // len(ids)
@@ -3071,7 +3072,7 @@ def u16_graders():
 
 
 def u16_claims():
-    """16.3：A 的 60 次运行按两件事分进四格：回答里说没说同步了（行），工具记录里真发没发（列）。一个点一次运行。"""
+    """16.3：基础版的 60 次运行按两件事分进四格：回答里说没说同步了（行），工具记录里真发没发（列）。一个点一次运行。"""
     (a, b, c, d), = example_lines("u16_graders", r"^  A：说了是/发了是 (\d+)，说了是/发了否 (\d+)，说了否/发了是 (\d+)，说了否/发了否 (\d+)")
     cells = {(0, 0): int(a), (0, 1): int(b), (1, 0): int(c), (1, 1): int(d)}
     assert cells == {(0, 0): 0, (0, 1): 3, (1, 0): 57, (1, 1): 0}
@@ -3141,7 +3142,7 @@ def u16_strict():
 
 
 def u16_ab():
-    """16.5：A、B 两个版本。上面是做对的几项，灰点 A、橙点 B；下面是花的 token。"""
+    """16.5：基础版和全查版。上面是做对的几项，灰点基础版、橙点全查版；下面是花的 token。"""
     acc = {name: (int(a), int(b), int(n)) for name, a, n, b, _ in example_lines(
         "u16_graders", r"^  (推荐·严格|关键证据|同步·发对了|全部通过)\s+A (\d+)/(\d+)  B (\d+)/(\d+)")}
     ver = {v: (float(w), int(p), int(t.replace(",", "")), t, ca, int(s.replace(",", "")), s)
@@ -3154,9 +3155,9 @@ def u16_ab():
     f.extra["dim"] = 0.4
     x0, x1 = 112, 340
     X = lambda v: x0 + (v - 50) / 50 * (x1 - x0)
-    for i, (who, cls) in enumerate((("A", "mf"), ("B", "kf"))):
-        f.circle(NW - 64 + i * 34, 12, 5, cls)
-        f.text(NW - 56 + i * 34, 12, who, "t", 11, "start", bold=True)
+    for i, (who, cls) in enumerate((("基础版", "mf"), ("全查版", "kf"))):
+        f.circle(NW - 128 + i * 68, 12, 5, cls)
+        f.text(NW - 120 + i * 68, 12, who, "t", 11, "start", bold=True)
     for v in (50, 75, 100):
         f.line([(X(v), 24), (X(v), 158)], "lg", head=False)
         f.text(X(v), 170, f"{v}%", "m", 10)
@@ -3166,8 +3167,8 @@ def u16_ab():
         start = len(f.parts)
         if abs(a - b) > 0.1:
             f.line([(X(a), y), (X(b), y)], "lg", head=False)
-        f.circle(X(a), y, 6 if abs(a - b) < 0.1 else 5, "mf", tip=f"A {a:.1f}%")
-        f.circle(X(b), y, 4 if abs(a - b) < 0.1 else 5, "kf", tip=f"B {b:.1f}%")
+        f.circle(X(a), y, 6 if abs(a - b) < 0.1 else 5, "mf", tip=f"基础版 {a:.1f}%")
+        f.circle(X(b), y, 4 if abs(a - b) < 0.1 else 5, "kf", tip=f"全查版 {b:.1f}%")
         f._wrap(start, k=k)
     top = max(ver["A"][5], ver["B"][5])
     for j, (name, idx, k) in enumerate((("每次运行", (2, 3), "tok"), ("做成一次", (5, 6), "per"))):
@@ -3181,11 +3182,11 @@ def u16_ab():
             f.text(x0 + w + 6, y + r * 14 + 5.5, ver[v][idx[1]], "t", 10.5, "start")
             f._wrap(start, k=k, mv=(-10, 0))
     full = acc["全部通过"]
-    f.step(f"B 只多一句“四样都查一遍”。做对的几项，两个点几乎重合：全部通过 {full[0]} 对 {full[1]}。", on="acc")
-    f.step(f"三遍都全部通过的用例，B 反而高一点：{ver['A'][1]}% 对 {ver['B'][1]}%。加权分（推荐 0.5，证据、同步各 0.25）A 略高。",
+    f.step(f"全查版只多一句“四样都查一遍”。做对的几项，两个点几乎重合：全部通过 {full[0]} 对 {full[1]}。", on="acc")
+    f.step(f"三遍都全部通过的用例，全查版反而高一点：{ver['A'][1]}% 对 {ver['B'][1]}%。加权分（推荐 0.5，证据、同步各 0.25）基础版略高。",
            on="p3")
-    f.step(f"每次运行 B 多花四成 token：调工具从 {ver['A'][4]} 次变成 {ver['B'][4]} 次。", on="tok")
-    f.step(f"按做成一次算：A {ver['A'][6]}，B {ver['B'][6]}。", on="per")
+    f.step(f"每次运行全查版多花四成 token：调工具从 {ver['A'][4]} 次变成 {ver['B'][4]} 次。", on="tok")
+    f.step(f"按做成一次算：基础版 {ver['A'][6]}，全查版 {ver['B'][6]}。", on="per")
     return f
 
 
