@@ -4042,7 +4042,8 @@ def u23_canary():
 
 
 def u23_rollback():
-    """23.5：回滚演练。四行是四个 worker，一格是一个会话从开始到做完；灰的是 v1，橙的是 v2，红点是答错。"""
+    """23.5：回滚演练。四行是四个 worker，一格是一个会话从开始到做完；灰的是旧版，橙的是新版，红点是答错。"""
+    city, ver = case_city(), {"v1": "旧版", "v2": "新版"}
     rec = json.loads((ROOT / "examples/output/u23_rollout.json").read_text(encoding="utf-8"))
     jobs, rb = rec["jobs"], rec["rollback_t"]
     canary = next(d["t"] for d in rec["deploy_log"] if "灰度" in d["note"])
@@ -4058,7 +4059,7 @@ def u23_rollback():
     end = max(j["finished"] for j in jobs)
     f = Fig("u23-rollback", NW, 160)
     f.extra["dim"] = 0.4
-    x0, x1 = 30, 348
+    x0, x1 = 16, 348
     X = lambda v: x0 + v / end * (x1 - x0)
     for v in range(0, int(end) + 1, 20):
         f.text(X(v), 150, f"{v} 秒", "m", 10)
@@ -4067,7 +4068,6 @@ def u23_rollback():
         f.text(X(t), 12, s, "wa" if k == "r" else "ka", 10.5, bold=True, k=k)
     for r, s in enumerate(slots):
         y = 36 + r * 26
-        f.text(12, y, f"w{r + 1}", "m", 10, "start")
         for j in s:
             k = "a" if j["phase"] == "A" else "c" if j["started"] > rb or j["phase"] == "C" else "b"
             if j["version"] == "v2" and j["finished"] > rb:
@@ -4077,14 +4077,14 @@ def u23_rollback():
                    "k" if j["version"] == "v2" else "c", 3)
             if not j["correct"]:
                 f.circle((X(j["started"]) + X(j["finished"])) / 2, y, 3, "wf")
-            f._wrap(start, k=k, tip=f"{j['case']}，{j['version']}，{j['started']}～{j['finished']} 秒，"
+            f._wrap(start, k=k, tip=f"{city.get(j['case'], j['case'])}，{ver[j['version']]}，{j['started']}～{j['finished']} 秒，"
                                    f"{'对' if j['correct'] else '错'}，调工具 {j['calls']} 次")
     v1, v2 = chk["v1"], chk["v2"]
-    f.step("上线 v1：4 个 worker，一格是一个会话从开始到做完，红点是答错。", on="a", show="a")
-    f.step(f"{canary} 秒打开灰度：新会话一半走 v2，橙色的就是。", on="b b", show="b")
-    f.step(f"{rb} 秒检查：v2 做完 {v2['n']} 个，平均调工具 {v2['calls']:.1f} 次、答错 {v2['wrong']} 个；"
-           f"同期 v1 是 {v1['calls']:.1f} 次、{v1['wrong']} 个。回滚。", on="r", show="r")
-    f.step("之后新会话全走 v1。正在跑的那个 v2 按自己的版本跑完，排队的改回了 v1。", on="c c2", show="c c2")
+    f.step("线上是旧版：4 个 worker 各占一行，一格是一个会话从开始到做完，红点是答错。", on="a", show="a")
+    f.step(f"{canary} 秒打开灰度：新会话一半走新版，橙色的就是。", on="b b", show="b")
+    f.step(f"{rb} 秒检查：新版做完 {v2['n']} 个，平均调工具 {v2['calls']:.1f} 次、答错 {v2['wrong']} 个；"
+           f"同期旧版是 {v1['calls']:.1f} 次、{v1['wrong']} 个。回滚。", on="r", show="r")
+    f.step("之后新会话全走旧版。正在跑的那个新版会话按自己的版本跑完，排队的改回了旧版。", on="c c2", show="c c2")
     return f
 
 
