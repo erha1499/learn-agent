@@ -388,6 +388,16 @@ def u14_cases():
     return json.loads((ROOT / "examples/output/u14_run.json").read_text(encoding="utf-8"))["cases"]
 
 
+def case_city():
+    """用例编号 -> 城市。正文和图里只说城市，不让读者记编号。"""
+    sys.path.insert(0, str(ROOT / "examples"))
+    try:
+        from mini_eval import CASES
+    finally:
+        sys.path.remove(str(ROOT / "examples"))
+    return {c["id"]: c["city"] for c in CASES}
+
+
 # ---------------------------------------------------------------- 导读
 
 def guide_run():
@@ -2856,7 +2866,7 @@ def u14_grid():
             city = re.search(r"去(\S+?)(?:[，。玩出住旅看过爬逛]|$)", c["question"]).group(1)
             for t, r in enumerate(c["runs"]):
                 cx = x0 + cw * j + cw / 2 + (t - 1) * 14
-                tip = f"{city}（{c['id']}）第 {t + 1} 遍：{'对' if r['correct'] else '推荐了 ' + r['pred']}"
+                tip = f"{city} 第 {t + 1} 遍：{'对' if r['correct'] else '推荐了 ' + r['pred']}"
                 dk = f"{'b' if kind == 'BUDGET' else 'r'}{t + 1}"      # 预算那行的点单独一组键，第 3 步只点亮它们
                 if r["correct"]:
                     f.circle(cx, y, 4.8, "kf", k=dk, tip=tip)
@@ -2875,7 +2885,7 @@ def u14_grid():
 
 def u14_passk():
     """20 条用例一列一条，每遍一行；橙点答对，红圈答错。下面两行是至少对一次和三遍全对。"""
-    cases = u14_cases()
+    cases, city = u14_cases(), case_city()
     n = len(cases[0]["runs"])
     f = Fig("u14-passk", NW, 160)
     x0, step = 78, 11.5
@@ -2892,7 +2902,8 @@ def u14_passk():
             v = ok[i] if i < n else (any(ok) if i == n else all(ok))
             hits += v
             cx = x0 + j * step
-            tip = f"{c['id']} 第 {i + 1} 遍：{'对' if v else '错'}" if i < n else f"{c['id']}：{n} 遍对了 {sum(ok)} 遍"
+            name = city[c["id"]]
+            tip = f"{name} 第 {i + 1} 遍：{'对' if v else '错'}" if i < n else f"{name}：{n} 遍对了 {sum(ok)} 遍"
             if v:
                 f.circle(cx, y, 4.8, "kf", k=f"{rk} {col(c)}", tip=tip)
             else:
@@ -2910,7 +2921,7 @@ def u14_passk():
     f.step(f"{n} 遍全对，就是 pass^{n}：{count['all']}/{total}。", on="all")
     shaky = [c for c in cases if 0 < sum(r["correct"] for r in c["runs"]) < n]
     hi, lo = round(count["any"] / total * 100), round(count["all"] / total * 100)
-    f.step(f"两行不一样的 {len(shaky)} 列（{'、'.join(c['id'] for c in shaky)}）时对时错：{hi}% 和 {lo}% 中间这 "
+    f.step(f"两行不一样的 {len(shaky)} 列（{'、'.join(city[c['id']] for c in shaky)}）时对时错：{hi}% 和 {lo}% 中间这 "
            f"{hi - lo} 个点就是它们。", on=" ".join(col(c) for c in shaky))
     return f
 
