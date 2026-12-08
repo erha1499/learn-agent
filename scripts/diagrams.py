@@ -4149,6 +4149,7 @@ def u24_week():
     finally:
         sys.path.remove(str(ROOT / "examples"))
     rows = json.loads((ROOT / "examples/output/u24_loop.json").read_text(encoding="utf-8"))["week1"]["rows"]
+    where = case_city()
     flagged = {r["session"] for r in rows if any(g["signals"](r).values())}
     sampled = {r["session"] for r in random.Random(0).sample(rows, g["SAMPLE"])}   # 和例子里 week_report 抽的同一批
     wrong = [r for r in rows if r["outcome"] == "wrong"]
@@ -4168,7 +4169,7 @@ def u24_week():
         k = None if r["outcome"] != "wrong" else "wn" if r["session"] not in flagged | sampled else \
             "wt" if g["cluster"](r) == "某个工具报错后没再成功过" else "wj"
         f.circle(x, y, 4, "wf" if k else "sf", k=k,
-                 tip=f"{r['session']} {r['case']}{'（超时）' if r['flaky'] else ''}：{'答成 ' + str(r['pred']) if k else '对'}")
+                 tip=f"{where.get(r['case'], '换说法的题')}{'（超时）' if r['flaky'] else ''}：{'答成 ' + str(r['pred']) if k else '对'}")
         if r["session"] in flagged:
             f.circle(x, y, 7.5, "la", k="f")
         if r["session"] in sampled:
@@ -4208,7 +4209,7 @@ def u24_week():
 
 
 def u24_gate():
-    """24.3：v1 和 v2 在扩充后的 40 条上各跑 3 遍。上面是整体答对率，下面按题组拆开，条的长短是跑的次数。"""
+    """24.3：旧版和新版在扩充后的 40 条上各跑 3 遍。上面是整体答对率，下面按题组拆开，条的长短是跑的次数。"""
     out = example_output("u24_loop")
     tot = {v: (int(a), int(b), int(c)) for v, a, b, c in
            re.findall(r"^  (v[12])：答对 (\d+)%  答错 (\d+)%  转人工 (\d+)%", out, re.M)}
@@ -4229,7 +4230,7 @@ def u24_gate():
         y = 38 + j * 17
         a, b, c = tot[v]
         start = len(f.parts)
-        f.text(x0 - 10, y, v, "m", 10.5, "end")
+        f.text(x0 - 10, y, "旧版" if v == "v1" else "新版", "m", 10.5, "end")
         f.rect(x0, y - 6, W * a / 100, 12, "mf", 2)
         f.rect(x0 + W * a / 100, y - 6, W * b / 100, 12, "wf", 2)
         f.text(x0 + 4, y, f"{a}%", "bg", 10.5, "start", bold=True)
@@ -4241,7 +4242,7 @@ def u24_gate():
         for j, (a, b, c) in enumerate(vs):
             y = top + j * 17
             start = len(f.parts)
-            f.text(x0 - 10, y, f"v{j + 1}", "m", 10.5, "end")
+            f.text(x0 - 10, y, ("旧版", "新版")[j], "m", 10.5, "end")
             f.rect(x0, y - 6, per * a, 12, "mf", 2)
             f.rect(x0 + per * a, y - 6, per * b, 12, "wf", 2)
             f.text(x0 + 4, y, str(a), "bg", 10.5, "start", bold=True)
@@ -4251,10 +4252,10 @@ def u24_gate():
                 f.text(x0 + per * (a + b + c) + 4, y, str(b), "wa", 10.5, "start", bold=True)
             f._wrap(start, k=k, tip=f"对 {a}，错 {b}" + (f"，转人工 {c}" if c else ""))
     (o1, o2), (t1, t2) = [(v1[0], v2[0]) for _, v1, v2 in (grp[0], grp[2])]
-    f.step(f"v1、v2 在扩充后的评测集上各跑 3 遍。v2 答对 {tot['v2'][0]}%，破了底线，门禁不过。", on="all")
+    f.step(f"旧版、新版在扩充后的评测集上各跑 3 遍。新版答对 {tot['v2'][0]}%，破了底线，门禁不过。", on="all")
     f.step(f"超时版本上，答对从 {t1} 次变成 {t2} 次：要修的那一类修好了。", on="g2")
     assert reg == "C08"
-    f.step(f"原来的 20 条上，v2 反而少对了 {o1 - o2} 次，还做坏了一道回归题。", on="g0")
+    f.step(f"原来的 20 条上，新版反而少对了 {o1 - o2} 次，还做坏了一道回归题。", on="g0")
     return f
 
 
