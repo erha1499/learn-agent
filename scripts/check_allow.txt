@@ -14,7 +14,7 @@
 24 | 门槛：记分卡的 token 上限 | 6,000
 26 | 门槛：门禁底线的 token 上限 | 6,000
 27 | 门槛：SLO 里的 token 上限 | 6,000
-30 | 换算：单元六 u06_harness 合并重复行后的 1,612 token，取整 | 1,600
+30 | 引用：Anthropic《Introducing Contextual Retrieval》，2024 年 9 月，知识库大小（单元十二） | 500
 02 | 引用：Thinking Machines《Defeating Nondeterminism in LLM Inference》，2025 年 9 月，前 102 个 token 都一样 | 102
 04 | 算术：预算 1000 减去翠湖边还有房的最便宜酒店 560 | 440
 01 | 引用：百炼 qwen-plus 公开价（2026-11），输入命中缓存每百万 token | 0.16
