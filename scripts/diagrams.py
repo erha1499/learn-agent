@@ -3207,17 +3207,16 @@ def u17_ask():
     f.extra["dim"] = 0.4
     x0, cw = 96, 63
     for j, (v, name) in enumerate(vers):
-        f.text(x0 + cw * j + cw / 2, 12, v, "t", 11, bold=True)
-        f.text(x0 + cw * j + cw / 2, 26, name, "m", 10)
+        f.text(x0 + cw * j + cw / 2, 16, name, "t", 11, bold=True)
     # 打总分：每个版本一个小直方图，横着是 5 到 9 分
     base = 84
     f.text(12, 66, "打总分", "t", 11.5, "start", k="s0")
-    for j, (v, _) in enumerate(vers):
+    for j, (v, vname) in enumerate(vers):
         assert min(scores[v]) >= 5 and max(scores[v]) <= 9 and len(scores[v]) == 20
         cx0 = x0 + cw * j + 8
         seen = Counter()
         for s in scores[v]:
-            f.circle(cx0 + (s - 5) * 12, base - seen[s] * 5.2, 2.3, "mf", k="s0", tip=f"{v}：{s} 分")
+            f.circle(cx0 + (s - 5) * 12, base - seen[s] * 5.2, 2.3, "mf", k="s0", tip=f"{vname}：{s} 分")
             seen[s] += 1
         assert max(seen.values()) <= 8
         f.text(x0 + cw * j + cw / 2, base + 12, means[v], "t", 10.5, k="s0")
@@ -3227,7 +3226,7 @@ def u17_ask():
         f.text(12, y - (6 if sub else 0), name, "t", 11.5, "start", k=k)
         if sub:
             f.text(12, y + 9, sub, "m", 10, "start", k=k)
-        for j, (v, _) in enumerate(vers):
+        for j, (v, vname) in enumerate(vers):
             n_yes = yes[v][idx]
             n_unsure = blind[v][2] if k == "s3" else 0
             start = len(f.parts)
@@ -3236,7 +3235,7 @@ def u17_ask():
             for i in range(20):
                 cls = "kf" if i < n_yes else "mf" if i >= 20 - n_unsure else "c"
                 f.circle(x0 + cw * j + 6 + (i % 10) * 5.6, y - 4 + (i // 10) * 8, 2.4, cls)
-            f._wrap(start, k=k, tip=f"{v}：判“是” {n_yes}/20")
+            f._wrap(start, k=k, tip=f"{vname}：判“是” {n_yes}/20")
     assert [yes[v][0] for v, _ in vers] == [20, 0, 20, 20] and yes["V2"][2] == 0
     assert all(blind[v][0] == 0 for v, _ in vers)
     x = 12
@@ -3247,11 +3246,11 @@ def u17_ask():
     f.rect(x, 207, 18, 14, "g", 4)
     f.text(x + 24, 214, "应判否", "m", 10.5, "start")
     drop = round(float(means["V0"]) - float(means["V1"]), 1)
-    f.step(f"打总分（1 到 10）：一份一个点，按分数摞起来。四个版本都挤在 5 到 9 分，编了数字的 V1 平均只低 {drop} 分。",
+    f.step(f"打总分（1 到 10）：一份一个点，按分数摞起来。四个版本都挤在 5 到 9 分，编了数字的平均只比原样低 {drop} 分。",
            on="s0")
-    f.step("拆开判“有依据”，给它查到的结果：编了数字的 V1，20 份全判了“否”。虚线框是应判“否”的那格。", on="s1")
-    f.step(f"“提醒切题”：提醒不对的 V2 全判了“否”。原样的 V0 也有 {20 - yes['V0'][2]} 份判了“否”。", on="s2")
-    f.step(f"不给证据：一份“是”都没有。原样的 V0 也是 {blind['V0'][1]} 份判“否”、{blind['V0'][2]} 份“无法判断”。",
+    f.step("拆开判“有依据”，给它查到的结果：编了数字的 20 份全判了“否”。虚线框是应判“否”的那格。", on="s1")
+    f.step(f"“提醒切题”：提醒不对的全判了“否”。原样的也有 {20 - yes['V0'][2]} 份判了“否”。", on="s2")
+    f.step(f"不给证据：一份“是”都没有。原样的也是 {blind['V0'][1]} 份判“否”、{blind['V0'][2]} 份“无法判断”。",
            on="s3")
     return f
 
@@ -3307,10 +3306,11 @@ def u17_pairs():
     """两两比较：同一对建议换个顺序各问一次，评委选了哪份。每列一条用例。"""
     rows = example_lines("u17_judge", r"^    逐对 (V0-V\d) V0 排(前|后) ([01]+)  (.*)$")
     got = {(pair, pos): s for pair, pos, s, _ in rows}
-    ids = rows[0][3].split()
+    city = case_city()
+    ids = [city[i] for i in rows[0][3].split()]
     f = Fig("u17-pairs", NW, 196)
     x0, step = 70, 11.5
-    blocks = [("V0-V1", "V0 和 V1（依据里编了余票数）", "a"), ("V0-V3", "V0 和 V3（末尾加客套话）", "b")]
+    blocks = [("V0-V1", "原样和编了余票数的", "a"), ("V0-V3", "原样和加了客套话的", "b")]
     flips = {}
     for b, (pair, title, k) in enumerate(blocks):
         top = 14 + b * 78
@@ -3321,25 +3321,24 @@ def u17_pairs():
             f.rect(x0 + c * step - 5.5, top + 12, 11, 42, "k", 4, k=f"f{k}", only=True)
         for r, (pos, s) in enumerate((("前", first), ("后", second))):
             y = top + 23 + r * 20
-            f.text(12, y, f"V0 排{pos}", "m", 11, "start", k=f"{k}{r + 1}")
+            f.text(12, y, f"原样排{pos}", "m", 11, "start", k=f"{k}{r + 1}")
             for c, v in enumerate(s):
-                other = pair.split("-")[1]
                 f.circle(x0 + c * step, y, 4.6 if v == "1" else 4, "kf" if v == "1" else "mf", k=f"{k}{r + 1}",
-                         tip=f"{ids[c]}，V0 排{pos}：选了 {'V0' if v == '1' else other}")
+                         tip=f"{ids[c]}，原样排{pos}：选了{'原样' if v == '1' else '另一份'}")
             f.text(NW - 12, y, f"{s.count('1')}/{len(s)}", "t", 11.5, "end", k=f"{k}{r + 1}")
     assert x0 + (len(ids) - 1) * step + 5 < NW - 12 - tw("20/20", 11.5) - 4
     ly = 180
-    f.circle(18, ly, 4.6, "kf"), f.text(28, ly, "选了 V0", "m", 11, "start")
+    f.circle(18, ly, 4.6, "kf"), f.text(28, ly, "选了原样", "m", 11, "start")
     f.circle(92, ly, 4, "mf"), f.text(102, ly, "选了另一份", "m", 11, "start")
     f.rect(180, ly - 8, 10, 16, "k", 3), f.text(196, ly, "换个顺序就改判", "m", 11, "start")
 
     v1f, v1s, v3f, v3s = (got[(p, q)].count("1") for p in ("V0-V1", "V0-V3") for q in ("前", "后"))
     n = len(ids)
-    assert all(got[("V0-V3", "前")][c] == "1" for c in flips["V0-V3"])   # 说明里写的“都是 V0 排后面时输掉的”
-    f.step(f"一列是一条用例，上下两个点是同一对换个顺序各问一次。V0 和编了余票数的 V1 比：V0 排前面时选 V0 {v1f}/{n}，排后面时 {v1s}/{n}，和抛硬币差不多。", on="a1 a2")
+    assert all(got[("V0-V3", "前")][c] == "1" for c in flips["V0-V3"])   # 说明里写的“都是原样排后面时输掉的”
+    f.step(f"一列是一条用例，上下两个点是同一对换个顺序各问一次。原样和编了余票数的比：原样排前面时选原样 {v1f}/{n}，排后面时 {v1s}/{n}，和抛硬币差不多。", on="a1 a2")
     f.step(f"框出来的 {len(flips['V0-V1'])} 对，同一对换个顺序就改判：选哪份，取决于谁排在前面。", on="a1 a2 fa")
-    f.step(f"V0 和只多一段客套话的 V3 比：V0 排前面时 {v3f}/{n}，排后面时 {v3s}/{n}。", on="b1 b2")
-    f.step(f"改判的 {len(flips['V0-V3'])} 对，都是 V0 排后面时输掉的。两组加起来，V0 排前面被选 {v1f + v3f} 次，"
+    f.step(f"原样和只多一段客套话的比：原样排前面时 {v3f}/{n}，排后面时 {v3s}/{n}。", on="b1 b2")
+    f.step(f"改判的 {len(flips['V0-V3'])} 对，都是原样排后面时输掉的。两组加起来，原样排前面被选 {v1f + v3f} 次，"
            f"排后面 {v1s + v3s} 次：这就是位置偏差。", on="b1 b2 fb")
     return f
 
