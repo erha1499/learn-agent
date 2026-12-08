@@ -3346,13 +3346,15 @@ def u17_pairs():
 # ---------------------------------------------------------------- 单元十八
 
 def u18_paired():
+    """18.1：每列一条用例，灰点原版、橙点新版各自十遍答对几次。"""
+    city = case_city()
     runs = json.loads((ROOT / "examples/output/u18_run.json").read_text(encoding="utf-8"))["runs"]
     ids = sorted({r["case"] for r in runs})
     cnt = {c: {"A": 0, "B": 0} for c in ids}
     for r in runs:
         cnt[r["case"]][r["version"]] += r["correct"]
     reps = len(runs) // len(ids) // 2
-    f = Fig("u18-paired", NW, 196)
+    f = Fig("u18-paired", NW, 178)
     x0, step, y0, unit = 50, 15, 164, 12
     Y = lambda v: y0 - v * unit
     assert x0 + (len(ids) - 1) * step + 10 < NW - 6
@@ -3360,9 +3362,9 @@ def u18_paired():
         f.line([(x0 - 10, Y(v)), (x0 + (len(ids) - 1) * step + 10, Y(v))], "lg", head=False)
         f.text(x0 - 16, Y(v), f"{v} 次" if v == 10 else str(v), "m", 10.5, "end")
     f.circle(x0, 14, 4, "mf", k="a")
-    f.text(x0 + 9, 14, "A 原版", "m", 11, "start", k="a")
-    f.circle(x0 + 70, 14, 4, "kf", k="b")
-    f.text(x0 + 79, 14, "B 加一句提示词", "m", 11, "start", k="b")
+    f.text(x0 + 9, 14, "原版", "m", 11, "start", k="a")
+    f.circle(x0 + 56, 14, 4, "kf", k="b")
+    f.text(x0 + 65, 14, "新版", "m", 11, "start", k="b")
     for j, c in enumerate(ids):
         x, a, b = x0 + j * step, cnt[c]["A"], cnt[c]["B"]
         d = " d" if a != b else ""
@@ -3370,24 +3372,24 @@ def u18_paired():
             f.line([(x, Y(a)), (x, Y(b))], "la" if b > a else "lw", head=False, k="d")
         f.circle(x - 3, Y(a), 3.8, "mf", k="a" + d)
         f.circle(x + 3, Y(b), 3.8, "kf", k="b" + d)
-        f.text(x, 182, c[1:], "ka" if b - a >= 5 else "m", 10, k="d" if d else None)
     for j, c in enumerate(ids):
-        f.hit(x0 + j * step - step / 2, 28, step, 166, f"{c}：A {cnt[c]['A']}/{reps} · B {cnt[c]['B']}/{reps}")
+        f.hit(x0 + j * step - step / 2, 28, step, 146, f"{city[c]}：原版 {cnt[c]['A']}/{reps} · 新版 {cnt[c]['B']}/{reps}")
     tot = {v: sum(cnt[c][v] for c in ids) / (len(ids) * reps) * 100 for v in "AB"}
     diff = [c for c in ids if cnt[c]["A"] != cnt[c]["B"]]
     gain = sum(cnt[c]["B"] - cnt[c]["A"] for c in ids)
     top = max(ids, key=lambda c: cnt[c]["B"] - cnt[c]["A"])
-    f.step(f"灰点是 A 原版：每条用例跑 {reps} 遍，答对几次。", on="a", show="a")
-    f.step(f"橙点是 B，加了一句提示词。合计 A {tot['A']:.1f}%，B {tot['B']:.1f}%；{len(ids) - len(diff)} 条两个点重合。",
+    f.step(f"一列是一条用例。灰点是原版：每条跑 {reps} 遍，答对几次。", on="a", show="a")
+    f.step(f"橙点是新版，加了一句提示词。合计原版 {tot['A']:.1f}%，新版 {tot['B']:.1f}%；{len(ids) - len(diff)} 条两个点重合。",
            on="b", show="b")
-    f.step(f"差别在 {len(diff)} 条上，多数是 B 更好，最多的一条 {top} 从 {cnt[top]['A']} 次变成 {cnt[top]['B']} 次。"
-           f"B 一共净多答对 {gain} 次；另外 {len(ids) - len(diff)} 条两个版本一模一样，这就是配对比较能把噪声去掉的原因。",
+    f.step(f"差别在 {len(diff)} 条上，多数是新版更好，最多的是{city[top]}那条，从 {cnt[top]['A']} 次变成 {cnt[top]['B']} 次。"
+           f"新版一共净多答对 {gain} 次；另外 {len(ids) - len(diff)} 条两个版本一模一样，这就是配对比较能把噪声去掉的原因。",
            on="d", show="d")
     return f
 
 
 def u18_ci():
-    """18.2：A 的答对率加 95% 区间，两种算法；下面一行是 20 条用例各自十遍的答对率。"""
+    """18.2：原版的答对率加 95% 区间，两种算法；下面一行是 20 条用例各自十遍的答对率。"""
+    city = case_city()
     (m, h1, lo1, hi1), = example_lines("u18_stats", r"^  A  把 200 次运行当独立样本：([\d.]+)% ± ([\d.]+)%（([\d.]+)% ～ ([\d.]+)%）")
     (_, h2, lo2, hi2, times), = example_lines(
         "u18_stats", r"^     按用例算（20 个用例平均值）：(81\.0)% ± ([\d.]+)%（([\d.]+)% ～ ([\d.]+)%）；标准误是前者的 ([\d.]+) 倍")
@@ -3417,11 +3419,11 @@ def u18_ci():
     seen = Counter()
     for c in sorted(per, key=lambda c: per[c]):           # 同样答对率的用例往上摞，一个点一条
         v = per[c] / reps * 100
-        f.circle(X(v), 136 - seen[v] * 4.4, 2, "mf", k="cases", tip=f"{c}：{per[c]}/{reps}")
+        f.circle(X(v), 136 - seen[v] * 4.4, 2, "mf", k="cases", tip=f"{city[c]}：{per[c]}/{reps}")
         seen[v] += 1
     full = sum(1 for c in per if per[c] == reps)
     assert max(seen.values()) <= 12 and full == 12
-    f.step(f"把 A 的 200 次运行当成 200 个独立样本：{m}% ± {h1}%。", on="c1", show="c1")
+    f.step(f"把原版的 200 次运行当成 200 个独立样本：{m}% ± {h1}%。", on="c1", show="c1")
     f.step(f"按用例算：± {h2}%，宽了 {times} 倍。", on="c2", show="c2")
     f.step(f"20 条用例各自十遍的答对率：{full} 条摞在 100%，其余散得很开。换一批用例，分数就跟着晃。",
            on="cases c2", show="cases")
@@ -3429,7 +3431,7 @@ def u18_ci():
 
 
 def u18_diff():
-    """18.3：B − A 的 95% 区间，不配对和配对。红虚线是 0：区间横跨它，就说不出谁更好。"""
+    """18.3：新版减原版的 95% 区间，不配对和配对。红虚线是 0：区间横跨它，就说不出谁更好。"""
     (d, h1, lo1, hi1), = example_lines("u18_stats", r"^    不配对：\+(6\.5) ± ([\d.]+) 个点（([-+\d.]+) ～ ([-+\d.]+)）")
     (_, h2, lo2, hi2), = example_lines("u18_stats", r"^    配对：  \+(6\.5) ± ([\d.]+) 个点（([-+\d.]+) ～ ([-+\d.]+)）")
     (rho,), = example_lines("u18_stats", r"^  答对率：.*相关系数 ([\d.]+)$")
@@ -3440,7 +3442,7 @@ def u18_diff():
     for v in (-10, 0, 10, 20):
         f.line([(X(v), 18), (X(v), 86)], "lw" if v == 0 else "lg", head=False, dash=v == 0)
         f.text(X(v), 100, f"{v:+d}" if v else "0", "wa" if v == 0 else "m", 10)
-    f.text(NW - 12, 100, "B − A，个点", "m", 10, "end")
+    f.text(NW - 12, 100, "新版多几个点", "m", 10, "end")
     for i, (name, lo, hi, h, k) in enumerate((("不配对", lo1, hi1, h1, "u"), ("配对", lo2, hi2, h2, "p"))):
         y = 32 + i * 34
         f.text(12, y, name, "t", 11.5, "start", k=k)
@@ -3451,7 +3453,7 @@ def u18_diff():
         f.text(X(float(hi)) + 6, y, f"± {h}", "t", 10.5, "start", bold=True, k=k)
     assert float(lo1) < 0 < float(lo2)
     f.step(f"不配对：两个分数各算各的，差值 +{d} ± {h1} 个点，横跨 0，说明不了什么。", on="u", show="u")
-    f.step(f"配对：每条用例先算 B 减 A，再对 20 个差值算区间。± {h2}，整个在 0 以上。", on="p", show="p")
+    f.step(f"配对：每条用例先算新版减原版，再对 20 个差值算区间。± {h2}，整个在 0 以上。", on="p", show="p")
     return f
 
 
@@ -3467,7 +3469,7 @@ def u18_runs():
     for v in (-10, 0, 10, 20):
         f.line([(X(v), 14), (X(v), 156)], "lw" if v == 0 else "lg", head=False, dash=v == 0)
         f.text(X(v), 170, f"{v:+d}" if v else "0", "wa" if v == 0 else "m", 10)
-    f.text(12, 170, "B 比 A", "m", 10.5, "start")
+    f.text(12, 170, "新版多", "m", 10.5, "start")
     got = {}
     for i, (k, luck, lp, gen, gp) in enumerate(rows):
         y, key = 28 + i * 36, f"k{k}"
@@ -3483,10 +3485,10 @@ def u18_runs():
     assert sorted(got) == [1, 3, 5, 10] and got[10][1] == got[10][3] == "100"
     f.legend(12, 186, [("kf", "是不是运气"), ("mf", "能不能推广")], r=4)
     assert d - float(got[5][0]) < 0 and d - float(got[5][2]) < 0 < d - float(got[10][2])
-    f.step("条是区间，整个在 0 右边才能说 B 更好。每条只跑 1 遍：能不能推广横跨 0，是不是运气算不出。",
+    f.step("条是区间，整个在 0 右边才能说新版更好。每条只跑 1 遍：能不能推广横跨 0，是不是运气算不出。",
            on="k1", show="k1")
-    f.step(f"跑 3 遍：两条都在 ±9 上下，只有 {got[3][1]}% 的情况能看出 B 更好。", on="k3", show="k3")
-    f.step(f"跑 5 遍：窄了一些，还是碰到 0，能看出 B 更好的只有 {got[5][1]}%。", on="k5", show="k5")
+    f.step(f"跑 3 遍：两条都在 ±9 上下，只有 {got[3][1]}% 的情况能看出新版更好。", on="k3", show="k3")
+    f.step(f"跑 5 遍：窄了一些，还是碰到 0，能看出新版更好的只有 {got[5][1]}%。", on="k5", show="k5")
     f.step("跑 10 遍：两条才都整个落在 0 右边。", on="k10", show="k10")
     return f
 
