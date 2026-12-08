@@ -3602,7 +3602,7 @@ def u20_sessions():
 
 def u20_signals():
     """20.2：240 个会话，一行一批 20 个；红点是答错的。每一步圈出一种信号标记的会话。"""
-    ss = u20_sessions()
+    ss, where = u20_sessions(), case_city()
     f = Fig("u20-signals", NW, 186)
     f.extra["dim"] = 0.4
     x0, px, y0, py = 52, 15.4, 22, 12
@@ -3617,7 +3617,7 @@ def u20_signals():
         for j, s in enumerate(row):
             x = x0 + j * px
             f.circle(x, y, 3.3, "sf" if s["correct"] else "wf", k=None if s["correct"] else "wrong",
-                     tip=f"{s['id']} {s['case']}：{'对' if s['correct'] else '答成 ' + str(s['pred'])}")
+                     tip=f"{where.get(s['case'], '换说法的题')}：{'对' if s['correct'] else '答成 ' + str(s['pred'])}")
             for k, name in sigs:
                 if s["sig"][name]:
                     f.circle(x, y, 6.2, "la", k=k, only=True)
