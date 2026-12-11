@@ -39,6 +39,8 @@ ESCAPE = re.compile(r"\\([\\`*_\[\]()#|>-])")
 LINK = re.compile(r"\[([^\]]+)\]\(([^)\s]+)\)")
 BOLD = re.compile(r"\*\*(.+?)\*\*")
 XREF = re.compile(r"(见 ?)(\d{1,2}\.\d{1,2})(?![\d.])|(?<![\d.])(\d{1,2}\.\d{1,2})( ?节)(?!点)")
+UREF = re.compile(r"单元([一二三四五六七八九十]+)((?:[、到][一二三四五六七八九十]+)*)")
+A_TAG = re.compile(r"<a\b[^>]*>.*?</a>")
 SECNUM = re.compile(r"^(\d{1,2}\.\d{1,2}) ")
 UNITNAME = re.compile(r"^单元\S+ ")
 # 一格里只有数字（可带单位、分数、区间、括号里的百分比）的列右对齐，方便上下比较
@@ -51,6 +53,19 @@ STASH = re.compile(r"\x00(\d+)\x00")
 CJK = re.compile(r"[　-〿一-鿿＀-￯]")
 
 esc = html.escape
+
+
+def cn_num(s):
+    """中文数字（一到九十九）转整数，解析不了返回 None。"""
+    d = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9}
+    if s == "十":
+        return 10
+    if "十" in s:
+        a, b = s.split("十", 1)
+        if (a and a not in d) or (b and b not in d):
+            return None
+        return (d[a] if a else 1) * 10 + (d[b] if b else 0)
+    return d.get(s)
 
 
 def slug(text):
@@ -89,6 +104,7 @@ class Book:
 
     def __init__(self, units, answers):
         self.files = {u.file: u.uid for u in units}
+        self.by_num = {u.num: u.uid for u in units if u.num}
         self.answers = answers
         self.cited = set()        # 正文提到过的 uNN_*.py
         self.missing = []         # 没有答案的自测题
@@ -116,7 +132,9 @@ class Book:
         text = esc(text, quote=False)
         text = LINK.sub(self._link, text)
         text = BOLD.sub(r"<b>\1</b>", text)
+        text = A_TAG.sub(lambda m: keep(m.group(0)), text)
         text = XREF.sub(self._xref, text)
+        text = UREF.sub(self._uref, text)
         while STASH.search(text):
             text = STASH.sub(lambda m: stash[int(m.group(1))], text)
         return text
@@ -134,6 +152,17 @@ class Book:
         self.xrefs.add(num)
         link = f'<a href="#\x01{num}\x01">{num}</a>'      # 全书渲染完再换成真实 id
         return f"{m.group(1)}{link}" if m.group(1) else f"{link}{m.group(4)}"
+
+    def _uref(self, m):
+        first, rest = m.group(1), m.group(2)
+        n = cn_num(first)
+        if n not in self.by_num:
+            return m.group(0)
+        out = f'<a href="#{self.by_num[n]}">单元{first}</a>'
+        for sep, token in re.findall(r"([、到])([一二三四五六七八九十]+)", rest):
+            k = cn_num(token)
+            out += f'{sep}<a href="#{self.by_num[k]}">{token}</a>' if k in self.by_num else sep + token
+        return out
 
     def resolve_xrefs(self, page):
         lost = sorted(self.xrefs - self.secnum.keys())

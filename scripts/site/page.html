@@ -9,7 +9,12 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23c6613f'/%3E%3Cpath d='M22.4 11.2A8 8 0 1 0 24 16' fill='none' stroke='%23faf9f5' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M22.4 5.6v5.6h-5.6' fill='none' stroke='%23faf9f5' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <script>
 document.documentElement.classList.add("js");
-try { var t = localStorage.getItem("theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; } catch (e) {}
+try {
+  var t = localStorage.getItem("theme");
+  if (t === "dark" || t === "light") document.documentElement.dataset.theme = t;
+  var dark = t === "dark" || (!t && matchMedia("(prefers-color-scheme:dark)").matches);
+  if (dark) document.querySelector('meta[name="theme-color"]').setAttribute("content", "#262624");
+} catch (e) {}
 </script>
 <style>{{css}}</style>
 </head>
@@ -21,22 +26,24 @@ try { var t = localStorage.getItem("theme"); if (t === "dark" || t === "light") 
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
 </svg>
+<a class="skip" href="#main">跳到正文</a>
 <header class="bar">
-  <button class="icon menu" aria-label="目录" title="目录"><svg class="i"><use href="#i-menu"/></svg></button>
+  <button type="button" class="icon menu" aria-label="目录" aria-expanded="false" title="目录"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg></button>
   <span class="bar-title"></span>
-  <button class="icon theme" aria-label="深浅色" title="深浅色"><svg class="i i-moon"><use href="#i-moon"/></svg><svg class="i i-sun"><use href="#i-sun"/></svg></button>
+  <button type="button" class="icon theme" aria-label="深浅色" title="深浅色"><svg class="i i-moon" aria-hidden="true"><use href="#i-moon"/></svg><svg class="i i-sun" aria-hidden="true"><use href="#i-sun"/></svg></button>
 </header>
 <div class="wrap">
-  <nav>
-    <div class="brand"><a href="#guide"><span class="mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M22.4 11.2A8 8 0 1 0 24 16"/><path d="M22.4 5.6v5.6h-5.6"/></svg></span>learn-agent</a><button class="icon theme" aria-label="深浅色" title="深浅色"><svg class="i i-moon"><use href="#i-moon"/></svg><svg class="i i-sun"><use href="#i-sun"/></svg></button></div>
-    <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="q" type="search" placeholder="搜索" aria-label="搜索" title="搜索（/）" autocomplete="off"></div>
+  <nav aria-label="目录">
+    <div class="brand"><a href="#guide"><span class="mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M22.4 11.2A8 8 0 1 0 24 16"/><path d="M22.4 5.6v5.6h-5.6"/></svg></span>learn-agent</a><button type="button" class="icon theme" aria-label="深浅色" title="深浅色"><svg class="i i-moon" aria-hidden="true"><use href="#i-moon"/></svg><svg class="i i-sun" aria-hidden="true"><use href="#i-sun"/></svg></button></div>
+    <div class="search"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="q" type="search" placeholder="搜索" aria-label="搜索" title="搜索（/）" autocomplete="off"><button type="button" class="clear" aria-label="清空" title="清空" hidden><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
     <div class="results" hidden></div>
     <div class="toc">{{nav}}</div>
     <a class="repo" href="https://github.com/erha1499/learn-agent" target="_blank" rel="noopener">GitHub</a>
   </nav>
   <div class="scrim"></div>
-  <main>{{main}}</main>
+  <main id="main">{{main}}</main>
 </div>
 <script>{{js}}</script>
 </body>

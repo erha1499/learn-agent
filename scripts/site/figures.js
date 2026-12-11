@@ -77,10 +77,12 @@
     }
   }
 
-  for (const fig of document.querySelectorAll("figure.dg")) {
+  function initFigure(fig) {
+    if (fig.dataset.dgInit) return;
+    fig.dataset.dgInit = "1";
     const svg = fig.querySelector("svg");
     tips(fig, svg);
-    if (!fig.dataset.play) continue;
+    if (!fig.dataset.play) return;
     const spec = JSON.parse(fig.dataset.play);
     const bar = el("div", "dg-bar");
     const say = el("div", "dg-say");
@@ -97,6 +99,12 @@
     if (spec.sample) sampler(svg, bar, caption, spec.sample);
     if (spec.slider) slider(svg, bar, caption, spec.slider);
   }
+  function initUnit(root) {
+    if (!root) return;
+    for (const fig of root.querySelectorAll("figure.dg")) initFigure(fig);
+  }
+  document.addEventListener("unit:show", (e) => initUnit(e.detail));
+  initUnit(document.querySelector("article.unit.on") || document);
 
   /* 拖动一个参数：每一行按“答错数 × r + 转人工数”重画，每组最短的那一行标出来 */
   function slider(svg, bar, caption, s) {
@@ -140,7 +148,7 @@
     const vals = [...svg.querySelectorAll("[data-v]")].map((e) => ({ e, key: e.dataset.v, init: e.textContent }));
     if (spec.dim) fig.style.setProperty("--dg-dim", spec.dim);
     const paths = spec.paths || [{ steps: spec.steps }];
-    let path = spec.paths ? -1 : 0, i = -1, timer = null, touched = false;
+    let path = 0, i = -1, timer = null, touched = false;
     const mark = svg.querySelector("[data-spark]");
     const mood = mark ? spark(fig, mark) : null;
 
@@ -154,7 +162,7 @@
       chooser = el("div", "dg-paths");
       spec.paths.forEach((p, k) => {
         const b = button(p.label);
-        b.addEventListener("click", () => { choose(k); start(); });
+        b.addEventListener("click", () => { choose(k); go(0); });
         chooser.append(b);
       });
       bar.append(chooser);
@@ -204,13 +212,13 @@
         d.classList.toggle("cur", k === i);
         d.classList.toggle("done", k < i);
       });
-      prev.disabled = i < 0;
+      prev.disabled = i <= 0;
       next.disabled = i >= ss.length - 1;
       ctl.hidden = !ss.length;
       if (chooser) [...chooser.children].forEach((b, k) => b.classList.toggle("sel", k === path));
     }
 
-    function go(k) { i = Math.max(-1, Math.min(k, steps().length - 1)); render(); }
+    function go(k) { i = Math.max(0, Math.min(k, steps().length - 1)); render(); }
     function stop() { clearTimeout(timer); timer = null; setIcon(play, "play", "播放"); }
     function tick() {
       const ss = steps();
@@ -224,7 +232,7 @@
       setIcon(play, "pause", "暂停");
       tick();
     }
-    function choose(k) { stop(); path = k; i = -1; buildDots(); render(); }
+    function choose(k) { stop(); path = k; i = -1; buildDots(); }
 
     play.addEventListener("click", () => (timer ? stop() : start()));
     prev.addEventListener("click", () => { stop(); go(i - 1); });
@@ -239,7 +247,14 @@
     const wake = () => { touched = true; fig.classList.add("live"); };
     bar.addEventListener("click", wake, true);
     bar.addEventListener("keydown", wake, true);
-    if (path >= 0) { buildDots(); go(0); } else render();
+    fig.addEventListener("dg:goto", (e) => {
+      const { path: p = 0, step = 0 } = e.detail || {};
+      stop();
+      if (p !== path && p >= 0 && p < paths.length) choose(p);
+      go(step);
+    });
+    buildDots();
+    go(0);
   }
 
   /* 模型的状态标记（diagrams.py 的 spark()）：四角星和斜角上四个小点，每一步换一种动作。
@@ -366,9 +381,8 @@
       requestAnimationFrame(frame);
     }
     play.addEventListener("click", () => (running ? halt() : begin()));
-    if (still.matches) return;
     elapsed = c.end;   // 一开始停在放完的样子；点播放从头放
-    draw(c.end);
+    if (!still.matches) draw(c.end);
     caption(c.done);
   }
 

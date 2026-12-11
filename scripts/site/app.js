@@ -5,7 +5,7 @@
   const root = document.documentElement;
   const body = document.body;
   const units = $$("article.unit");
-  const toc = $(".toc"), results = $(".results"), q = $("#q");
+  const toc = $(".toc"), results = $(".results"), q = $("#q"), clearBtn = $(".search .clear"), menuBtn = $(".menu");
   const barTitle = $(".bar-title");
   const SPY = 96;                      // 标题滚到离顶部这么近，就算读到了这一节
   let current = null, spyId = null, pin = null;
@@ -52,6 +52,7 @@
       document.title = uid === "guide" ? "learn-agent" : `${label} · learn-agent`;
       barTitle.textContent = uid === "guide" ? "learn-agent" : label;
       revealInNav();
+      document.dispatchEvent(new CustomEvent("unit:show", { detail: art }));
     }
     for (let d = el.closest("details"); d; d = d.parentElement.closest("details")) d.open = true;
     if (el === art || el.tagName === "H1" || el.classList.contains("part-intro")) scrollTo(0, 0);
@@ -71,9 +72,14 @@
   document.addEventListener("click", (e) => {
     const a = e.target.closest('a[href^="#"]');
     if (!a || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (a.getAttribute("href") === "#main") return;
     e.preventDefault();
-    go(a.getAttribute("href"), hitTarget.get(a));
-    if (hitTarget.has(a)) flash(hitTarget.get(a));
+    const hit = hitTarget.get(a);
+    go(a.getAttribute("href"), hit ? hit.el : null);
+    if (hit) {
+      if (hit.step != null) hit.el.dispatchEvent(new CustomEvent("dg:goto", { detail: hit.step }));
+      flash(hit.el);
+    }
   });
   addEventListener("popstate", () => { show(target(location.hash)); closeNav(); });
 
@@ -92,7 +98,8 @@
     let j = k;
     while (j >= 0 && heads[j].tagName !== "H2") j--;
     const h2 = heads[j];
-    track(heads.filter((h) => h.tagName === "H2"), h2);
+    const atEnd = innerHeight + scrollY >= root.scrollHeight - 2;
+    track(heads.filter((h) => h.tagName === "H2"), h2, atEnd);
     const id = head ? head.id : current.dataset.unit;
     if (id === spyId) return;
     spyId = id;
@@ -108,11 +115,16 @@
   let read, stay = null;
   try { read = new Set(JSON.parse(localStorage.getItem("read") || "[]")); } catch (e) { read = new Set(); }
 
+  function saveRead() {
+    try { localStorage.setItem("read", JSON.stringify([...read])); } catch (e) {}
+    paintRead();
+  }
+
   function paintRead() {
     secLink.forEach((a, id) => {
       const done = read.has(id), t = $(".t", a);
       a.classList.toggle("read", done);
-      if (t) t.innerHTML = done ? CHECK : `${a.dataset.min} 分钟`;
+      if (t) { t.innerHTML = done ? CHECK : `${a.dataset.min} 分钟`; t.title = done ? "标为未读" : "标为已读"; }
     });
     $$(".toc .u").forEach((u) => {
       const t = $(".t", u);
@@ -122,21 +134,43 @@
         .reduce((s, a) => s + +a.dataset.min, 0);
       u.classList.toggle("read", !left);
       t.innerHTML = left ? `${left} 分钟` : CHECK;
+      t.title = left ? "整单元标为已读" : "整单元标为未读";
     });
   }
 
-  function track(h2s, h2) {
+  function track(h2s, h2, atEnd) {
     const k = h2s.indexOf(h2), now = Date.now();
-    if (stay && stay.k === k) return;
     const a = stay && secLink.get(stay.id);
-    if (a && !pin && k > stay.k && !read.has(stay.id)
-        && now - stay.since >= Math.min(60, Math.max(10, a.dataset.min * 15)) * 1000) {
+    const ready = a && !pin && !read.has(stay.id)
+      && now - stay.since >= Math.min(60, Math.max(10, a.dataset.min * 15)) * 1000;
+    if (stay && stay.k === k) {
+      if (ready && atEnd) { read.add(stay.id); saveRead(); }
+      return;
+    }
+    if (ready && k > stay.k) {
       read.add(stay.id);
-      try { localStorage.setItem("read", JSON.stringify([...read])); } catch (e) {}
-      paintRead();
+      saveRead();
     }
     stay = { k, id: h2 ? h2.id : null, since: now };
   }
+  toc.addEventListener("click", (e) => {
+    const t = e.target.closest(".t");
+    if (!t) return;
+    const link = t.closest("a");
+    if (!link) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (link.classList.contains("u")) {
+      const ids = $$(`.secs[data-unit="${link.dataset.unit}"] a[data-min]`).map((a) => decode(a.getAttribute("href").slice(1)));
+      const allDone = ids.every((id) => read.has(id));
+      ids.forEach((id) => (allDone ? read.delete(id) : read.add(id)));
+      saveRead();
+    } else if (link.hasAttribute("data-min")) {
+      const id = decode(link.getAttribute("href").slice(1));
+      if (read.has(id)) read.delete(id); else read.add(id);
+      saveRead();
+    }
+  });
   paintRead();
 
   /* 小节目录左边那根线：标记滑到正在读的小节，线从上往下填到读到的位置（当前小节读了几成，就填它那一行的几成） */
@@ -184,24 +218,45 @@
   }
 
   /* 手机抽屉 */
-  function closeNav() { body.classList.remove("nav-open"); }
-  $(".menu").addEventListener("click", () => {
-    body.classList.toggle("nav-open");
-    if (body.classList.contains("nav-open")) revealInNav();
-  });
+  function setNav(open) {
+    body.classList.toggle("nav-open", open);
+    menuBtn.setAttribute("aria-expanded", String(open));
+    if (open) revealInNav();
+  }
+  function closeNav() { setNav(false); }
+  menuBtn.addEventListener("click", () => setNav(!body.classList.contains("nav-open")));
   $(".scrim").addEventListener("click", closeNav);
 
-  /* 搜索：全书按块建索引，几个词都要出现 */
+  /* 搜索：全书按块建索引（含图说），几个词都要出现 */
   const hitTarget = new WeakMap();
-  let index = null;
+  let index = null, sel = -1;
 
   function buildIndex() {
     index = [];
     for (const art of units) {
       let sec = null;
-      for (const el of art.querySelectorAll("h1,h2,h3,p,li,th,td,pre,blockquote,summary,.ans")) {
+      for (const el of art.querySelectorAll("h1,h2,h3,p,li,th,td,pre,blockquote,summary,.ans,figure.dg")) {
         if (el.matches("ol.quiz>li")) continue;
         if (/^H[123]$/.test(el.tagName)) sec = el;
+        if (el.matches("figure.dg")) {
+          const svg = $("svg", el);
+          const label = (svg && svg.getAttribute("aria-label")) || "";
+          if (label) index.push({ el, art, sec, text: label, low: label.toLowerCase(), head: false });
+          if (el.dataset.play) {
+            try {
+              const sp = JSON.parse(el.dataset.play);
+              const paths = sp.paths || (sp.steps ? [{ steps: sp.steps }] : []);
+              paths.forEach((p, pi) => (p.steps || []).forEach((st, si) => {
+                if (st.say) index.push({ el, art, sec, text: st.say, low: st.say.toLowerCase(), head: false, step: { path: pi, step: si } });
+              }));
+              if (sp.clock && sp.clock.done) {
+                const t = sp.clock.done;
+                index.push({ el, art, sec, text: t, low: t.toLowerCase(), head: false });
+              }
+            } catch (e) {}
+          }
+          continue;
+        }
         const text = el.textContent.replace(/\s+/g, " ").trim();
         if (text) index.push({ el, art, sec, text, low: text.toLowerCase(), head: el === sec });
       }
@@ -223,10 +278,20 @@
     return out + escHtml(part.slice(last));
   }
 
+  function moveSel(delta) {
+    const items = $$(".hit", results);
+    if (!items.length) return;
+    sel = sel < 0 ? (delta > 0 ? 0 : items.length - 1) : (sel + delta + items.length) % items.length;
+    items.forEach((a, k) => a.classList.toggle("sel", k === sel));
+    items[sel].scrollIntoView({ block: "nearest" });
+  }
+
   function search() {
     const terms = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+    clearBtn.hidden = !q.value;
     toc.hidden = !!terms.length;
     results.hidden = !terms.length;
+    sel = -1;
     if (!terms.length) { rail(); return revealInNav(); }
     if (!index) buildIndex();
     const match = index.filter((it) => terms.every((t) => it.low.includes(t)));
@@ -237,7 +302,7 @@
       a.href = "#" + (it.sec && it.sec.tagName !== "H1" ? it.sec.id : it.art.dataset.unit);
       const where = it.art.dataset.label + (it.sec && it.sec.tagName !== "H1" && !it.head ? " · " + it.sec.textContent : "");
       a.innerHTML = `<div class="where">${escHtml(where)}</div><div class="snip">${snippet(it.text, terms)}</div>`;
-      hitTarget.set(a, it.el);
+      hitTarget.set(a, { el: it.el, step: it.step });
       return a;
     }));
     if (!hits.length) results.innerHTML = '<div class="none">无结果</div>';
@@ -251,21 +316,26 @@
   }
 
   let timer;
-  q.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(search, 120); });
+  q.addEventListener("input", () => { clearBtn.hidden = !q.value; clearTimeout(timer); timer = setTimeout(search, 120); });
+  clearBtn.addEventListener("click", () => { q.value = ""; search(); q.focus(); });
   q.addEventListener("keydown", (e) => {
     if (e.key === "Escape") { q.value = ""; search(); q.blur(); }
-    if (e.key === "Enter") { clearTimeout(timer); search(); const a = $(".hit", results); if (a) a.click(); }
+    else if (e.key === "ArrowDown" && !results.hidden) { e.preventDefault(); moveSel(1); }
+    else if (e.key === "ArrowUp" && !results.hidden) { e.preventDefault(); moveSel(-1); }
+    else if (e.key === "Enter") { clearTimeout(timer); if (results.hidden && q.value.trim()) search(); const a = $(".hit.sel", results) || $(".hit", results); if (a) a.click(); }
   });
   document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && body.classList.contains("nav-open")) { closeNav(); return; }
     if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
     e.preventDefault();
-    if (matchMedia("(max-width: 860px)").matches) body.classList.add("nav-open");
+    if (matchMedia("(max-width: 860px)").matches) setNav(true);
     q.focus();
     q.select();
   });
 
   /* 代码块的复制按钮 */
-  const icon = (id) => `<svg class="i"><use href="#i-${id}"/></svg>`;
+  const icon = (id) => `<svg class="i" aria-hidden="true"><use href="#i-${id}"/></svg>`;
+  const copyTimers = new WeakMap();
   for (const box of $$(".code")) {
     const b = document.createElement("button");
     b.className = "copy";
@@ -275,6 +345,9 @@
     b.innerHTML = icon("copy");
     b.addEventListener("click", async () => {
       const pre = $("pre", box);
+      clearTimeout(copyTimers.get(b));
+      b.classList.remove("swap");
+      void b.offsetWidth;
       b.classList.add("swap");
       try {
         await navigator.clipboard.writeText(pre.innerText);
@@ -284,11 +357,11 @@
       } catch (e) {
         getSelection().selectAllChildren(pre);
       }
-      setTimeout(() => {
+      copyTimers.set(b, setTimeout(() => {
         b.innerHTML = icon("copy");
-        b.classList.remove("ok");
+        b.classList.remove("ok", "swap");
         b.setAttribute("aria-label", "复制");
-      }, 1500);
+      }, 1500));
     });
     box.append(b);
   }

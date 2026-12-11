@@ -41,6 +41,9 @@ button{font:inherit;color:inherit}
 mark{background:var(--mark);color:inherit;border-radius:2px}
 ::selection{background:color-mix(in srgb,var(--acc) 22%,transparent)}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
+.skip{position:fixed;left:12px;top:-48px;z-index:60;padding:8px 14px;border-radius:8px;background:var(--fg);color:var(--bg);
+  font-size:13px;transition:top .15s var(--ease)}
+.skip:focus{top:12px}
 
 /* 线性图标：一个尺寸、一种描边 */
 svg.i{display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
@@ -49,7 +52,7 @@ svg.i{display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-
 :root[data-theme=dark] .theme .i-sun{display:block}
 :root[data-theme=dark] .theme .i-moon{display:none}
 .icon{flex:none;display:inline-grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:8px;
-  background:none;color:var(--mut);cursor:pointer;transition:background-color .15s var(--ease),color .15s var(--ease)}
+  background:none;color:var(--mut);cursor:pointer;touch-action:manipulation;transition:background-color .15s var(--ease),color .15s var(--ease)}
 .icon:hover{background:var(--hover);color:var(--fg)}
 
 /* 布局：侧栏贴左，正文在剩下的宽度里居中；文字一行约 35 字，表、代码、图可以更宽 */
@@ -71,12 +74,17 @@ nav{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;min-wi
 .mark svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .search{flex:none;position:relative;margin:0 12px 10px}
 .search svg.i{position:absolute;left:11px;top:10px;width:14px;height:14px;color:var(--mut);pointer-events:none}
-#q{display:block;width:100%;height:34px;margin:0;padding:0 10px 0 32px;border:1px solid var(--line);border-radius:10px;
+#q{display:block;width:100%;height:34px;margin:0;padding:0 30px 0 32px;border:1px solid var(--line);border-radius:10px;
   background:var(--raise);color:var(--fg);font:14px var(--sans);outline:none;-webkit-appearance:none;appearance:none;
   transition:border-color .15s var(--ease),box-shadow .15s var(--ease)}
 #q::placeholder{color:var(--mut)}
 #q:focus{border-color:var(--line2);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 16%,transparent)}
 #q::-webkit-search-cancel-button{-webkit-appearance:none}
+.search .clear{position:absolute;right:4px;top:4px;display:grid;place-items:center;width:26px;height:26px;padding:0;border:0;
+  border-radius:6px;background:none;color:var(--mut);cursor:pointer;touch-action:manipulation;transition:color .15s var(--ease)}
+.search .clear:hover{color:var(--fg)}
+.search .clear svg.i{position:static;width:14px;height:14px}
+.search .clear[hidden]{display:none}
 .toc,.results{flex:1;overflow:auto;overscroll-behavior:contain;padding:2px 12px 28px;
   scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
 .toc a{display:flex;gap:10px;padding:6px 10px;border-radius:8px;color:var(--fg2);
@@ -104,7 +112,8 @@ nav{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;min-wi
 html:not(.js) .toc .secs a.on{border-left-color:var(--acc)}
 /* 右边的阅读时间；读过的换成勾 */
 .toc a .t{flex:none;margin-left:auto;padding-left:8px;font-size:12px;font-weight:400;color:var(--mut);
-  font-variant-numeric:tabular-nums;white-space:nowrap}
+  font-variant-numeric:tabular-nums;white-space:nowrap;cursor:pointer;transition:color .15s var(--ease)}
+.toc a .t:hover{color:var(--fg)}
 .toc a .t svg.i{width:14px;height:14px;margin-top:2px;color:var(--acc);stroke-width:2}
 .repo{flex:none;display:flex;align-items:center;gap:8px;height:48px;padding:0 20px;border-top:1px solid var(--line);
   font-size:13px;color:var(--mut);transition:color .15s var(--ease)}
@@ -248,7 +257,7 @@ figure.dg .dg-sample circle{fill:var(--dg-fg);fill-opacity:.35}
 .dg-paths{flex-wrap:wrap;gap:6px}
 .dg-range{width:min(320px,100%);height:32px;margin:0;accent-color:var(--acc);cursor:pointer}
 .dg-btn{height:32px;min-width:32px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--raise);
-  color:var(--fg2);font:13px/1 var(--sans);cursor:pointer;-webkit-tap-highlight-color:transparent;
+  color:var(--fg2);font:13px/1 var(--sans);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
   transition:border-color .15s var(--ease),color .15s var(--ease),background-color .15s var(--ease)}
 .dg-btn:hover:not(:disabled){border-color:var(--line2);color:var(--fg)}
 .dg-btn:disabled{opacity:.3;cursor:default}
@@ -257,7 +266,7 @@ figure.dg .dg-sample circle{fill:var(--dg-fg);fill-opacity:.35}
 .dg-icon:hover:not(:disabled){border-color:transparent;background:var(--hover)}
 .dg-icon svg{width:16px;height:16px;fill:currentColor}
 .dg-icon .s{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-.dg-dot{display:inline-grid;place-items:center;width:16px;height:32px;padding:0;border:0;background:none;cursor:pointer}
+.dg-dot{display:inline-grid;place-items:center;width:16px;height:32px;padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation}
 .dg-dot::before{content:"";width:6px;height:6px;border-radius:3px;background:var(--line2);transition:width .2s var(--ease),background-color .2s var(--ease)}
 .dg-dot:hover::before{background:var(--mut)}
 .dg-dot.done::before{background:color-mix(in srgb,var(--acc) 45%,transparent)}
@@ -271,7 +280,7 @@ figure.dg .dg-sample circle{fill:var(--dg-fg);fill-opacity:.35}
 /* 翻页 */
 .pager{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:96px}
 .pager a{display:flex;align-items:center;gap:10px;min-width:0;padding:18px 22px;border:1px solid var(--line);border-radius:14px;
-  color:var(--fg);font:500 15px/1.5 var(--sans);text-decoration:none;
+  color:var(--fg);font:500 15px/1.5 var(--sans);text-decoration:none;touch-action:manipulation;
   transition:border-color .15s var(--ease),background-color .15s var(--ease),box-shadow .2s var(--ease)}
 .pager a:hover{border-color:var(--line2);background:var(--raise);box-shadow:var(--shadow)}
 .pager .n{font-weight:400;color:var(--acc-fg);font-variant-numeric:tabular-nums lining-nums}
@@ -345,7 +354,7 @@ html:not(.js) .pager{display:none}
 }
 
 @media print{
-  nav,.bar,.scrim,.pager,.copy{display:none!important}
+  nav,.bar,.scrim,.pager,.copy,.dg-bar,.skip{display:none!important}
   .wrap{display:block}
   main{padding:0}
   details.deep{box-shadow:none}
