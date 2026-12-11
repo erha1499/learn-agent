@@ -17,6 +17,8 @@
 | 准备面试 | 第一部分 → 单元十七 → 第五部分 |
 | 要做一个能上线的 Agent | 从头按顺序 |
 
+想顺着源码自己写一遍，按顺序读这五组文件：`_llm.py` + `mini_trip.py`（调用与工具）→ `mini_agent.py`（循环）→ `mini_harness.py`（四个钩子）→ `mini_eval.py`（评测集）→ `skeleton/`（事件日志、队列、网关与门禁）。
+
 ## 学习路线
 
 全书五部分、三十个单元，单元表见 [content/README.md](content/README.md)：

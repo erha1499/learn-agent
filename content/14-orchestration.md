@@ -194,7 +194,7 @@ MAST 分类归成三类：规格和设计问题、Agent 之间不一致、任务
 ## 延伸阅读
 
 - Cemri 等，《Why Do Multi-Agent LLM Systems Fail?》，2025（MAST 分类）。
-- Cognition，《Don't Build Multi-Agents》，2025 年 6 月；Anthropic，《How we built our multi-agent research system》，2025 年 6 月。
+- Cognition，[《Don't Build Multi-Agents》](https://cognition.ai/blog/dont-build-multi-agents)，2025 年 6 月；Anthropic，[《How we built our multi-agent research system》](https://www.anthropic.com/research/multi-agent-research-system)，2025 年 6 月。
 - Anthropic，《Building a C compiler with a team of parallel Claudes》，2026 年 2 月；《Harness design for long-running application development》，2026 年 3 月（生成和评审分开）。
 - OpenAI Agents SDK 文档：Orchestration and handoffs。
 - learn-claude-code 的 s06（子 Agent）、s10（任务系统）、s13（团队协作）。

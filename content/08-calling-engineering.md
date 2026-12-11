@@ -285,7 +285,7 @@ qwen-plus 用一个参数开关思考。先问一道简单题“9.11 和 9.9 哪
 - 阿里云百炼文档：结构化输出、上下文缓存（隐式和显式缓存的计费和限制）。
 - OpenAI、Anthropic 的结构化输出和提示词缓存文档：各家支持的 schema 关键字、缓存的最小长度和有效期不同。
 - Anthropic 的提示词工程文档：用标签分块、给理由、给例子。
-- Anthropic，《Effective context engineering for AI agents》，2025 年 9 月：提示词的“高度”、少而多样的例子。
-- Anthropic，《Introducing advanced tool use on the Claude Developer Platform》，2025 年 11 月：工具定义里的 `input_examples`。
+- Anthropic，[《Effective context engineering for AI agents》](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents)，2025 年 9 月：提示词的“高度”、少而多样的例子。
+- Anthropic，[《Introducing advanced tool use on the Claude Developer Platform》](https://www.anthropic.com/news/advanced-tool-use)，2025 年 11 月：工具定义里的 `input_examples`。
 - Anthropic，《Lessons from building Claude Code: Prompt caching is everything》，2026 年 4 月：整个 harness 围着缓存设计，更新信息走消息，中途不换模型、不增删工具。
 - Anthropic，《The new rules of context engineering for Claude 5 generation models》，2026 年 7 月：新一代模型少给例子、少给硬规则，把接口设计好。

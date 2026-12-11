@@ -204,7 +204,7 @@ Anthropic 2026 年 9 月发布 Claude Opus 5.5 时给了一张基准表。挑一
 ## 延伸阅读
 
 - Anthropic，《Introducing Claude Opus 5.5》，2026 年 9 月：基准表和脚注，推理强度、谁跑的、标准误、安全拦截怎么算。
-- OpenAI，《Why SWE-bench Verified no longer measures frontier coding capabilities》，2026 年 2 月：138 道难题的复核、测试太窄和太宽、训练数据泄露的探测方法。
+- OpenAI，《Why [SWE-bench Verified](https://www.swebench.com) no longer measures frontier coding capabilities》，2026 年 2 月：138 道难题的复核、测试太窄和太宽、训练数据泄露的探测方法。
 - Anthropic，《Mitigating prompt injections in browser use》，2025 年 11 月：自适应攻击者下的注入成功率，模型训练加分类器的防护。
 - Anthropic Safeguards Blog，《Strengthening our safeguards with frontier automated red-teaming》，2026 年 11 月：Anvil 的做法、和人类红队的对比。
 - Nasr 等，《The Attacker Moves Second》，2025：自适应攻击绕过多种已发表的注入防御。

@@ -60,6 +60,16 @@ Anthropic（2024-12）总结了五种常见的 Workflow：
 
 真实系统常常是混合的。比如出行助手可以分阶段：问清需求、查询、给方案、下单四个阶段由程序把关，阶段之内查什么、查几次由模型决定。这种“程序管边界、模型管决策”的结构是下一单元的主题。
 
+### 深入一层（可跳过）：意图识别和路由
+
+路由是把 Workflow 和 Agent 拼在一起时最常见的入口：把“查物流”这类固定问题分给便宜的 Workflow，把复杂问题分给 Agent。常见的三种做法，延迟和灵活度依次递增：
+
+- **规则或关键词**：查订单号格式、命中固定命令，毫秒级、零成本，但换一种说法就漏。
+- **小模型分类器或向量匹配**：把用户的话分类到有限的几个意图，快且便宜，适合意图边界清晰的客服和工单系统；新增意图需要补样本。
+- **大模型路由**：让小一号的模型读意图说明，输出结构化的路由标签，改动快、泛化好，但多一次模型调用。
+
+路由最怕的不是分慢了，而是**硬把拿不准的问题分进错的分支**。工程上通常留一条兜底出口：置信度低、或同时命中多个意图时，交给通用 Agent 处理，或者先反问用户一句话。
+
 ### 深入一层（可跳过）：模型当场写 Workflow
 
 还有一种更新的混合：让模型当场给手头的任务写一个 Workflow。Anthropic（2026-06）在 Claude Code 里加了动态 workflow，模型先写一段脚本，规定派哪些子 Agent、哪些并行、哪些串起来，再由程序照着脚本执行。它针对的是一个上下文里干太久会出的三种毛病：
@@ -169,8 +179,8 @@ ReAct 每查一次都看结果再定下一步；先计划后执行先把要调�
 
 ## 延伸阅读
 
-- Anthropic，《Building effective agents》，2024 年 12 月：Workflow 和 Agent 的区分、五种常见 Workflow，以及“先用最简单的方案”。
-- Yao 等，《ReAct: Synergizing Reasoning and Acting in Language Models》，2022。
-- Wang 等，《Plan-and-Solve Prompting》，2023；Xu 等，《ReWOO: Decoupling Reasoning from Observations for Efficient Augmented Language Models》，2023；LangChain，《Plan-and-Execute Agents》，2023。
+- Anthropic，[《Building effective agents》](https://www.anthropic.com/research/building-effective-agents)，2024 年 12 月：Workflow 和 Agent 的区分、五种常见 Workflow，以及“先用最简单的方案”。
+- Yao 等，[《ReAct: Synergizing Reasoning and Acting in Language Models》](https://arxiv.org/abs/2210.03629)，2022。
+- Wang 等，[《Plan-and-Solve Prompting》](https://arxiv.org/abs/2305.04091)，2023；Xu 等，[《ReWOO: Decoupling Reasoning from Observations for Efficient Augmented Language Models》](https://arxiv.org/abs/2305.18323)，2023；LangChain，《Plan-and-Execute Agents》，2023。
 - Anthropic，《Harness design for long-running application development》，2026 年 3 月：写计划的 Agent 只写产品层面的需求。
 - Anthropic，《A harness for every task: dynamic workflows in Claude Code》，2026 年 6 月：模型当场写 Workflow，以及它要对付的三种毛病。

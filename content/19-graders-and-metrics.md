@@ -164,7 +164,7 @@ Agent 说自己做了，不等于做了。我测过：60 次里有 3 次在回�
 
 ## 延伸阅读
 
-- Anthropic，《Demystifying evals for AI agents》，2026 年 1 月：三类打分器，判结果而不是路径，全部通过、加权和混合三种合成方式。
+- Anthropic，[《Demystifying evals for AI agents》](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)，2026 年 1 月：三类打分器，判结果而不是路径，全部通过、加权和混合三种合成方式。
 - Claude 文档，《Define success criteria and build evaluations》：成功标准的四个检查点，多维度的成功标准。
-- τ-bench（Yao 等，2024）：用对话结束后数据库的状态判客服 Agent 是否完成任务。
+- [τ-bench](https://arxiv.org/abs/2406.12045)（Yao 等，2024）：用对话结束后数据库的状态判客服 Agent 是否完成任务。
 - Anthropic，《Automating eval design and hillclimbing with Claude》，2026 年 9 月：好评测集的四个特征、先核对打分器、防止爬坡过拟合。

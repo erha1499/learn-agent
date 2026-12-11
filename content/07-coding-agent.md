@@ -210,7 +210,7 @@ Claude Code 给模型一个待办清单工具：每次调用把整张清单写�
 
 - learn-claude-code s01 到 s17：每章在同一个循环上加一个机制，有可运行的代码。
 - pi 的 `packages/coding-agent/docs/`：`compaction.md`（压缩）、`skills.md`（技能）、`extensions.md`（扩展事件）。
-- Anthropic，《Effective context engineering for AI agents》，2025 年 9 月：上下文是有限资源，压缩、笔记、子 Agent 三种做法。
-- Anthropic，《Effective harnesses for long-running agents》，2025 年 11 月：初始化会话、功能清单、进度文件。
-- Anthropic，《Equipping agents for the real world with Agent Skills》，2025 年 10 月：技能的三层加载。
+- Anthropic，[《Effective context engineering for AI agents》](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents)，2025 年 9 月：上下文是有限资源，压缩、笔记、子 Agent 三种做法。
+- Anthropic，[《Effective harnesses for long-running agents》](https://www.anthropic.com/research/effective-harnesses-for-long-running-agents)，2025 年 11 月：初始化会话、功能清单、进度文件。
+- Anthropic，[《Equipping agents for the real world with Agent Skills》](https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills)，2025 年 10 月：技能的三层加载。
 - Anthropic，《Harness design for long-running application development》，2026 年 3 月：单独的评审比自我评审更严。

@@ -130,7 +130,7 @@ MCP 是 Agent 用工具，输入输出确定、马上返回。A2A 是把任务�
 
 ## 延伸阅读
 
-- A2A 协议规范（a2a-protocol.org）。
-- Anthropic，《Equipping agents for the real world with Agent Skills》，2025 年 10 月：技能的三层渐进披露、技能里带脚本、只装可信来源的技能。
+- [A2A 协议规范](https://a2a-protocol.org)。
+- Anthropic，[《Equipping agents for the real world with Agent Skills》](https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills)，2025 年 10 月：技能的三层渐进披露、技能里带脚本、只装可信来源的技能。
 - Claude 文档，《Skill authoring best practices》：描述写做什么和什么时候用、先建评测再写技能、正文长度。
 - Claude，《MCP servers can now ship skills, run tasks, and more with Claude》，2026 年 11 月：MCP 服务器连同技能一起提供。

@@ -155,7 +155,7 @@ Agent 能自己做多少，分三级：
 ## 延伸阅读
 
 - Anthropic 文档，《Define success criteria and build evaluations》：成功标准的四个特点、常见维度、多维度门槛的例子。
-- Anthropic，《Demystifying evals for AI agents》，2026 年 1 月：评测驱动的开发、起步的题量、参考答案。
-- Anthropic，《Building effective agents》，2024 年 12 月：先找最简单的方案，什么时候才需要 Agent。
-- Anthropic，《Effective harnesses for long-running agents》，2025 年 11 月：开工前写好的功能清单。
+- Anthropic，[《Demystifying evals for AI agents》](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)，2026 年 1 月：评测驱动的开发、起步的题量、参考答案。
+- Anthropic，[《Building effective agents》](https://www.anthropic.com/research/building-effective-agents)，2024 年 12 月：先找最简单的方案，什么时候才需要 Agent。
+- Anthropic，[《Effective harnesses for long-running agents》](https://www.anthropic.com/research/effective-harnesses-for-long-running-agents)，2025 年 11 月：开工前写好的功能清单。
 - Anthropic，《Measuring AI agent autonomy in practice》，2026 年 2 月：用户怎样随着使用逐步放宽自动批准。

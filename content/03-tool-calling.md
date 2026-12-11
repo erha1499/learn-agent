@@ -162,5 +162,5 @@ r = chat(messages, tools=TOOLS)
 
 ## 延伸阅读
 
-- Anthropic，《Writing effective tools for agents — with agents》，2025 年 9 月：怎么选工具、怎么写描述、怎么让返回值省 token。
+- Anthropic，[《Writing effective tools for agents — with agents》](https://www.anthropic.com/research/writing-effective-tools-for-agents)，2025 年 9 月：怎么选工具、怎么写描述、怎么让返回值省 token。
 - OpenAI 和阿里云百炼的 Function Calling 文档：并行调用、严格模式这些开关各家不同，以文档为准。

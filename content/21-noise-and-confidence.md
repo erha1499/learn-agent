@@ -197,6 +197,6 @@
 
 ## 延伸阅读
 
-- Anthropic，《A statistical approach to model evaluations》，2024 年 11 月：标准误和置信区间、聚类标准误、配对差值、事先估算需要多少题。对应论文是《Adding Error Bars to Evals》（arXiv 2411.00640）。
+- Anthropic，[《A statistical approach to model evaluations》](https://www.anthropic.com/research/statistical-approach-to-model-evals)，2024 年 11 月：标准误和置信区间、聚类标准误、配对差值、事先估算需要多少题。对应论文是《Adding Error Bars to Evals》（arXiv 2411.00640）。
 - Anthropic，《Building strong safety evaluations》，2026 年 11 月：样本量下限、配对比较、事先写下分析计划、多次比较要校正。
 - Anthropic，《Quantifying infrastructure noise in agentic coding evals》，2026 年 2 月：资源配置和运行时段对分数的影响。

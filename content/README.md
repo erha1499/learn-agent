@@ -98,9 +98,19 @@
 - **实验都跑好了。** 读正文就够；实验末尾的「代码：」链到仓库里的例子，加 `--replay` 不调模型就能看录下的输出。
 - **单元末尾**：「做项目时」是清单，「面试常问」是口述版，最后合上书做自测。标着「深入一层」的第一遍可以跳过。
 
+如果想顺着代码自己搭一遍，按这五步读仓库里的核心文件就够：
+
+| 步 | 看哪个文件 | 对应单元 |
+|---|---|---|
+| 1 最小调用与现场 | `examples/_llm.py`、`examples/mini_trip.py` | 单元一到三 |
+| 2 最小 Agent 循环 | `examples/mini_agent.py` | 单元四 |
+| 3 挂上 Harness | `examples/mini_harness.py` | 单元六 |
+| 4 评测集与打分 | `examples/mini_eval.py`、`examples/u19_graders.py` | 单元十七到十九 |
+| 5 上线骨架 | `examples/skeleton/` | 单元二十五到二十七 |
+
 书里常拿三个现成的东西对照：**Claude Code**（Anthropic 的编程 Agent）、**pi**（开源的极简编程 Agent，源码适合对照着读）、**learn-claude-code**（开源教程，一章加一个机制，搭出 Claude Code 的主要结构）。
 
-模型行为都在 qwen-plus 上实测（2026-11）；框架、基准、价格变化快，涉及时效的地方注明了日期。
+模型行为都在 qwen-plus 上实测（2026-11～12）；框架、基准、价格变化快，涉及时效的地方注明了日期。
 
 ### 深入一层（可跳过）：厂商的工程文章
 
@@ -108,14 +118,14 @@
 
 | 时间 | 文章 | 核心观点 |
 |---|---|---|
-| 2024-09 | Introducing Contextual Retrieval | 给每块加上下文再建索引 |
-| 2024-11 | A statistical approach to model evaluations | 分数带标准误，按组聚类，配对比较 |
-| 2024-12 | Building effective agents | 先用最简单的形态 |
-| 2025-06 | How we built our multi-agent research system | 并行调研，token 约是对话的 15 倍 |
-| 2025-09 | Effective context engineering；Writing effective tools | 最小的高信号上下文；为 Agent 设计工具 |
+| 2024-09 | [Introducing Contextual Retrieval](https://www.anthropic.com/news/contextual-retrieval) | 给每块加上下文再建索引 |
+| 2024-11 | [A statistical approach to model evaluations](https://www.anthropic.com/research/statistical-approach-to-model-evals) | 分数带标准误，按组聚类，配对比较 |
+| 2024-12 | [Building effective agents](https://www.anthropic.com/research/building-effective-agents) | 先用最简单的形态 |
+| 2025-06 | [How we built our multi-agent research system](https://www.anthropic.com/research/multi-agent-research-system) | 并行调研，token 约是对话的 15 倍 |
+| 2025-09 | [Effective context engineering](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents)；[Writing effective tools](https://www.anthropic.com/research/writing-effective-tools-for-agents) | 最小的高信号上下文；为 Agent 设计工具 |
 | 2025-10 | Agent Skills；Beyond permission prompts | 技能三层加载；先划沙箱边界 |
-| 2025-11 | Advanced tool use；Effective harnesses for long-running agents | 工具搜索、用代码调工具；功能清单交接 |
-| 2026-01 | Demystifying evals for AI agents | 评测的基本概念和起步规模 |
+| 2025-11 | Advanced tool use；[Effective harnesses for long-running agents](https://www.anthropic.com/research/effective-harnesses-for-long-running-agents) | 工具搜索、用代码调工具；功能清单交接 |
+| 2026-01 | [Demystifying evals for AI agents](https://www.anthropic.com/research/demystifying-evals-for-ai-agents) | 评测的基本概念和起步规模 |
 | 2026-02 | C compiler with parallel Claudes；Infrastructure noise | 测试当裁判的并行；资源配置让成绩差 6 个点 |
 | 2026-03 | Harness design for long-running apps；Claude Code auto mode | 干活和评审分开；分类器代替审批 |
 | 2026-04 | Scaling Managed Agents；Claude Code quality postmortem | 会话、harness、沙箱解耦；harness 的改动也会让效果变差 |

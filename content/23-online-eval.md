@@ -187,7 +187,7 @@ Anthropic 的分析系统 Clio（2024-12）用 Claude 分析对话，人只看�
 
 ## 延伸阅读
 
-- Anthropic，《Demystifying evals for AI agents》，2026 年 1 月：上线后几种评测方法的长处和短处、瑞士奶酪模型、评测框架附录。
+- Anthropic，[《Demystifying evals for AI agents》](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)，2026 年 1 月：上线后几种评测方法的长处和短处、瑞士奶酪模型、评测框架附录。
 - Anthropic，《Measuring AI agent autonomy in practice》，2026 年 2 月：用隐私保护的方法分析约 50 万个 Claude Code 会话。
-- Anthropic，《Clio: Privacy-preserving insights into real-world AI use》，2024 年 12 月：先汇总、后细看的分析流程和几层隐私保护；2026 年 8 月改名为 Anthropic Insights。
+- Anthropic，[《Clio: Privacy-preserving insights into real-world AI use》](https://www.anthropic.com/research/clio)，2024 年 12 月：先汇总、后细看的分析流程和几层隐私保护；2026 年 8 月改名为 Anthropic Insights。
 - Claude，《Agent observability on the Claude Platform》，2026 年 10 月：按 OpenTelemetry 导出 Agent 轨迹，送进观测和评测工具。

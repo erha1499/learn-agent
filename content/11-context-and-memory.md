@@ -183,7 +183,7 @@ Anthropic（2026-07）照这个思路给 Claude Code 减过一次：面向最新
 
 ## 延伸阅读
 
-- Anthropic，《Effective context engineering for AI agents》，2025 年 9 月：压缩、结构化笔记、子 Agent。
+- Anthropic，[《Effective context engineering for AI agents》](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents)，2025 年 9 月：压缩、结构化笔记、子 Agent。
 - pi 的 `packages/coding-agent/docs/compaction.md`：压缩的触发条件、切分点和摘要格式。
 - learn-claude-code 的 s08（上下文压缩）和 s09（记忆：存储、召回、提取、整理）。
 - Anthropic，《The components of agent memory》，2026 年 11 月：记忆的分层、做梦、实验数据。

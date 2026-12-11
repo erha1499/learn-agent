@@ -245,7 +245,7 @@ Anthropic（2026-09）给好的评测集列了四个特征，可以拿来对照�
 
 ## 延伸阅读
 
-- Anthropic，《Demystifying evals for AI agents》，2026 年 1 月：从线上失败和真实任务建评测集，能力集和回归集，参考解法。
+- Anthropic，[《Demystifying evals for AI agents》](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)，2026 年 1 月：从线上失败和真实任务建评测集，能力集和回归集，参考解法。
 - Anthropic，《Eval awareness in Claude Opus 4.6's BrowseComp performance》，2026 年 3 月；《Designing AI-resistant technical evaluations》，2026 年 1 月；《Building strong safety evaluations》，2026 年 11 月。
-- τ-bench、SWE-bench Verified 的论文和数据说明：构造任务、校验标签、人工筛选不可靠题目的做法。
+- [τ-bench](https://arxiv.org/abs/2406.12045)、[SWE-bench Verified](https://www.swebench.com) 的论文和数据说明：构造任务、校验标签、人工筛选不可靠题目的做法。
 - Anthropic，《Automating eval design and hillclimbing with Claude》，2026 年 9 月：好评测集的四个特征，别专挑当前模型做错的题。

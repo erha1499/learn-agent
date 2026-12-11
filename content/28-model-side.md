@@ -26,6 +26,8 @@ learn-claude-code 开篇的观点就建立在这张表上：Agent 的能力来�
 
 以 Qwen 系列为例，服务端把工具定义放进输入里的一对 `<tools>` 标记中；模型要调用时输出 `<tool_call>{"name": ..., "arguments": ...}</tool_call>` 这样一段文字，服务端再把它解析成 `tool_calls` 返回给你。单元三测到 3 个工具的定义占 395 个输入 token，就是这段渲染出来的文字。
 
+![工具调用在模型内部是文本续写：API 的 tools 被渲染成 <tools> 文本，模型逐字续写 <tool_call>，再由服务端解析成 tool_calls；格式没对上就解析失败](img/u28-tool-text.svg)
+
 前面遇到的怪现象，在这里都能解释：
 
 - 不给工具时，模型把一段 `search_flights(...)` 写进了正文，还编出了查询结果：它“想调”，但输出的不是调用格式，服务端认不出来（单元三）。
@@ -121,9 +123,9 @@ OpenAI 的微调文档（2026-12）把顺序写得很直白：先写提示词，
 
 ## 延伸阅读
 
-- Ouyang 等，《Training language models to follow instructions with human feedback》（InstructGPT），2022。
-- DeepSeek-AI，《DeepSeek-R1》，2025：用可验证奖励的强化学习练出长推理。
-- Hu 等，《LoRA: Low-Rank Adaptation of Large Language Models》，2021；Dettmers 等，《QLoRA: Efficient Finetuning of Quantized LLMs》，2023。
+- Ouyang 等，[《Training language models to follow instructions with human feedback》](https://arxiv.org/abs/2203.02155)（InstructGPT），2022。
+- DeepSeek-AI，[《DeepSeek-R1》](https://arxiv.org/abs/2501.12948)，2025：用可验证奖励的强化学习练出长推理。
+- Hu 等，[《LoRA: Low-Rank Adaptation of Large Language Models》](https://arxiv.org/abs/2106.09685)，2021；Dettmers 等，[《QLoRA: Efficient Finetuning of Quantized LLMs》](https://arxiv.org/abs/2305.14314)，2023。
 - OpenAI 微调文档：Model optimization、Supervised fine-tuning（2026-12 查阅）：先建评测再微调，从 50 条示范开始，自助微调在收尾。
 - OpenAI，GPT-4.1 提示词指南（2025）：工具调用和代码修改格式的建议。
 - Anthropic，《Which Claude model should you build with?》，2026 年 11 月：先让模型能检查自己，再调思考强度，最后换模型；按完成一个任务的花费比较。

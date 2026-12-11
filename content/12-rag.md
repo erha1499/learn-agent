@@ -39,6 +39,12 @@ RAG 是检索增强生成的缩写，流程如下：
 - **生产里常用两者融合，再加重排。**
 - **知识库这么小，检索本来就容易。** 18 篇取前 3 篇，等于取了六分之一。文档一多、格式相同的文档一多，差别才会放大。所以 RAG 要用和线上规模相近的知识库来评。
 
+### 深入一层（可跳过）：向量相似度、HNSW 和权限过滤
+
+向量检索把每段文字变成一串数字后，常用**余弦相似度**算相近程度：看两个向量的夹角，不看长度，所以长文档和短问题也能直接比。
+
+文档有几百万块时，拿问题向量和每一块逐一算夹角太慢，所以向量库用**近似最近邻索引**（最常见的是 **HNSW**，把向量连成多层图，从粗到细跳着找）。它用极小的召回损失换来数量级的加速；但有个容易踩的坑：**带权限或条件过滤时，必须在检索前或检索中过滤（pre-filtering）**，不能先取前 10 篇再剔除用户无权看的——否则前 10 篇全是别人部门的文档，剔完结果直接变空，权限控制见单元十五。
+
 ### 深入一层（可跳过）：上下文检索
 
 这里的文档都很短，一篇就是一个检索单位。文档长了要切成小块再建索引，切下来的一块常常只剩“比上季度增长 3%”这样的话，没写是哪家公司、哪个季度，检索时就对不上。Anthropic（2024-09）的做法叫**上下文检索**：建索引前，让模型给每一块写一两句话，说明它在整篇文档里讲的是什么（通常 50 到 100 个 token），拼在块的前面，再建向量和 BM25 索引。他们的测试里，前 20 块里没找到该看内容的比例从 5.7% 降到 2.9%，再加重排降到 1.9%。代价是建索引时每一块都要多调一次模型。
@@ -140,8 +146,8 @@ RAG 出错只有两种可能：资料没取回来，或者取回来了没用对�
 
 ## 延伸阅读
 
-- Lewis 等，《Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks》，2020：RAG 这个名字的出处。
+- Lewis 等，[《Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks》](https://arxiv.org/abs/2005.11401)，2020：RAG 这个名字的出处。
 - 阿里云百炼文档：文本向量（text-embedding）和重排模型。
-- Anthropic，《Effective context engineering for AI agents》，2025 年 9 月：预先检索和即时搜索的混合策略。
-- Anthropic，《Introducing Contextual Retrieval》，2024 年 9 月：给每块加上下文再建索引，检索失败率减半。
+- Anthropic，[《Effective context engineering for AI agents》](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents)，2025 年 9 月：预先检索和即时搜索的混合策略。
+- Anthropic，[《Introducing Contextual Retrieval》](https://www.anthropic.com/news/contextual-retrieval)，2024 年 9 月：给每块加上下文再建索引，检索失败率减半。
 - Anthropic，《Seeing like an agent: how we design tools in Claude Code》，2026 年 4 月：Claude Code 从向量检索换成让模型自己 grep。

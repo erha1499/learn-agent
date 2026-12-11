@@ -174,7 +174,7 @@
 
 ## 延伸阅读
 
-- Anthropic，《Demystifying evals for AI agents》，2026 年 1 月：上线后几种方法怎么配合，持续处理反馈、每周读轨迹，线上失败回流成评测题。
+- Anthropic，[《Demystifying evals for AI agents》](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)，2026 年 1 月：上线后几种方法怎么配合，持续处理反馈、每周读轨迹，线上失败回流成评测题。
 - Anthropic，《A postmortem of three recent issues》，2025 年 9 月；《An update on recent Claude Code quality reports》，2026 年 4 月：用户先察觉的质量下降，以及之后的改进。
-- Google，《Site Reliability Engineering》中关于 SLO 和错误预算的章节。
+- Google，[《Site Reliability Engineering》](https://sre.google/sre-book/)中关于 SLO 和错误预算的章节。
 - Anthropic，《Automating eval design and hillclimbing with Claude》，2026 年 9 月：爬坡挑哪里改、怎么防止改出只对评测集有用的东西。

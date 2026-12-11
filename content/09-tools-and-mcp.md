@@ -163,8 +163,8 @@ MCP 让接入别人的工具变得很容易，也把别人写的文字直接送�
 
 ## 延伸阅读
 
-- MCP 官方规范（modelcontextprotocol.io）：协议版本、传输方式、授权。
-- Anthropic，《Writing effective tools for agents — with agents》，2025 年 9 月；《Code execution with MCP》，2025 年 11 月；《Introducing advanced tool use on the Claude Developer Platform》，2025 年 11 月（工具搜索、程序化工具调用、工具例子）。
+- [MCP 官方规范](https://modelcontextprotocol.io)：协议版本、传输方式、授权。
+- Anthropic，[《Writing effective tools for agents — with agents》](https://www.anthropic.com/research/writing-effective-tools-for-agents)，2025 年 9 月；《Code execution with MCP》，2025 年 11 月；[《Introducing advanced tool use on the Claude Developer Platform》](https://www.anthropic.com/news/advanced-tool-use)，2025 年 11 月（工具搜索、程序化工具调用、工具例子）。
 - Invariant Labs 关于工具投毒的公开说明（2025 年 4 月）；OWASP MCP Top 10。
 - Anthropic，《Seeing like an agent: how we design tools in Claude Code》，2026 年 4 月：加工具的门槛、工具随模型更替、按需加载。
 - Anthropic，《Building agents: When to fold subagents into your main agent loop》，2026 年 10 月：工具超过 30 到 50 个时选择变差，按用户意图归并工具。

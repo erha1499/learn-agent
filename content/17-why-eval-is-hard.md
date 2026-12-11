@@ -217,6 +217,6 @@ pass@k 是跑 k 次至少对一次，适合能多试挑一个的场景；pass^k 
 
 ## 延伸阅读
 
-- Anthropic，《Demystifying evals for AI agents》，2026 年 1 月：能力评测和回归评测、三类打分器、pass@k 和 pass^k。
-- τ-bench（Yao 等，2024）：pass^k 的出处，测的是 Agent 和用户、工具多轮交互时的稳定性。
+- Anthropic，[《Demystifying evals for AI agents》](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)，2026 年 1 月：能力评测和回归评测、三类打分器、pass@k 和 pass^k。
+- [τ-bench](https://arxiv.org/abs/2406.12045)（Yao 等，2024）：pass^k 的出处，测的是 Agent 和用户、工具多轮交互时的稳定性。
 - Anthropic，《Quantifying infrastructure noise in agentic coding evals》，2026 年 2 月：资源配置对成绩的影响，排行榜上差 3 个点以内先别当真。

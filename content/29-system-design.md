@@ -8,6 +8,8 @@
 
 **第 1 步的答案决定后面所有选择；每一步都给一个选择加一个理由。**
 
+![系统设计五步决策链：第 1 步澄清用户、成功标准和出错代价，依次决定形态和工具、Harness 兜底、评测指标与上线成本](img/u29-five-steps.svg)
+
 | 步 | 做什么 | 常见的失分 |
 |---|---|---|
 | 1 澄清 | 用户、输入输出、成功标准、出错代价、量级 | 不问就开始画架构 |
@@ -125,7 +127,7 @@
 
 ## 延伸阅读
 
-- Anthropic，《Building effective agents》，2024 年 12 月：从简单方案开始，五种 Workflow 形态。
-- Anthropic，《How we built our multi-agent research system》，2025 年 6 月：编排者-工作者的调研系统，以及多 Agent 的 token 代价。
-- Cognition，《Don't Build Multi-Agents》，2025 年 6 月：反方观点，上下文共享的问题。
-- τ-bench（零售、航空客服场景，pass^k 的出处）；SWE-bench Verified（真实仓库的 issue，用测试判定）。
+- Anthropic，[《Building effective agents》](https://www.anthropic.com/research/building-effective-agents)，2024 年 12 月：从简单方案开始，五种 Workflow 形态。
+- Anthropic，[《How we built our multi-agent research system》](https://www.anthropic.com/research/multi-agent-research-system)，2025 年 6 月：编排者-工作者的调研系统，以及多 Agent 的 token 代价。
+- Cognition，[《Don't Build Multi-Agents》](https://cognition.ai/blog/dont-build-multi-agents)，2025 年 6 月：反方观点，上下文共享的问题。
+- [τ-bench](https://arxiv.org/abs/2406.12045)（零售、航空客服场景，pass^k 的出处）；[SWE-bench Verified](https://www.swebench.com)（真实仓库的 issue，用测试判定）。

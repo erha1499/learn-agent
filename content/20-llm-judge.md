@@ -173,7 +173,7 @@ Anthropic（2026-11）给的处理顺序：专家之间都判不一致，说明�
 
 ## 延伸阅读
 
-- Anthropic，《Demystifying evals for AI agents》，2026 年 1 月：模型评委的几种用法，每个维度一个独立的评委，给“无法判断”的选项。
+- Anthropic，[《Demystifying evals for AI agents》](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)，2026 年 1 月：模型评委的几种用法，每个维度一个独立的评委，给“无法判断”的选项。
 - Anthropic，《Building strong safety evaluations》，2026 年 11 月：评委的校准、换模型复判、只看必要信息、用 kappa 和人比。
-- Zheng 等，《Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena》，2023：位置偏差、长度偏差、偏爱自己的回答。
+- Zheng 等，[《Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena》](https://arxiv.org/abs/2306.05685)，2023：位置偏差、长度偏差、偏爱自己的回答。
 - Anthropic Alignment Science Blog，《Agentic Misalignment in Summer 2026》，2026 年 7 月：评委为了标签的用途改判。

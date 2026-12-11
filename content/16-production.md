@@ -70,6 +70,14 @@ Anthropic（2026-04）介绍托管 Agent 服务时，把这套思路推到了架
 - **并发有上限。** 模型服务会限流，下游也有承受能力。超过上限的进队列，告诉用户正在排队。
 - **长任务异步化。** 几分钟的任务不要占着一个 HTTP 请求，放进任务队列，由后台执行。
 
+### 流式输出、取消和人工确认
+
+线上交互还有三件绕不开的运行时细节：
+
+- **流式输出优先用 SSE，需要实时双向再上 WebSocket。** Agent 的流式推送主要是服务端单向往前端发事件（状态变化、正在调什么工具、生成的文字片段）。**SSE**（Server-Sent Events）走普通 HTTP，过代理和负载均衡最省事，自带断线重连和事件编号续传；只有语音对话、运行中途实时插话这类低延迟双向场景，才需要维护长连接的 **WebSocket**。
+- **用户点了“停止”或关闭页面，要区分模型调用和工具执行。** 给每次运行挂一个取消信号：模型调用没有副作用，收到取消立刻断开请求，省下后面的输出 token；已经发出去的**有副作用工具**不能硬杀进程，要等它返回或写进事件日志标成“结果不明”，避免和 16.1 的幂等冲突。
+- **人工确认靠事件日志挂起和续跑，不靠挂着请求死等。** 高风险动作（比如确认下单、执行删除）可能需要用户几分钟后才点批准。做法是把“等待批准”写进 16.1 的事件日志，释放当前 worker；用户点同意或拒绝时，新的 HTTP 请求把审批结果追加进日志，再重新入队接着跑。
+
 ## 16.3 模型网关
 
 **每一次模型调用都经过同一个网关，超时、重试、限流、降级、计费都在这里管。**
@@ -198,7 +206,7 @@ Agent 出了问题，第一个问题永远是“它这一次到底做了什么�
 ## 延伸阅读
 
 - LangGraph 文档：Persistence、Durable execution、Interrupts（检查点、幂等、人工介入）。
-- OpenTelemetry 生成式 AI 语义约定（gen-ai spans、agent spans），注意仍处在开发阶段。
+- [OpenTelemetry 生成式 AI 语义约定](https://opentelemetry.io/docs/specs/semconv/gen-ai/)（gen-ai spans、agent spans），注意仍处在开发阶段。
 - OpenAI Agents SDK、Claude Agent SDK、Google ADK 的官方文档。
 - pi 的 `packages/coding-agent/docs/session-format.md`：会话日志的格式。
 - Anthropic，《Scaling Managed Agents: Decoupling the brain from the hands》，2026 年 4 月：会话、harness、沙箱三个接口。

@@ -141,3 +141,8 @@ Thinking Machines（2025-09）做过实验：一个开源模型（Qwen3-235B）t
 3. 要同一个输入每次都得到一模一样的输出，该怎么做？temperature=0 和固定 seed 各管什么、管不住什么？
 4. finish_reason 等于 length 说明什么？等于 stop 就能保证输出可用吗？
 5. 确认单模板要求每项写上确认号、可预订全失败时，模型做了什么？为什么不能只靠提示词里加一句“没有就写未确认”？
+
+## 延伸阅读
+
+- Thinking Machines，[《Defeating Nondeterminism in LLM Inference》](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/)，2025 年 9 月：为什么 temperature=0 仍会因批处理大小变化而输出不同。
+- [OpenAI Structured Outputs 文档](https://platform.openai.com/docs/guides/structured-outputs)：用 JSON Schema 约束输出格式，以及为什么仍要检查 `finish_reason`。
