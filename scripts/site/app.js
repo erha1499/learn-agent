@@ -249,6 +249,10 @@
               paths.forEach((p, pi) => (p.steps || []).forEach((st, si) => {
                 if (st.say) index.push({ el, art, sec, text: st.say, low: st.say.toLowerCase(), head: false, step: { path: pi, step: si } });
               }));
+              (sp.pick || []).forEach((st, si) => {
+                if (st.say) index.push({ el, art, sec, text: st.say, low: st.say.toLowerCase(), head: false, step: { pick: si } });
+              });
+              if (sp.say) index.push({ el, art, sec, text: sp.say, low: sp.say.toLowerCase(), head: false });
               if (sp.clock && sp.clock.done) {
                 const t = sp.clock.done;
                 index.push({ el, art, sec, text: t, low: t.toLowerCase(), head: false });

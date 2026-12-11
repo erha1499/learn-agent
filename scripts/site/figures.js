@@ -95,9 +95,17 @@
       say.hidden = !text;
     };
     if (spec.steps || spec.paths) stepper(fig, svg, bar, caption, spec);
+    if (spec.pick) picker(fig, svg, bar, caption, spec);
+    if (spec.switches) switches(fig, svg, bar, caption, spec.switches);
+    if (spec.costlab) costlab(svg, bar, caption, spec.costlab);
+    if (spec.passklab) passklab(svg, bar, caption, spec.passklab);
+    if (spec.budgetlab) budgetlab(svg, bar, caption, spec.budgetlab);
     if (spec.clock) clock(fig, svg, bar, caption, spec.clock);
     if (spec.sample) sampler(svg, bar, caption, spec.sample);
     if (spec.slider) slider(svg, bar, caption, spec.slider);
+    if (spec.say && !spec.steps && !spec.paths && !spec.pick) caption(spec.say, false);
+    if (spec.predict) predict(fig, bar, caption, spec.predict);
+    if (!bar.childElementCount) bar.hidden = true;
   }
   function initUnit(root) {
     if (!root) return;
@@ -138,6 +146,230 @@
         rows.filter((x) => x.panel === k && cost(x) === best[k]).map((x) => x.name).join("、")).join("；"));
     }
     input.addEventListener("input", draw);
+    draw();
+  }
+
+  /* 先猜后看：蒙住图并隐藏步骤条，点任一选项立即揭晓并给出回应；搜索跳步时自动揭晓 */
+  function predict(fig, bar, caption, p) {
+    const wrap = fig.querySelector(".dg-svg");
+    const siblings = [...bar.children];
+    siblings.forEach((c) => { c.hidden = true; });
+    wrap.classList.add("dg-veiled");
+    const box = el("div", "dg-pred");
+    box.append(el("div", "dg-pred-q", p.ask));
+    let done = false;
+    function reveal(reply) {
+      if (done) return;
+      done = true;
+      wrap.classList.remove("dg-veiled");
+      box.remove();
+      siblings.forEach((c) => { c.hidden = false; });
+      if (reply) caption(reply, true);
+    }
+    for (const ch of p.choices) {
+      const b = button(ch.label);
+      b.addEventListener("click", () => reveal(ch.reply));
+      box.append(b);
+    }
+    bar.prepend(box);
+    caption("", false);
+    fig.addEventListener("dg:goto", () => reveal(""));
+  }
+
+  /* 直接切换场景的对照按钮（如缓存前缀击穿、上下文压缩策略） */
+  function picker(fig, svg, bar, caption, spec) {
+    const items = [...svg.querySelectorAll("[data-k]")].map((e) => ({ e, keys: e.dataset.k.split(" ") }));
+    const vals = [...svg.querySelectorAll("[data-v]")].map((e) => ({ e, key: e.dataset.v, init: e.textContent }));
+    if (spec.dim) fig.style.setProperty("--dg-dim", spec.dim);
+    const list = spec.pick;
+    const row = el("div", "dg-paths");
+    let cur = 0, touched = false;
+    const btns = list.map((st, k) => {
+      const b = button(st.label);
+      b.addEventListener("click", () => { touched = true; fig.classList.add("live"); select(k); });
+      row.append(b);
+      return b;
+    });
+    bar.append(row);
+
+    function select(k) {
+      const prevVals = list[cur] && list[cur].vals;
+      cur = Math.max(0, Math.min(k, list.length - 1));
+      const st = list[cur];
+      const on = new Set(st.on || []), off = new Set(st.off || []);
+      for (const { e, keys } of items) {
+        const hidden = keys.some((x) => off.has(x));
+        const lit = !hidden && keys.some((x) => on.has(x));
+        e.classList.toggle("off", hidden);
+        e.classList.toggle("on", lit);
+        e.classList.toggle("dim", !hidden && !lit && on.size > 0);
+      }
+      for (const v of vals) {
+        const t = st.vals ? st.vals[v.key] : v.init;
+        count(v.e, t);
+        v.e.classList.toggle("chg", !!touched && !!prevVals && prevVals[v.key] !== t);
+      }
+      btns.forEach((b, idx) => b.classList.toggle("sel", idx === cur));
+      caption(st.say, touched);
+    }
+    fig.addEventListener("dg:goto", (e) => {
+      if (e.detail && e.detail.pick != null) select(e.detail.pick);
+    });
+    select(0);
+  }
+
+  /* 独立开关对照台（如 Harness 三个机制开关） */
+  function switches(fig, svg, bar, caption, s) {
+    const items = [...svg.querySelectorAll("[data-k]")].map((e) => ({ e, keys: e.dataset.k.split(" ") }));
+    const state = s.items.map((it) => it.on !== false);
+    const row = el("div", "dg-paths");
+    const btns = s.items.map((it, idx) => {
+      const b = button(it.label);
+      b.addEventListener("click", () => { state[idx] = !state[idx]; draw(true); });
+      row.append(b);
+      return b;
+    });
+    bar.append(row);
+
+    function draw(fade) {
+      const activeKeys = new Set(s.base || []);
+      const offKeys = new Set();
+      s.items.forEach((it, idx) => {
+        btns[idx].classList.toggle("sel", state[idx]);
+        const target = state[idx] ? activeKeys : offKeys;
+        (it.keys || []).forEach((k) => target.add(k));
+        const badge = svg.querySelector(`[data-seg="st-${it.id}"]`);
+        const txt = svg.querySelector(`[data-seg="tx-${it.id}"]`);
+        if (badge) badge.setAttribute("class", state[idx] ? "k" : "w");
+        if (txt) {
+          txt.textContent = state[idx] ? it.ok : it.fail;
+          txt.setAttribute("class", state[idx] ? "ka" : "wa");
+        }
+      });
+      for (const { e, keys } of items) {
+        const dim = keys.some((k) => offKeys.has(k));
+        const lit = !dim && keys.some((k) => activeKeys.has(k));
+        e.classList.toggle("dim", dim);
+        e.classList.toggle("on", lit);
+      }
+      const leaks = s.items.filter((_, idx) => !state[idx]).map((it) => it.leak);
+      caption(leaks.length ? `关掉后漏过的失败：${leaks.join("；")}。` : s.all_ok, fade);
+    }
+    draw(false);
+  }
+
+  function ctrlRange(label, min, max, step, value, fmt) {
+    const wrap = el("label", "dg-ctrl");
+    wrap.append(document.createTextNode(label));
+    const input = el("input");
+    Object.assign(input, { type: "range", min, max, step, value });
+    input.setAttribute("aria-label", label);
+    const out = el("span", "v", fmt(value));
+    wrap.append(input, out);
+    return { wrap, input, out };
+  }
+
+  /* Lab 1：多轮输入雪球与缓存计算器（单元一 u01-agent-cost） */
+  function costlab(svg, bar, caption, s) {
+    const q = (seg) => svg.querySelector(`[data-seg="${seg}"]`);
+    const lab = el("div", "dg-lab");
+    const turns = ctrlRange("轮数", 1, 12, 1, s.turns, (v) => `${v} 轮`);
+    let noisy = true, cached = false;
+    const bTool = button("工具刷屏");
+    const bCache = button("命中缓存");
+    lab.append(turns.wrap, bTool, bCache);
+    bar.append(lab);
+
+    function draw() {
+      const n = +turns.input.value;
+      turns.out.textContent = `${n} 轮`;
+      bTool.classList.toggle("sel", noisy);
+      bCache.classList.toggle("sel", cached);
+      const base = s.base, out = s.out, tool = noisy ? s.noisy : s.clean;
+      const totIn = n * base + (n * (n - 1) / 2) * (tool + out);
+      const totOut = n * out;
+      const hitIn = cached && n > 1 ? Math.round((totIn - base) * 0.8) : 0;
+      const cost = ((totIn - hitIn) * 0.8 + hitIn * 0.16 + totOut * 2.0) / 1e6;
+      const maxIn = 12 * base + 66 * (s.noisy + out);
+      const scale = s.w / maxIn;
+      const wIn = Math.max(4, totIn * scale);
+      const wHit = hitIn * scale;
+      const wOut = Math.max(2, totOut * scale);
+      q("in").setAttribute("width", wIn.toFixed(1));
+      q("hit").setAttribute("width", wHit.toFixed(1));
+      q("out").setAttribute("x", (s.x0 + wIn + 2).toFixed(1));
+      q("out").setAttribute("width", wOut.toFixed(1));
+      q("lbl").textContent = `${n} 轮 · ${noisy ? "刷屏" : "精简"} · 缓存${cached ? "开" : "关"}`;
+      q("cost").textContent = `¥${cost.toFixed(4)}`;
+      q("nums").textContent = `累计输入 ${totIn.toLocaleString("en-US")} · 输出 ${totOut.toLocaleString("en-US")}（输入占 ${Math.round(totIn / (totIn + totOut) * 100)}%）`;
+      const ratio = n > 1 ? (totIn / (n * base)).toFixed(1) : "1.0";
+      caption(`跑 ${n} 轮（每轮工具返回 ${tool.toLocaleString("en-US")} token）：累计输入 ${totIn.toLocaleString("en-US")} token（是首轮底数的 ${ratio} 倍），`
+        + (cached && hitIn ? `80% 前缀命中缓存后估算 ¥${cost.toFixed(4)}。` : `未命中缓存估算 ¥${cost.toFixed(4)}。`));
+    }
+    turns.input.addEventListener("input", draw);
+    bTool.addEventListener("click", () => { noisy = !noisy; draw(); });
+    bCache.addEventListener("click", () => { cached = !cached; draw(); });
+    draw();
+  }
+
+  /* Lab 5：pass@k 与 pass^k 直觉滑块（单元十七 u17-passk） */
+  function passklab(svg, bar, caption, s) {
+    const q = (seg) => svg.querySelector(`[data-seg="${seg}"]`);
+    const lab = el("div", "dg-lab");
+    const cp = ctrlRange("单次成功率", 60, 98, 1, s.p, (v) => `${v}%`);
+    const ck = ctrlRange("尝试次数 k", 1, 8, 1, s.k, (v) => `${v} 次`);
+    lab.append(cp.wrap, ck.wrap);
+    bar.append(lab);
+
+    function draw() {
+      const p = +cp.input.value / 100, k = +ck.input.value;
+      cp.out.textContent = `${Math.round(p * 100)}%`;
+      ck.out.textContent = `${k} 次`;
+      const atK = (1 - Math.pow(1 - p, k)) * 100;
+      const powK = Math.pow(p, k) * 100;
+      q("atk-bar").setAttribute("width", (atK / 100 * s.w).toFixed(1));
+      q("pow-bar").setAttribute("width", (powK / 100 * s.w).toFixed(1));
+      q("atk-val").textContent = `${atK.toFixed(1)}%`;
+      q("pow-val").textContent = `${powK.toFixed(1)}%`;
+      q("atk-lbl").textContent = `pass@${k}（至少对一次）`;
+      q("pow-lbl").textContent = `pass^${k}（${k} 次全对）`;
+      caption(`单次成功率 ${Math.round(p * 100)}% 时，试 ${k} 次至少对一次是 ${atK.toFixed(1)}%，但 ${k} 次全对降到 ${powK.toFixed(1)}%（相差 ${(atK - powK).toFixed(1)} 个百分点）。`);
+    }
+    cp.input.addEventListener("input", draw);
+    ck.input.addEventListener("input", draw);
+    draw();
+  }
+
+  /* Lab 6：固定调用预算下“加用例 vs 多跑几遍”误差条滑块（单元二十一 u21-runs） */
+  function budgetlab(svg, bar, caption, s) {
+    const q = (seg) => svg.querySelector(`[data-seg="${seg}"]`);
+    const lab = el("div", "dg-lab");
+    const sp = ctrlRange("预算分配", 0, s.splits.length - 1, 1, s.init, (i) => `${s.splits[i][0]}题×${s.splits[i][1]}遍`);
+    lab.append(sp.wrap);
+    bar.append(lab);
+
+    function draw() {
+      const [N, R] = s.splits[+sp.input.value];
+      sp.out.textContent = `${N}题×${R}遍`;
+      const luck = R > 1 ? 1.96 * Math.sqrt(s.vw / (N * R)) * 100 : null;
+      const gen = 1.96 * Math.sqrt((s.vb + s.vw / R) / N) * 100;
+      const clamp = (v) => Math.min(s.max, v);
+      const lBar = q("luck-bar"), lVal = q("luck-val");
+      if (luck != null) {
+        lBar.setAttribute("width", (clamp(luck) / s.max * s.w).toFixed(1));
+        lVal.textContent = `±${luck.toFixed(1)}%`;
+      } else {
+        lBar.setAttribute("width", "0");
+        lVal.textContent = "跑 1 遍算不出";
+      }
+      q("gen-bar").setAttribute("width", (clamp(gen) / s.max * s.w).toFixed(1));
+      q("gen-val").textContent = `±${gen.toFixed(1)}%`;
+      q("split").textContent = `固定 ${N * R} 次调用：${N} 条用例 × 每条 ${R} 遍`;
+      caption(luck != null
+        ? `同样花 ${N * R} 次调用：${N} 题各跑 ${R} 遍，排运气区间 ±${luck.toFixed(1)}%，推广到新题的区间 ±${gen.toFixed(1)}%——用例越多，推广区间越窄。`
+        : `同样花 ${N * R} 次调用：${N} 题各跑 1 遍，推广区间最窄（±${gen.toFixed(1)}%），但单题没重跑，分不清某题的波动是不是运气。`);
+    }
+    sp.input.addEventListener("input", draw);
     draw();
   }
 

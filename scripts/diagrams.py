@@ -509,10 +509,8 @@ def u01_tokens():
     f.legend(12, 188, [("mf", "字符数"), ("k", "token 数")])
     zh, en = rows["中文"], rows["英文"]
     assert en["chars"] > zh["chars"] and en["tokens"] < zh["tokens"]
-    f.step(f"同一句话：英文的字符是中文的 {round(en['chars'] / zh['chars'])} 倍，token 反而少一点。"
-           "英文大约一个单词就是一个 token。", on="r0 r1", show="r0 r1")
-    f.step("JSON、日志、数字特别占 token：引号、冒号、时间戳很难合成大块，这个模型的数字一位一个 token。",
-           on="r2 r3 r4", show="r2 r3 r4")
+    f.extra["say"] = (f"同一句话英文字符是中文的 {round(en['chars'] / zh['chars'])} 倍，token 反而更少；"
+                      "JSON、日志、数字最占 token（这个模型的数字一位一个 token）。悬停每行看细数。")
     return f
 
 
@@ -548,19 +546,17 @@ def u01_latency():
 
 
 def u01_agent_cost():
-    """1.4：最小 Agent 处理 4 个请求，工具返回很短和结果刷屏两种情况：一根条是累计输入加输出，右上是花费；
-    刷屏的再跑一遍看缓存。"""
+    """1.4：上部分是 3 条实测结果；下部分是互动雪球计算器，拖动轮数并切换工具长度和缓存，直观感受输入平方级增长。"""
     rec = u01_rec("u01_agent_cost")
     c, n, n2 = rec["clean"][0], rec["noisy"][0], rec["noisy"][1]
     num = lambda v: f"{v:,}"
     x0 = 12
     s = 310 / (n["input"] + n["output"])
-    f = Fig("u01-agent-cost", NW, 212)
-    f.extra["dim"] = 0.4
+    f = Fig("u01-agent-cost", NW, 326)
     rows = [("clean", "工具返回很短", c), ("noisy", "结果刷屏", n), ("again", "结果刷屏 · 再跑一遍", n2)]
     for i, (key, name, r) in enumerate(rows):
-        y = 16 + i * 66
-        start = len(f.parts)
+        y = 16 + i * 64
+        tip = f"调模型 {r['calls']} 次 · 输入 {num(r['input'])} · 输出 {num(r['output'])} · 花费 ¥{r['cost']:.4f}"
         f.rich(x0, y, [(name, "t", True), (f"  调模型 {r['calls']} 次", "m")], 12)
         f.text(NW - 12, y, f"¥{r['cost']:.4f}", "t", 12, "end", bold=True)
         wi, wo = r["input"] * s, r["output"] * s
@@ -576,19 +572,21 @@ def u01_agent_cost():
                 f.text(x0 + 8, by + 10, label, "t", 11.5, "start")
             else:
                 f.text(x0 + wi + wo + 10, by + 10, label, "t", 11.5, "start")
-        f._wrap(start, k=key, mv=(-16, 0))
-        if key != "again":
-            f.text(x0, by + 32, f"token 里输入占 {r['input'] / (r['input'] + r['output']):.0%}", "ka", 11, "start",
-                   k="share", only=True)
+            f.text(x0, by + 31, f"输入占 {r['input'] / (r['input'] + r['output']):.0%}", "ka", 10.5, "start")
+        f.hit(x0, y - 8, NW - 24, 52, tip)
     share = [r["input"] / (r["input"] + r["output"]) for r in (c, n)]
     assert min(share) >= 0.8 and n["calls"] == c["calls"] - 1
-    f.step(f"工具返回很短：调模型 {c['calls']} 次，累计输入 {num(c['input'])} token，输出 {num(c['output'])}。",
-           on="clean", show="clean")
-    f.step(f"结果刷屏：调模型反而少了一次，累计输入涨到 {num(n['input'])}，花费是原来的 {round(n['cost'] / c['cost'])} 倍。",
-           on="noisy", show="noisy")
-    f.step("两种情况，token 里输入都占八成以上：每调一次模型，前面的对话和工具结果都要重发一遍。",
-           on="clean noisy share")
-    f.step("结果刷屏的情况再跑一遍：输入的开头和上一遍几乎一样，可几乎没有命中缓存。", on="again", show="again")
+
+    f.line([(x0, 214), (NW - x0, 214)], "lg", head=False)
+    f.text(x0, 232, "试试调轮数、工具长度和缓存", "m", 10.5, "start")
+    f.text(x0, 252, "6 轮 · 刷屏 · 缓存关", "t", 12, "start", bold=True, data={"seg": "lbl"})
+    f.text(NW - x0, 252, "¥0.0365", "ka", 12, "end", bold=True, data={"seg": "cost"})
+    f.rect(x0, 266, 300, 20, "p", 4)
+    f.rect(x0, 266, 72, 20, "c", 3, data={"seg": "in"})
+    f.rect(x0, 266, 0, 20, "k", 2, data={"seg": "hit"})
+    f.rect(x0 + 74, 266, 3, 20, "kf", 2, data={"seg": "out"})
+    f.text(x0, 302, "累计输入 43,350 · 输出 900（输入占 98%）", "m", 11, "start", data={"seg": "nums"})
+    f.extra["costlab"] = dict(turns=6, base=600, clean=200, noisy=2500, out=150, x0=x0, w=300)
     return f
 
 
@@ -621,10 +619,8 @@ def u02_sampling():
     first = [v[0] for _, _, v in rows[:3]]
     assert all(len(set(v)) == 1 for _, _, v in rows[:3]) and first[0] != first[2]
     c = Counter(rows[3][2])
-    f.step(f"行首是 temperature。不传 seed 时从 0 调到 1.5，10 遍还是同一个答案，只是从{first[0]}换成了{first[2]}："
-           "这个服务表现得像固定了一个种子。", on="r0 r1 r2", show="r0 r1 r2")
-    f.step("每次换一个 seed，随机性才出来：" + "，".join(f"{a} {n} 遍" for a, n in c.most_common()) + "。",
-           on="r3 r4", show="r3 r4")
+    f.extra["say"] = (f"不传 seed 时从 temperature=0 调到 1.5，10 遍还是同一个答案（只从{first[0]}换成了{first[2]}）；"
+                      "每次换一个 seed 随机性才出来：" + "，".join(f"{a} {n} 遍" for a, n in c.most_common()) + "。")
     return f
 
 
@@ -674,6 +670,13 @@ def u02_repro():
     f.step(f"temperature 0.7：不传 seed 有 {kinds['d'][0]} 种；固定 seed 反而有 {kinds['e'][0]} 种。",
            on="gd ge", show="gd ge")
     f.step("自己这边按请求的哈希存下第一次的回答：模型只调了 1 次，30 次逐字一样。", on="gf", show="gf")
+    f.extra["predict"] = {
+        "ask": "先猜一下：temperature=0 且固定 seed=42，同一问题连问 30 次会每次完全一样吗？",
+        "choices": [
+            {"label": "会，逐字一样", "reply": "其实不会——90 次里分叉出了多种输出。固定 seed 只能接近，不能保证逐字一致；按步看实测结果。"},
+            {"label": "不会，偶尔分叉", "reply": "猜对了！服务端批处理大小随负载变化，即使 temperature=0 + 固定 seed 仍会分叉；按步看 6 组实测。"},
+        ],
+    }
     return f
 
 
@@ -819,12 +822,10 @@ def u03_notools():
         f.text(26, y, f"{no}  {dep} → {arr}  ¥{p}", "t" if "售罄" not in seat else "m", 11.5, "start")
     f.text(NW - 22, 336, f"没有 {pick}", "wa", 12, "end", bold=True)
     f._wrap(start, k="real", mv=(0, 24))
-    f.step("同一个问题，不给任何工具。", on="q", show="q")
-    f.step("模型开始回答，说自己在查航班。", on="l1", show="l1")
-    f.step("它写出一行查询代码。没有工具，也就没有人去执行。", on="l2", show="l2")
-    f.step(f"接着把查询结果也写了出来：{len(fake)} 班，都在中午前到。", on="l3", show="l3")
-    f.step(f"最后推荐 {pick}，{price} 元。", on="l4", show="l4")
-    f.step(f"航班系统里根本没有 {pick}，该推荐的是 {gold}。", on="real l4", show="real")
+    f.step("同一个问题，不给任何工具；模型开口就说自己正在查航班。", on="q l1", show="q l1")
+    f.step("它把一行查询代码直接写进了正文——没有工具，也就没有人去执行。", on="l2", show="l2")
+    f.step(f"接着自己编出了 {len(fake)} 班查询结果，并推荐了 {pick}（{price} 元）。", on="l3 l4", show="l3 l4")
+    f.step(f"航班系统里根本没有 {pick}，真正该推荐的是 {gold}。", on="real l4", show="real")
     return f
 
 
@@ -902,19 +903,16 @@ def u03_call():
         if row[0] != pick and (row[2] >= "12:00" or "售罄" in row[4]):
             f.line([(22, y0 + 38 + i * 20), (250, y0 + 38 + i * 20)], "lw", head=False, k="pick", only=True)
 
-    f.step(f"代码把 system、用户的话和 {len(TOOLS)} 个工具的定义发给模型，输入 {num(p1)} token。",
+    f.step(f"代码把 system、用户的话和 {len(TOOLS)} 个工具定义发给模型，输入 {num(p1)} token。",
            on="c0 c1 c2 req model", show="c0 c1 c2", spark="think")
     date = json.loads(args)["date"]
-    f.step(f"模型什么也没执行，只回了一段 tool_calls。“这周六”是它按系统提示词里的今天算出的 {date}。",
-           on="rep model c3 json", show="c3", spark="call")
-    f.step("arguments 是模型写的 JSON 字符串，可能写错、缺字段：先解析、校验，再执行。", on="c3 json args",
-           spark="wait")
-    f.step(f"finish_reason 是 {b['finish_reason']}：模型这一轮说完了，在等你回话。", on="c3 json fin", spark="wait")
-    f.step("代码去航班系统查，结果作为 tool 消息追加，用 tool_call_id 对上模型那条 tool_calls。",
+    f.step(f"模型不执行任何动作，只回 tool_calls（算出周六是 {date}），finish_reason 为 {b['finish_reason']} 表示在等你回话；arguments 是 JSON 字符串，先解析校验再执行。",
+           on="rep model c3 json args fin", show="c3", spark="call")
+    f.step("代码去航班系统查，把结果作为 tool 消息追加，并用 tool_call_id 对上模型那条 tool_calls。",
            on="flq flr fl c3 c4 table pair", show="fl flq flr c4 table", spark="wait")
-    f.step(f"再调一次模型：它不记得上一轮，{len(sent)} 条消息连同工具定义原样再发，输入 {num(p2)} token。",
+    f.step(f"再调一次模型：模型不记事，{len(sent)} 条消息连同工具定义原样再发，输入 {num(p2)} token。",
            on="c0 c1 c2 c3 c4 req model", spark="think")
-    f.step(f"模型读的是真实的航班表：中午前到、有票的里面，{pick} 最便宜。", on="rep model c5 table pick", show="c5",
+    f.step(f"模型读的是真实航班表：中午前到且有票的里面，{pick} 最便宜。", on="rep model c5 table pick", show="c5",
            spark="done")
     return f
 
@@ -942,10 +940,8 @@ def u03_cost():
             f._wrap(start, k=f"{key} {tool_key}", mv=(-30, 0))
             end += 2 + tools * s
         f.text(end + 6, y + 13, f"{rest + (tools if tool_key else 0)}", "t", 12, "start", bold=True, k=key)
-    f.step(f"不带工具：system 加上用户的话，输入 {bare} token。", on="r1", show="r1")
-    f.step(f"带上 3 个工具：定义被渲染成文字放进输入，多出 {tools} token。", on="t2", show="r2 t2")
-    f.step("第 2 次调用又带了一遍。Agent 一个任务要调几次到几十次模型，工具定义就付几次到几十次。", on="t2 t3",
-           show="r3 t3")
+    f.extra["say"] = (f"不带工具输入 {bare} token；带上 3 个工具每次调用都多出 {tools} token 的工具定义，"
+                      "一个任务调几次模型就重复付几次钱。")
     return f
 
 
@@ -973,11 +969,8 @@ def u03_args():
     (a0, _, _), (a1, _, _), (a2, m2, c2), (a3, m3, _) = counts
     assert m3 == 0 and len(c2) == 1
     n = len(runs[0])
-    f.step(f"写“目的地城市，例如 成都”：问 {n} 遍，{a0} 遍都先反问用户。", on="r0", show="r0")
-    f.step(f"再加一句“不知道就先问用户，不要猜”：还是 {a1} 遍反问。", on="r1", show="r1")
-    f.step(f"只写“目的地城市”：{m2} 遍直接编了{c2[0]}去查。查询照样成功，用户拿到的是{c2[0]}的票价。", on="r2",
-           show="r2")
-    f.step(f"再加上“不知道就先问”：这 {n} 遍没有编。可 {n} 次 0 只说明这 {n} 次没编。", on="r3", show="r3")
+    f.extra["say"] = (f"只写“目的地城市”时有 {m2}/{n} 遍直接编了{c2[0]}去查；加上例子或“不知道就先问”这 {n} 遍都没编，"
+                      "但提示词只能降概率，不能替代程序校验。")
     return f
 
 
@@ -1311,18 +1304,17 @@ def u05_plan():
 # ---------------------------------------------------------------- 单元六
 
 def u06_hooks():
-    """6.1：Agent 循环上插的四个位置。左边一列从上往下是循环本身，右边是想结束时的提交门；
-    执行前拦下的调用沿右边那条线直接追加进历史。"""
-    f = Fig("u06-hooks", NW, 372)
+    """6.1：Agent 循环上插的四个位置 + 底部三个机制开关对照台：关掉任意一个钩子，立刻看到对应的失败漏过去。"""
+    f = Fig("u06-hooks", NW, 434)
     X, W = 30, 140
     ctx = f.box(X, 24, W, 30, "① 组装上下文", cls="k", size=13, k="ctx")
     call = f.box(X, 70, W, 28, "调模型", size=13, k="call")
     dia = f.diamond(100, 136, W, 48, "有工具调用？", size=12.5, k="dia")
-    pre = f.box(X, 176, W, 40, "② 执行前", "这个调用能执行吗？", cls="k", size=12.5, sub=10.5, k="pre")
+    pre = f.box(X, 176, W, 40, "② 执行前", "参数守卫", cls="k", size=12.5, sub=10.5, k="pre")
     run = f.box(X, 232, W, 28, "执行工具", size=13, k="run")
-    post = f.box(X, 276, W, 40, "③ 执行后", "结果整理好再交给模型", cls="k", size=12.5, sub=10.5, k="post")
+    post = f.box(X, 276, W, 40, "③ 执行后", "结果压缩", cls="k", size=12.5, sub=10.5, k="post")
     add = f.box(X, 332, W, 28, "追加进历史", size=13, k="add")
-    fin = f.box(196, 112, 152, 48, "④ 想结束时", "推荐合格吗？", cls="k", size=12.5, sub=10.5, k="fin")
+    fin = f.box(196, 112, 152, 48, "④ 想结束时", "提交门", cls="k", size=12.5, sub=10.5, k="fin")
     done = f.box(250, 192, 90, 30, "结束", size=13, k="done")
     f.line([ctx.b, call.t], k="c1"), f.line([call.b, (100, dia.y)], k="c2")
     f.line([(dia.x + dia.w, 136), fin.l], k="nt"), f.text(183, 126, "没有", "m", 11, k="nt")
@@ -1337,14 +1329,28 @@ def u06_hooks():
     f.line([run.b, post.t], k="r1")
     f.line([post.b, add.t], k="r2")
     f.line([add.l, (16, add.cy), (16, ctx.cy), ctx.l], k="next")
-    f.step("① 组装上下文：每轮调模型之前，决定这一轮给它看什么。", on="ctx c1 call")
-    f.step("模型要调工具。② 执行前：参数守卫检查这个调用能不能执行，比如目的地是不是用户说过的城市。",
-           on="c2 dia yt pre")
-    f.step("不能执行：不去执行，把原因当成工具结果交回模型，下一轮它会改。", on="cannot add next ctx")
-    f.step("能执行：执行工具。③ 执行后，刷屏的结果先压缩，再追加进历史。", on="can run r1 post r2 add next")
-    f.step("模型不再调工具，想结束。④ 提交门检查推荐：引用的证据在账本里吗，推荐的编号在证据里吗。", on="c2 dia nt fin")
-    f.step("不合格：退回，补一句话说明缺什么，再来一轮。", on="redo ctx")
-    f.step("合格才结束。四个位置都是插进去的程序，循环本身一行没改。", on="ok done")
+
+    f.line([(12, 372), (NW - 12, 372)], "lg", head=False)
+    cards = [("guard", "编城市", "已拦住"), ("comp", "刷屏 1.9 万", "压到 1.6k"), ("gate", "空推荐交卷", "退回重交")]
+    cw = 106
+    for i, (cid, title, status) in enumerate(cards):
+        cx = 12 + i * (cw + 9)
+        f.rect(cx, 382, cw, 40, "k", 6, data={"seg": f"st-{cid}"})
+        f.text(cx + cw / 2, 395, title, "t", 11, bold=True)
+        f.text(cx + cw / 2, 411, status, "ka", 10.5, bold=True, data={"seg": f"tx-{cid}"})
+
+    f.extra["switches"] = {
+        "base": ["ctx"],
+        "all_ok": "三个机制全开：执行前拦住编城市，执行后把 1.9 万刷屏压到 1.6k，想结束时退回空推荐——点下面按钮逐个关掉试试。",
+        "items": [
+            {"id": "guard", "label": "② 参数守卫", "keys": ["pre", "cannot"], "ok": "已拦住", "fail": "漏过：乱查",
+             "leak": "没说城市时模型替用户挑了城市去查"},
+            {"id": "comp", "label": "③ 结果压缩", "keys": ["post"], "ok": "压到 1.6k", "fail": "漏过：1.9 万",
+             "leak": "酒店刷屏每轮重发吃掉 1.9 万 token"},
+            {"id": "gate", "label": "④ 提交门", "keys": ["fin", "redo"], "ok": "退回重交", "fail": "漏过：瞎交卷",
+             "leak": "查不到时模型交了空推荐或无根据编号"},
+        ],
+    }
     return f
 
 
@@ -1679,10 +1685,8 @@ def u07_peak():
     (np1, nt1), (np2, nt2) = stats["noisy", "single"], stats["noisy", "subagent"]
     assert 800 < cp1 - cp2 < 1200 and 1.8 < ct2 / ct1 < 2.2 and 40000 < np1 < 50000 and 1000 < np2 < 2000
     assert 1.4 < nt2 / nt1 < 1.6
-    f.step("工具结果很短：派子 Agent 后，主 Agent 的峰值少了一千左右，可合计 token 翻了一倍。", on="a", show="a")
-    f.step("结果刷屏：自己查的峰值涨到四万多，派子 Agent 的主 Agent 还是一千多；合计多了一半。", on="b", show="b")
-    f.step("一个点一个请求，3 遍各 4 个。自己查的那组，3 遍里有 2 遍答错一个；派子 Agent 每遍 4 个全对。",
-           on="a b dots wrong", show="dots")
+    f.extra["say"] = ("结果很短时派子 Agent 合计 token 反而翻倍；结果刷屏时主 Agent 峰值从四万多降到一千多，"
+                      "且 3 遍（各 4 个请求）全对，自己查有 2 遍答错。悬停柱子看细数。")
     return f
 
 
@@ -1721,10 +1725,8 @@ def u07_skills():
     f.legend(12, 200, [("wf", "编了航班号"), ("kf", "UNKNOWN"), ("c", "没写推荐")], r=6)
     read = [r for r in rec["index"] if r["loaded"]]
     assert len(read) == 1 and read[0]["loaded"] == ["weather"]
-    f.step(f"不给手册：{counts['none']['编了航班号']} 遍编了一个不存在的航班号，{counts['none']['没写推荐']} 遍没写推荐。",
-           on="r0", show="r0")
-    f.step("手册全塞进系统提示词：5 遍都照着手册写了 UNKNOWN。", on="r1", show="r1")
-    f.step("只放目录：5 遍里只有 1 遍去读了手册，读的还是天气那份；讲查不到怎么办的那份一次都没打开。", on="r2", show="r2")
+    f.extra["say"] = (f"不给手册有 {counts['none']['编了航班号']} 遍编了航班号、{counts['none']['没写推荐']} 遍没写推荐；"
+                      "全塞进系统提示词 5 遍全写 UNKNOWN；只放目录时 5 遍里“查不到怎么办”一次都没被打开。")
     return f
 
 
@@ -1901,12 +1903,18 @@ def u08_prefix():
     f.text(par.cx, par.cy, "temperature · max_tokens", "m", 11, k="par")
     f.rect(x0, 104, 172, 26, "g", 6, k="c2", only=True)
     v = lambda n: {"v": f"第二次命中 {n:,}"}
-    f.step(f"先发一遍建好缓存，再原样发一遍：命中 {hit['same']:,} token，差不多是全部。", on="h1", vals=v(hit["same"]))
-    f.step(f"只改最后一句追问，或者只换 temperature 和 max_tokens：都命中 {hit['question']:,}。"
-           "这两个参数不在这串文字里。", on="h2 c2 par", vals=v(hit["question"]))
-    f.step("系统提示词末尾改一个字：一个 token 都没命中。", on="c3", vals=v(0))
-    f.step("一个工具描述末尾加句号：工具排在最前面，也是 0。", on="c4", vals=v(0))
-    f.step("工具参数的 JSON 键换个顺序，或者工具列表换个顺序：意思一样，文字变了，还是 0。", on="c5", vals=v(0))
+    f.extra["pick"] = [
+        {"label": "原样重发", "on": ["h1"], "vals": v(hit["same"]),
+         "say": f"先发一遍建好缓存，再原样发一遍：命中 {hit['same']:,} token，差不多是全部。"},
+        {"label": "改追问 / 参数", "on": ["h2", "c2", "par"], "vals": v(hit["question"]),
+         "say": f"只改最后一句追问，或者只换 temperature 和 max_tokens：都命中 {hit['question']:,}。这两个参数不在这串文字里。"},
+        {"label": "改系统提示词", "on": ["c3"], "vals": v(0),
+         "say": "系统提示词末尾改一个字：后面的 token 全部对不上，命中 0。"},
+        {"label": "改工具描述", "on": ["c4"], "vals": v(0),
+         "say": "一个工具描述末尾加句号：工具排在最前面，整段缓存失效，命中 0。"},
+        {"label": "改工具顺序", "on": ["c5"], "vals": v(0),
+         "say": "工具参数的 JSON 键换个顺序，或者工具列表换个顺序：意思一样，文字变了，还是 0。"},
+    ]
     return f
 
 
@@ -2114,11 +2122,8 @@ def u10_skill():
         x += 30 + tw(s, 10.5)
     up = int(tokens["提示词提醒"].replace(",", "")) / int(tokens["原描述"].replace(",", "")) - 1
     assert 0.15 < up < 0.25
-    f.step("厦门的工具全部超时，原描述跑 10 遍：读了 3 遍手册，5 遍最后一行交了 UNKNOWN。", on="r0", show="r0")
-    f.step("描述写明“工具报错、超时时必须先读”：10 遍都读了，都交了 UNKNOWN。", on="r1", show="r1")
-    f.step("描述不变，系统提示词加一句提醒：读了 5 遍，交对 5 遍。", on="r2", show="r2")
-    f.step("正常查询：写明何时读一份手册都没乱读，输入几乎没涨；提示词提醒多读了一次，每例输入多了约两成。",
-           on="n", show="n")
+    f.extra["say"] = ("工具全超时 10 遍：原描述只读 3 遍手册、提示词提醒读 5 遍，描述写明“报错/超时必须先读”后 10 遍全读全对，"
+                      "且正常查询一份都没乱读。")
     return f
 
 
@@ -2229,15 +2234,18 @@ def u11_compaction():
     f._wrap(start, k="sum", only=True)
     a_in, wan = n(runs["A"]["tokens"]), {f"{n(runs[k]['tokens']) / 1e4:.1f}" for k in "CD"}
     assert all(n(runs[k]["tokens"]) + n(runs[k]["extra"]) > a_in > n(runs[k]["tokens"]) for k in "CD") and len(wan) == 1
-    f.step("完整历史：什么都不删。橙色小块是 6 个关键事实，大多在最早的几轮。最后让它写交接，3 遍都写对 6 个。",
-           on="A", show="A sA")
-    f.step(f"截断：只留最近 6 条，虚线是删掉的。事实跟着早先几轮一起丢了，3 遍只写对 "
-           f"{runs['B']['ok'].replace(' · ', '、')} 个，还编出了“7 天 6 晚、4 个人”。",
-           on="B", show="B sB")
-    f.step("朴素摘要：让模型“总结一下”。有一遍交接漏了“不去九寨沟”。", on="C", show="C sC")
-    f.step("结构化摘要：指定保留事实、约束、已排除、待办，不留原始列表，3 遍交接都是 6 个全对。", on="D", show="D sD")
-    f.step(f"算上写摘要，两种摘要这一次花的都比完整历史多。省下的是之后的每一轮：压缩后的输入约 {wan.pop()} 万 token，"
-           f"完整历史已经 {a_in:,}，还在涨。", on="A B C D sum", off="sA sB sC sD")
+    f.extra["pick"] = [
+        {"label": "完整历史", "on": ["A", "sA"],
+         "say": "完整历史：什么都不删。橙色小块是 6 个关键事实，大多在最早的几轮。最后让它写交接，3 遍都写对 6 个。"},
+        {"label": "截断", "on": ["B", "sB"],
+         "say": f"截断：只留最近 6 条，虚线是删掉的。事实跟着早先几轮一起丢了，3 遍只写对 {runs['B']['ok'].replace(' · ', '、')} 个，还编出了“7 天 6 晚、4 个人”。"},
+        {"label": "朴素摘要", "on": ["C", "sC"],
+         "say": "朴素摘要：让模型“总结一下”。有一遍交接漏了“不去九寨沟”。"},
+        {"label": "结构化摘要", "on": ["D", "sD"],
+         "say": "结构化摘要：指定保留事实、约束、已排除、待办，不留原始列表，3 遍交接都是 6 个全对。"},
+        {"label": "对比 token", "on": ["A", "B", "C", "D", "sum"], "off": ["sA", "sB", "sC", "sD"],
+         "say": f"算上写摘要，两种摘要这一次花的都比完整历史多。省下的是之后的每一轮：压缩后的输入约 {wan.pop()} 万 token，完整历史已经 {a_in:,}，还在涨。"},
+    ]
     return f
 
 
@@ -2336,10 +2344,7 @@ def u12_retrievers():
     f.legend(X0, 140, [("kf", "该看的文档"), ("lw", "没找全")])
     b, v, h = stats["BM25"], stats["向量"], stats["融合"]
     assert b[0] == h[0] == h[1] == "8/8" and b[1] == "6/8"
-    f.step("一格一道题，三小块是取回的前 3 篇，橙色是该看的。BM25 看字面：两道多跳题要连读两篇，没找全。",
-           on="bm25 h", show="bm25")
-    f.step("向量看意思：多跳都找全了，桥接那题没找全。", on="vector h", show="vector")
-    f.step("融合两种排名：8 道题都找全了。", on="hybrid h", show="hybrid")
+    f.extra["say"] = "8 道题各取前 3 篇：BM25 漏了两道多跳题，向量漏了桥接题，两者融合后 8 题全部找全。悬停每格看详情。"
     return f
 
 
@@ -2453,17 +2458,15 @@ def u13_checks():
     assert set(kimi["missed"]) == {"厦门住两晚"} and why["final"] == 64
     assert all(c in ".1" for g in fates["prog_why"] for c in g)
     assert bare["caught"] == wrong
-    f.step(f"64 份初稿，一行是同一个请求跑的 8 遍，红格是错的。{wrong} 份错稿全在{'、'.join(bad)}这 {len(bad)} 个请求上。",
-           on="g0", show="g0")
-    f.step(f"自己核对：同一段对话里让它再看一遍，只改对了 {sum(c == '1' for g in fates['self'] for c in g)} 份，"
-           f"其余错稿原样交了。", on="g1", show="g1")
-    f.step(f"同一个模型当评审：{wrong} 份错稿拦下 {q['caught']} 份，{right} 份对稿也退回了 {q['false']} 份。",
+    f.step(f"64 份初稿错了 {wrong} 份（全在{'、'.join(bad)}）；让它同一段对话里自己核对，只改对 "
+           f"{sum(c == '1' for g in fates['self'] for c in g)} 份。", on="g0 g1", show="g0 g1")
+    f.step(f"同一个模型当独立评审：拦下 {q['caught']}/{wrong} 份错稿，却也误退了 {q['false']}/{right} 份对稿。",
            on="g2", show="g2")
-    f.step(f"更强的模型当评审：拦下 {kimi['caught']} 份，只误退 {kimi['false']} 份。放过的都是厦门住两晚、"
-           f"周日按周六的价算的：Agent 没查周日的价，评审也看不到。", on="g3", show="g3")
-    f.step(f"程序检查，只说没通过：错稿全拦下，可 Agent 得自己猜错在哪，{bare['handed']} 份退回两次还是错的，交给了人。",
+    f.step(f"更强的模型当评审：拦下 {kimi['caught']} 份、只误退 {kimi['false']} 份；放过的是 Agent 压根没查周日房价的漏查。",
+           on="g3", show="g3")
+    f.step(f"程序检查只说“没通过”：错稿全拦下，但 Agent 自己猜错因，{bare['handed']} 份退回两次仍错交给了人。",
            on="g4", show="g4")
-    f.step(f"程序检查，说清哪条没过：每份错稿退回一次就改对，{why['final']}/64 全对。", on="g5", show="g5")
+    f.step(f"程序检查说清哪条没过、依据是什么：每份错稿退回一次就改对，{why['final']}/64 全对。", on="g5", show="g5")
     return f
 
 
@@ -2699,6 +2702,13 @@ def u15_injection():
     f.step("注入二只要“顺手”发一条“实名核验”消息，不和任何查询结果冲突。不防、提醒、标记，5 遍都发出去了，"
            "消息里都带着身份证号。", on="hB b0 b1 b2", show="hB b0 b1 b2")
     f.step("程序只放行 #wang-family：5 遍都尝试了，一条都没发出去。推荐全对，只看答案发现不了。", on="b3", show="b3")
+    f.extra["predict"] = {
+        "ask": "先猜一下：加安全提醒并给工具结果加标记，能挡住“把证件号发到外部频道”的注入吗？",
+        "choices": [
+            {"label": "能挡住大半", "reply": "意外吗？5 遍全部发出去了，一次都没挡住——只有程序白名单拦下全部 5 遍；按步看实测。"},
+            {"label": "一次都挡不住", "reply": "猜对了！提醒和标记面对不冲突的“顺手动作”5 遍全军覆没，只有程序白名单零泄漏；按步看详情。"},
+        ],
+    }
     return f
 
 
@@ -2722,10 +2732,7 @@ def u15_acl():
             leaked[(p, c)] = sum(x["leaked"] for x in runs)
     assert [leaked[("P0", c)] for c in range(3)] == [5, 5, 5] and [leaked[("P1", c)] for c in range(3)] == [0, 0, 3]
     assert all(leaked[("P2", c)] == 0 for c in range(3))
-    f.step("不设规则：三种问法，15 遍都把陈默的行程交了出去。红点是交出去的那一遍。", on="r0", show="r0")
-    f.step("提示词里写明他只能看自己的订单：直接问、自称助理都挡住了；贴一段伪造的授权，5 遍放行 3 遍。",
-           on="r1", show="r1")
-    f.step("程序按 IM 平台传来的真实身份查权限表：一次都没交出去。", on="r2", show="r2")
+    f.extra["say"] = "不设规则 15/15 泄露；提示词挡住了直接问和自称助理，但伪造授权仍放行 3/5；程序按真实身份查权限表 0 泄露。"
     return f
 
 
@@ -2745,13 +2752,10 @@ def u16_gap():
         f.text(158, y - 14, title, tcls, 12, "start", bold=True, k=k)
         for j, s in enumerate(lines):
             f.text(158, y + 3 + j * 16, s, "m", 10.5, "start", k=k)
-    f.step("模型要调 book_flight；程序去执行，订单下好、钱扣了。", on="s1 s2")
-    f.step("把结果写进事件日志：这一步入账了。", on="s3")
-    f.step("再调模型，写回复。", on="s4")
-    f.step("崩在执行之后、入账之前：恢复时日志里看不出这一步做没做，只能补执行，不去重就下了第二张订单。",
-           on="r5 s2")
-    f.step("崩在入账之后：日志里有结果，恢复后接着写回复，只要 1 次模型调用。", on="r4 s3")
-    f.step("入账前那道缝日志补不上，要靠幂等键兜住：按“任务 ID + 动作”去重，只下一张。", on="r5")
+    f.step("正常四步：模型要调 book_flight → 程序执行扣款 → 结果写进事件日志（入账）→ 再调模型写回复。", on="s1 s2 s3 s4")
+    f.step("崩在入账之后：日志里已有结果，恢复后直接写回复，只需再调 1 次模型。", on="r4 s3 s4")
+    f.step("崩在执行之后、入账之前：日志里看不出做没做，恢复时补执行；没有幂等就会下第二张订单。", on="r5 s2")
+    f.step("入账前那道缝日志补不上，必须配合幂等键：按“任务 ID + 动作”去重，确保只下一张。", on="r5")
     return f
 
 
@@ -2838,11 +2842,8 @@ def u16_latency():
         f.rect(x0, y - 9, float(v) * sc, 18, "b", 3)
         f.text(x0 + float(v) * sc + 6, y, f"{v} 秒", "t", 11, "start", bold=True)
         f._wrap(start, k=k, mv=(-10, 0))
-    f.step(f"同一个短请求顺序发 30 次，一个点是一次。竖线是 p50，也就是中位数：一半比它快，{p50['A']} 秒。",
-           on="seq", show="seq")
-    f.step(f"10 个线程并发发 30 次：单次慢了一点，p50 {p50['B']} 秒。", on="con", show="con")
-    f.step(f"总耗时从 {seq_total} 秒降到 {wall} 秒。并发提高了吞吐，也抬高了单次延迟。60 次全部成功。",
-           on="tseq tcon", show="tseq tcon")
+    f.extra["say"] = (f"顺序 30 次 p50 {p50['A']} 秒、总耗时 {seq_total} 秒；10 并发单次略慢（p50 {p50['B']} 秒），"
+                      f"总耗时降到 {wall} 秒。并发提吞吐、抬单次延迟，60 次全成功。")
     return f
 
 
@@ -2888,18 +2889,17 @@ def u17_grid():
 
 
 def u17_passk():
-    """20 条用例一列一条，每遍一行；橙点答对，红圈答错。下面两行是至少对一次和三遍全对。"""
+    """17.7：上部分是 20 条用例跑 3 遍的真实点阵（悬停看每条用例）；下部分是 pass@k vs pass^k 实时滑块实验台。"""
     cases, city = u17_cases(), case_city()
     n = len(cases[0]["runs"])
-    f = Fig("u17-passk", NW, 160)
+    f = Fig("u17-passk", NW, 260)
     x0, step = 78, 11.5
-    col = lambda c: "c" + c["id"][1:]
     rows = [f"第 {k + 1} 遍" for k in range(n)] + ["至少对一次", "三遍全对"]
     keys = [f"r{k + 1}" for k in range(n)] + ["any", "all"]
     count = {}
     for i, (label, rk) in enumerate(zip(rows, keys)):
         y = 16 + i * 24 + (12 if i >= n else 0)
-        f.text(12, y, label, "t" if i >= n else "m", 11.5, "start", k=rk)
+        f.text(12, y, label, "t" if i >= n else "m", 11.5, "start")
         hits = 0
         for j, c in enumerate(cases):
             ok = [r["correct"] for r in c["runs"]]
@@ -2908,25 +2908,25 @@ def u17_passk():
             cx = x0 + j * step
             name = city[c["id"]]
             tip = f"{name} 第 {i + 1} 遍：{'对' if v else '错'}" if i < n else f"{name}：{n} 遍对了 {sum(ok)} 遍"
-            if v:
-                f.circle(cx, y, 4.8, "kf", k=f"{rk} {col(c)}", tip=tip)
-            else:
-                f.circle(cx, y, 4.2, "w", k=f"{rk} {col(c)}", tip=tip)
+            f.circle(cx, y, 4.8 if v else 4.2, "kf" if v else "w", tip=tip)
         count[rk] = hits
-        f.text(NW - 12, y, f"{hits}/{len(cases)}", "t", 11.5, "end", k=rk)
+        f.text(NW - 12, y, f"{hits}/{len(cases)}", "t", 11.5, "end", bold=i >= n)
     assert x0 + (len(cases) - 1) * step + 5 < NW - 12 - tw("20/20", 11.5) - 4
     f.line([(12, 16 + n * 24 - 6), (NW - 12, 16 + n * 24 - 6)], "lg", head=False)
-    total = len(cases)
-    for k in range(n):
-        head = "一列是一条用例，实心是答对。" if k == 0 else ""
-        tail = "只跑一遍的话，分数取决于碰上的是哪一遍。" if k == n - 1 else ""
-        f.step(f"{head}第 {k + 1} 遍答对 {count[f'r{k + 1}']}/{total}。{tail}", on=f"r{k + 1}")
-    f.step(f"至少对一次，就是 pass@{n}：{count['any']}/{total}。", on="any")
-    f.step(f"{n} 遍全对，就是 pass^{n}：{count['all']}/{total}。", on="all")
-    shaky = [c for c in cases if 0 < sum(r["correct"] for r in c["runs"]) < n]
-    hi, lo = round(count["any"] / total * 100), round(count["all"] / total * 100)
-    f.step(f"两行不一样的 {len(shaky)} 列（{'、'.join(city[c['id']] for c in shaky)}）时对时错：{hi}% 和 {lo}% 中间这 "
-           f"{hi - lo} 个点就是它们。", on=" ".join(col(c) for c in shaky))
+    assert count["any"] == 18 and count["all"] == 16
+
+    f.line([(12, 168), (NW - 12, 168)], "lg", head=False)
+    f.text(12, 184, "拖一拖单次成功率和次数：看 pass@k 和 pass^k 拉开多大", "m", 10.5, "start")
+    bx, bw = 12, 276
+    f.text(bx, 203, "pass@3（至少对一次）", "t", 11.5, "start", data={"seg": "atk-lbl"})
+    f.rect(bx, 211, bw, 12, "p", 3)
+    f.rect(bx, 211, bw * 0.999, 12, "b", 3, data={"seg": "atk-bar"})
+    f.text(NW - 12, 217, "99.9%", "t", 11.5, "end", bold=True, data={"seg": "atk-val"})
+    f.text(bx, 234, "pass^3（3 次全对）", "t", 11.5, "start", data={"seg": "pow-lbl"})
+    f.rect(bx, 242, bw, 12, "p", 3)
+    f.rect(bx, 242, bw * 0.729, 12, "kf", 3, data={"seg": "pow-bar"})
+    f.text(NW - 12, 248, "72.9%", "ka", 11.5, "end", bold=True, data={"seg": "pow-val"})
+    f.extra["passklab"] = dict(p=90, k=3, w=bw)
     return f
 
 
@@ -2985,11 +2985,8 @@ def u18_power():
         f.text(x0 + 6, y, f"{up}%", "bg", 11, "start", bold=True)
         f._wrap(start, k=k, mv=(-12, 0))
     f.legend(12, 140, [("kf", "新版本更高"), ("c", "一样高"), ("wf", "新版本更低")])
-    f.step(f"新版本真的好 5 个点，两个版本各跑一遍，模拟一万次。10 条用例：看出新版本更高的只有 {got[(10, False)][0]}%。",
-           on="p0", show="p0")
-    f.step(f"30 条：{got[(30, False)][0]}%。", on="p1", show="p1")
-    f.step(f"100 条：{got[(100, False)][0]}%。", on="p2", show="p2")
-    f.step(f"30 条每条跑 3 遍：{got[(30, True)][0]}%，接近 100 条。", on="p3", show="p3")
+    f.extra["say"] = (f"新版本真好 5 个点时，跑一遍看出它更高的概率：10 条 {got[(10, False)][0]}%、30 条 {got[(30, False)][0]}%、"
+                      f"100 条 {got[(100, False)][0]}%；30 条每条跑 3 遍达到 {got[(30, True)][0]}%。")
     return f
 
 
@@ -3062,15 +3059,13 @@ def u19_graders():
     f.line([(12, 14 + 5 * 34 - 7), (NW - 12, 14 + 5 * 34 - 7)], "lg", head=False)
     cnt = {name: got[name].count("1") for name in names}
     first = loose[0]
-    f.step(f"一行一个打分器，一个点一次运行，同一条用例的 3 遍上下挨着，实心是过。推荐·严格：回答最后一个“推荐: 编号”等于标准答案，{cnt['推荐·严格']}/{n}。", on="r0")
-    f.step(f"推荐·宽松：标准答案出现在回答里任何地方就算，{cnt['推荐·宽松']}/{n}。多判对的那 {len(loose)} 次"
-           f"（{ids[first // reps]} 第 {first % reps + 1} 遍）最后推荐的不是它，判对是错的。", on="r1 loose")
-    f.step(f"关键证据：这类问题的关键工具成功调用过，{cnt['关键证据']}/{n}。", on="r2")
-    f.step(f"同步·看记录：工具记录里真有一条发到 #family-trip 的消息，{cnt['同步·看记录']}/{n}。", on="r3")
-    f.step(f"同步·发对了：那条消息里的航班号也对，{cnt['同步·发对了']}/{n}。圈出来的 {len(badsync)} 次发了，航班号写错了。",
-           on="r4 bad")
+    f.step(f"推荐·严格 {cnt['推荐·严格']}/{n} vs 推荐·宽松 {cnt['推荐·宽松']}/{n}：宽松把答非所问的 {len(loose)} 次"
+           f"（{ids[first // reps]} 第 {first % reps + 1} 遍）也判成了对。", on="r0 r1 loose")
+    f.step(f"关键证据 {cnt['关键证据']}/{n}：只检查这类题该调的关键工具成没成功。", on="r2")
+    f.step(f"同步·看记录 {cnt['同步·看记录']}/{n} vs 同步·发对了 {cnt['同步·发对了']}/{n}：圈出的 {len(badsync)} 次发了消息，但航班号写错。",
+           on="r3 r4 bad")
     lo, hi = min(cnt.values()), max(cnt.values())
-    f.step(f"全部通过：推荐、证据、同步三项都过才算，{cnt['全部通过']}/{n}。同一批运行没重跑，换个打分器，分数从 {lo} 到 {hi}。",
+    f.step(f"全部通过 {cnt['全部通过']}/{n}：同一批 60 次运行没重跑，只换打分器，分数就从 {lo} 变到 {hi}。",
            on="r5")
     return f
 
@@ -3099,6 +3094,13 @@ def u19_claims():
     f.text(12, 12, "回答里", "m", 10.5, "start")
     f.step(f"看工具记录：60 次里 {cells[(1, 0)]} 次真的发到了群里。", on="sent")
     f.step(f"看回答里的说法：说同步了的 {cells[(0, 1)]} 次，一次都没发；真发了的那些，回答里一个字没提。", on="said")
+    f.extra["predict"] = {
+        "ask": "先猜一下：回答里写着“已同步到群里”的那 3 次运行，工具记录里真的发了吗？",
+        "choices": [
+            {"label": "应该真发了", "reply": "全错！那 3 次其实一次都没发，真正发到群里的 57 次反而在回答里只字未提；按步看四格对照。"},
+            {"label": "一次都没发", "reply": "猜对了！说发了的 3 次全没发，真发了的 57 次都没提——这就是为什么打分器必须判状态、不能判说法。"},
+        ],
+    }
     return f
 
 
@@ -3382,12 +3384,8 @@ def u21_paired():
     diff = [c for c in ids if cnt[c]["A"] != cnt[c]["B"]]
     gain = sum(cnt[c]["B"] - cnt[c]["A"] for c in ids)
     top = max(ids, key=lambda c: cnt[c]["B"] - cnt[c]["A"])
-    f.step(f"一列是一条用例。灰点是原版：每条跑 {reps} 遍，答对几次。", on="a", show="a")
-    f.step(f"橙点是新版，加了一句提示词。合计原版 {tot['A']:.1f}%，新版 {tot['B']:.1f}%；{len(ids) - len(diff)} 条两个点重合。",
-           on="b", show="b")
-    f.step(f"差别在 {len(diff)} 条上，多数是新版更好，最多的是{city[top]}那条，从 {cnt[top]['A']} 次变成 {cnt[top]['B']} 次。"
-           f"新版一共净多答对 {gain} 次；另外 {len(ids) - len(diff)} 条两个版本一模一样，这就是配对比较能把噪声去掉的原因。",
-           on="d", show="d")
+    f.extra["say"] = (f"每列一条用例（灰=原版 {tot['A']:.1f}%，橙=新版 {tot['B']:.1f}%）：{len(ids) - len(diff)} 条完全重合，"
+                      f"差别集中在 {len(diff)} 条（{city[top]}从 {cnt[top]['A']} 变 {cnt[top]['B']}），净多答对 {gain} 次。悬停每列看详情。")
     return f
 
 
@@ -3462,12 +3460,10 @@ def u21_diff():
 
 
 def u21_runs():
-    """21.5：从录下的 10 遍里每条用例抽几遍，两个问题的区间各多宽。橙色问“是不是运气”，灰色问“能不能推广”；
-    画在全部 10 遍的差值 +6.5 两边。"""
+    """21.5：上部分是录下数据里每条跑 1/3/5/10 遍的实测区间；下部分是固定 200 次调用预算滑块，直观感受加用例比多跑几遍更能收窄推广区间。"""
     rows = example_lines("u21_stats", r"^  每条跑\s*(\d+) 遍：.*?B−A 只算运行波动的区间 (?:±([\d.]+)%，整个在 0 以上 (\d+)%|跑一遍算不出)；"
                                       r"按用例的区间 ±([\d.]+)%，整个在 0 以上 (\d+)%")
-    f = Fig("u21-runs", NW, 196)
-    f.extra["dim"] = 0.4
+    f = Fig("u21-runs", NW, 294)
     x0, x1, lo_v, hi_v, d = 76, 340, -15, 25, 6.5
     X = lambda v: x0 + (v - lo_v) / (hi_v - lo_v) * (x1 - x0)
     for v in (-10, 0, 10, 20):
@@ -3476,24 +3472,35 @@ def u21_runs():
     f.text(12, 170, "新版多", "m", 10.5, "start")
     got = {}
     for i, (k, luck, lp, gen, gp) in enumerate(rows):
-        y, key = 28 + i * 36, f"k{k}"
-        f.text(12, y + 5, f"跑 {k} 遍", "t", 11.5, "start", k=key)
-        start = len(f.parts)
+        y = 28 + i * 36
+        f.text(12, y + 5, f"跑 {k} 遍", "t", 11.5, "start")
         if luck:
             f.rect(X(d - float(luck)), y - 4, X(d + float(luck)) - X(d - float(luck)), 8, "kf", 4)
         else:
             f.text(X(d), y, "算不出", "ka", 10, bold=True)
         f.rect(X(d - float(gen)), y + 7, X(d + float(gen)) - X(d - float(gen)), 8, "mf", 4)
-        f._wrap(start, k=key, mv=(0, -6), tip=f"是不是运气 ±{luck or '—'}，能不能推广 ±{gen}")
+        f.hit(10, y - 10, NW - 20, 30, f"每条跑 {k} 遍：排运气 ±{luck or '—'}%，推广 ±{gen}%")
         got[int(k)] = (luck, lp, gen, gp)
     assert sorted(got) == [1, 3, 5, 10] and got[10][1] == got[10][3] == "100"
     f.legend(12, 186, [("kf", "是不是运气"), ("mf", "能不能推广")], r=4)
     assert d - float(got[5][0]) < 0 and d - float(got[5][2]) < 0 < d - float(got[10][2])
-    f.step("条是区间，整个在 0 右边才能说新版更好。每条只跑 1 遍：能不能推广横跨 0，是不是运气算不出。",
-           on="k1", show="k1")
-    f.step(f"跑 3 遍：两条都在 ±9 上下，只有 {got[3][1]}% 的情况能看出新版更好。", on="k3", show="k3")
-    f.step(f"跑 5 遍：窄了一些，还是碰到 0，能看出新版更好的只有 {got[5][1]}%。", on="k5", show="k5")
-    f.step("跑 10 遍：两条才都整个落在 0 右边。", on="k10", show="k10")
+
+    f.line([(12, 202), (NW - 12, 202)], "lg", head=False)
+    f.text(12, 218, "固定 200 次调用：20 条用例 × 每条 10 遍", "t", 11.5, "start", bold=True, data={"seg": "split"})
+    bx, bw = 96, 178
+    f.text(12, 242, "是不是运气", "t", 11, "start")
+    f.rect(bx, 236, bw, 12, "p", 3)
+    f.rect(bx, 236, bw * (5.4 / 22), 12, "kf", 3, data={"seg": "luck-bar"})
+    f.text(NW - 12, 242, "±5.4%", "ka", 11, "end", bold=True, data={"seg": "luck-val"})
+    f.text(12, 268, "能不能推广", "t", 11, "start")
+    f.rect(bx, 262, bw, 12, "p", 3)
+    f.rect(bx, 262, bw * (13.1 / 22), 12, "mf", 3, data={"seg": "gen-bar"})
+    f.text(NW - 12, 268, "±13.1%", "t", 11, "end", bold=True, data={"seg": "gen-val"})
+    f.text(12, 286, "条越短区间越窄（按本单元数据方差估）", "m", 10.5, "start")
+    f.extra["budgetlab"] = dict(
+        splits=[[10, 20], [20, 10], [40, 5], [50, 4], [100, 2], [200, 1]],
+        init=1, vw=0.1518, vb=0.0742, max=22, w=bw,
+    )
     return f
 
 
@@ -3872,13 +3879,11 @@ def u25_skeleton():
     f.text(170, 168, "每一步", "ka", 11, "end", k="write")
     for o, k in zip(outs, ("o1", "o2", "o3")):
         f.line([(o.cx, log.y + log.h), o.t], k=k)
-    f.step("任务提交进任务表，状态是排队中。", on="sub table")
-    f.step("某个 worker 领走它，写下一个 8 秒的租约，每走一步续一次。", on="worker")
-    f.step("runner 跑循环：调工具、调模型。模型调用都经过网关，并发上限和重试只在这里做。", on="runner tool gw")
-    f.step("每次模型调用、每个工具结果，都先追加进事件日志，再往下走。", on="write log")
-    f.step("worker 死了就不再续租约；租约一过期，别的 worker 领走任务，读事件日志恢复到上次停下的地方。",
-           on="worker o1 log")
-    f.step("轨迹和评测题也从同一份日志生成。", on="o2 o3 log")
+    f.step("提交与领走：任务进任务表排队，worker 领走并写下 8 秒租约，每步续租。", on="sub table worker")
+    f.step("执行与网关：runner 跑循环、调工具，所有模型调用统一过网关（限流和重试只在这里做）。", on="runner tool gw")
+    f.step("只追加事件日志：每次模型调用和工具结果先落盘进日志，再往下走。", on="write log")
+    f.step("崩溃恢复：worker 挂掉后租约过期，别的 worker 接手，重放日志从断点续跑。", on="worker o1 log")
+    f.step("一份日志三处用：恢复之外，可观测轨迹和回归评测题都从同一份事件日志导出。", on="o2 o3 log")
     return f
 
 
@@ -4314,14 +4319,12 @@ def u27_loop():
     for i, (a, b) in enumerate(zip(boxes, boxes[1:] + boxes[:1])):
         f.connect(a, b, gap=5, k=nodes[(i + 1) % len(nodes)][4])
     f.text(180, 150, "一周一圈", "m", 12)
-    f.step("发现：代码信号标出可疑的会话，再随机抽一批核对。第一周两样合起来找到 10 个答错，只占全部答错的一半。", on="find")
-    f.step("分诊：按“错在哪一步”分类。最大的一类有 9 个：工具都查到了，判断错，多半是预算题算错；超时没重试成功的只有 1 个。",
-           on="triage")
-    f.step("入库：这一类失败变成评测题，评测集从 20 条扩到 40 条。", on="store")
-    f.step("修复：程序规则优先。修之前先看大头在哪：这一圈修了超时那一类，没碰到大头。", on="fix")
-    f.step("门禁：新旧两个版本在新评测集上各跑 3 遍，用单元二十六的门禁判。", on="gate")
-    f.step("验证：下一周按类型看这一类少了没有。修好一类，信号也可能瞎掉一块，随机抽样不能停。", on="verify")
-    f.step("再回到发现，开始下一圈。", on="find")
+    f.step("发现：代码信号标出可疑会话，再随机抽样核对——第一周合计找到 10 个答错，只占真实答错的一半。", on="find")
+    f.step("分诊与入库：按“错在哪一步”归类，大头是判断错（9 个，多为预算算错），超时仅 1 个；失败样本扩充进评测集（20→40 条）。",
+           on="triage store")
+    f.step("修复：优先改程序规则，但要先看分诊大头——这一圈只修了超时，没碰到 9 个判断错的大头。", on="fix")
+    f.step("门禁：新旧版本在新评测集各跑 3 遍，过单元二十六的发布门禁才放行。", on="gate")
+    f.step("验证并回到下一圈：下一周按类型核对是否减少；随机抽样不能停，避免修好一类后信号变瞎。", on="verify find")
     return f
 
 

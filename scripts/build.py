@@ -290,11 +290,14 @@ class Renderer:
         alt, src = FIGURE.match(self.lines[self.i]).groups()
         self.i += 1
         fig = diagrams.make(Path(src).stem)
-        self.steps = max(len(p["steps"]) for p in fig.paths)
+        spec = fig.spec()
+        self.steps = max([len(p["steps"]) for p in fig.paths] + [
+            len(spec.get("pick", [])),
+            3 if any(k in spec for k in ("switches", "costlab", "passklab", "budgetlab", "slider", "sample", "clock")) else 0,
+        ])
         path = CONTENT / src
         if not path.exists() or path.read_text(encoding="utf-8") != fig.svg():
             sys.exit(f"{src} 不存在或和 diagrams.py 对不上，先跑 python scripts/diagrams.py")
-        spec = fig.spec()
         play = f' data-play="{esc(json.dumps(spec, ensure_ascii=False, separators=(",", ":")))}"' if spec else ""
         self.out.append(f'<figure class="dg"{play}><div class="dg-svg">{fig.svg(inline=True, label=alt)}</div></figure>')
 

@@ -225,7 +225,8 @@ details.qz .ans{margin:0 0 18px 40px;padding:14px 18px;background:var(--soft);bo
 figure.dg{position:relative;margin:36px 0;font-family:var(--sans)}
 figure.dg [hidden]{display:none!important}
 .dg-svg{overflow-x:auto}
-.dg-svg svg{display:block;width:100%;height:auto;min-width:520px}
+.dg-svg svg{display:block;width:100%;height:auto;min-width:520px;transition:filter .35s var(--ease),opacity .35s var(--ease)}
+.dg-svg.dg-veiled svg{filter:blur(5px);opacity:.32;pointer-events:none}
 .dg-svg svg.nw{min-width:0}                       /* 窄图（diagrams.py 的 NW）：手机上不用横着滑 */
 .dg-svg text{font-family:var(--sans)}
 figure.dg [data-k],figure.dg [data-t]{transition:opacity .3s var(--ease)}
@@ -252,9 +253,14 @@ figure.dg circle.hov{stroke:var(--dg-fg);stroke-width:2}
 figure.dg .dg-head{stroke:var(--dg-red);stroke-width:1.5}
 figure.dg .dg-sample circle{fill:var(--dg-fg);fill-opacity:.35}
 .dg-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:12px}
-.dg-steps,.dg-dots,.dg-paths{display:flex;align-items:center}
+.dg-steps,.dg-dots,.dg-paths,.dg-lab,.dg-pred{display:flex;align-items:center}
 .dg-steps{gap:2px}
-.dg-paths{flex-wrap:wrap;gap:6px}
+.dg-paths,.dg-lab,.dg-pred{flex-wrap:wrap;gap:6px 10px}
+.dg-pred{width:100%}
+.dg-pred-q{flex:1 1 100%;font:500 14px/1.6 var(--sans);color:var(--fg)}
+.dg-ctrl{display:inline-flex;align-items:center;gap:6px;font:13px/1 var(--sans);color:var(--fg2)}
+.dg-ctrl input[type="range"]{width:108px;height:28px;margin:0;accent-color:var(--acc);cursor:pointer}
+.dg-ctrl .v{min-width:2.6em;font-weight:600;color:var(--fg);font-variant-numeric:tabular-nums}
 .dg-range{width:min(320px,100%);height:32px;margin:0;accent-color:var(--acc);cursor:pointer}
 .dg-btn{height:32px;min-width:32px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--raise);
   color:var(--fg2);font:13px/1 var(--sans);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
@@ -355,6 +361,7 @@ html:not(.js) .pager{display:none}
 
 @media print{
   nav,.bar,.scrim,.pager,.copy,.dg-bar,.skip{display:none!important}
+  .dg-svg.dg-veiled svg{filter:none;opacity:1}
   .wrap{display:block}
   main{padding:0}
   details.deep{box-shadow:none}
