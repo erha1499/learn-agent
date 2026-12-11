@@ -1111,19 +1111,14 @@ def u04_run():
         f._wrap(start, k="sum", only=True)
 
     sent = lambda n: " ".join(f"c{i}" for i in range(n))
-    f.step("请求进来：代码把 system 和用户的话放进 messages，工具的定义随每次请求一起发。",
-           on=sent(3), show=sent(3), spark="idle")
-    f.step(f"第 1 轮：这三样发给模型，输入 {num(p1)} token。", on=sent(3) + " req model", spark="think")
-    f.step(f"模型的回复里有 {len(t1['calls'])} 个工具调用：查周六、周日的天气。回复追加进 messages。",
-           on="rep model c3", show="c3", spark="call")
-    f.step(f"代码执行 get_weather，两条结果追加进 messages：周六{sat_sky}，周日{sun_sky}。",
-           on="wxq wxr wx c4 c5", show="wx wxq wxr c4 c5", spark="wait")
-    f.step(f"第 2 轮：前面的全部原样重发，输入涨到 {num(p2)} token。", on=sent(6) + " req model", spark="think")
-    f.step("周六有雨，模型改查周日的航班。", on="rep model c6", show="c6", spark="call")
-    f.step(f"代码执行 search_flights：周日 {len(rows)} 班，上午到、还有票的只有 MF8504。",
-           on="flq flr fl c7", show="fl flq flr c7", spark="wait")
-    f.step(f"第 3 轮：再全部重发一遍，输入 {num(p3)} token。", on=sent(8) + " req model", spark="think")
-    f.step(f"模型不再要工具，推荐周日 {arrive} 到的 MF8504，循环结束。", on="rep model c8", show="c8", spark="done")
+    f.step(f"第 1 轮发出：system、用户的话和工具定义装进 messages 发给模型，输入 {num(p1)} token。",
+           on=sent(3) + " req model", show=sent(3), spark="think")
+    f.step(f"模型要查周六、周日天气；代码执行 get_weather 后把两条结果追加进 messages（周六{sat_sky}，周日{sun_sky}）。",
+           on="rep model wx wxq wxr c3 c4 c5", show="wx wxq wxr c3 c4 c5", spark="wait")
+    f.step(f"第 2 轮重发全部历史（{num(p2)} token）；周六有雨，模型改查周日航班，代码把 {len(rows)} 班结果追加进 messages。",
+           on=sent(6) + " req rep model fl flq flr c6 c7", show="fl flq flr c6 c7", spark="call")
+    f.step(f"第 3 轮再重发一遍（{num(p3)} token）；模型不再要工具，推荐周日 {arrive} 到的 MF8504，循环结束。",
+           on=sent(8) + " req rep model c8", show="c8", spark="done")
     f.step(f"3 轮累计输入 {num(p1 + p2 + p3)} token，其中 {num(p1 * 3)} 是开头那三样：每轮都原样再发一遍。",
            on=sent(8) + " sum", off="model wx fl req rep wxq wxr flq flr")
     return f
@@ -2544,13 +2539,13 @@ def u14_context():
 
     first = ("规划 Agent 拿到用户原话，查了两天的天气，推荐周日的 MF8504。", "user up plan")
     routes = [
-        ("A 并行、不共享", [first,
+        ("并行、不共享", [first,
             ("写安排的 Agent 同时开工，只看到用户原话，按“本来打算周六去”把安排写在周六。", "user ua arr"),
             (f"拼成行程单：航班是周日的，安排写在周六。安排对得上出行日期 {got['A']}。", "ps as sheet ra")]),
-        ("B 顺序、共享", [first,
+        ("顺序、共享", [first,
             ("规划做完，把完整的推荐交给写安排的 Agent。", "plan pa arr"),
             (f"安排写在周日，接上 09:30 落地的时间。对得上 {got['B']}。", "ps as sheet rb")]),
-        ("C 并行 + 评审", [first,
+        ("并行 + 评审", [first,
             ("写安排的 Agent 同时开工，只看到用户原话，写在周六。", "user ua arr"),
             ("评审拿两部分比对，发现日期对不上。", "plan pr arr ar rev"),
             ("退回给写安排的 Agent，附上完整的推荐，让它重写。", "rev back arr"),
@@ -4330,10 +4325,125 @@ def u27_loop():
     return f
 
 
+def u28_tool_text():
+    """28.2：工具调用在模型内部本质上是续写文字：tools JSON → <tools> 文本 → 模型逐字写 <tool_call> → 服务端解析。"""
+    f = Fig("u28-tool-text", NW, 322)
+    f.extra["dim"] = 0.35
+    b1 = f.box(24, 10, NW - 48, 44, "你的 API 请求", "tools=[search_flights] + 用户消息", size=12.5, sub=10.5, k="req")
+    b2 = f.box(24, 80, NW - 48, 46, "服务端渲染成文本", "<tools>search_flights(…)</tools>", size=12.5, sub=10.5, k="render")
+    f.connect(b1, b2, k="render")
+    b3 = f.rect(24, 152, NW - 48, 66, "k", 8, k="model")
+    f.spark(44, 174, 9, k="model")
+    f.text(60, 170, "模型按概率逐字续写", "t", 12.5, "start", bold=True, k="model")
+    f.text(36, 192, '<tool_call>{"name":"search_flights",…}', "t", 10.5, "start", data={"ty": "0"}, k="model")
+    f.text(36, 207, "</tool_call>", "m", 10.5, "start", data={"ty": "900"}, k="model")
+    f.connect(b2, b3, k="model")
+    b4 = f.box(24, 244, NW - 48, 44, "服务端解析成 tool_calls", "返回给你的代码执行", size=12.5, sub=10.5, cls="b", k="parse")
+    f.connect(b3, b4, k="parse")
+    f.box(24, 244, NW - 48, 44, "标记没对上或 JSON 写错", "服务端认不出，当成普通正文或报错", size=12, sub=10.5, cls="w", k="fail", only=True)
+    f.text(180, 306, "3 个工具定义渲染后占 395 个输入 token（单元三实测）", "m", 10.5)
+    f.step("你的代码把 tools 定义发给接口；服务端把它渲染成 <tools> 文本拼进提示词，3 个工具占 395 个输入 token。",
+           on="req render", show="req render", spark="idle")
+    f.step("模型内部没有“函数调用”按钮，只是按监督微调见过的格式，逐字续写出 <tool_call> 里的 JSON。",
+           on="model", show="model", spark="call")
+    f.step("服务端扫描到这对标记，把里面的 JSON 解析成结构化的 tool_calls，交回你的代码执行。",
+           on="parse", show="parse", spark="done")
+    f.step("如果不给工具、或 JSON 括号写错，服务端就解析不出 tool_calls——单元二和单元三的怪现象都源于此。",
+           on="model fail", off="parse", spark="idle")
+    return f
+
+
+def u29_five_steps():
+    """29.1：系统设计题五步决策链：第 1 步澄清驱动后面每一步的选择。"""
+    f = Fig("u29-five-steps", NW, 326)
+    f.extra["dim"] = 0.35
+    steps = [
+        ("s1", "1 澄清", "用户、成功标准、出错代价、量级", "k"),
+        ("s2", "2 形态和工具", "Workflow / 有边界 Agent / 多 Agent；读写分开", "b"),
+        ("s3", "3 Harness 兜底", "上下文、执行前、执行后、结束时各挂程序规则", "b"),
+        ("s4", "4 评测", "任务集、打分器、多跑几遍（pass^k / pass@k）", "b"),
+        ("s5", "5 上线和成本", "单任务花费与耗时、门禁、灰度、线上回流", "b"),
+    ]
+    boxes = []
+    for i, (k, title, sub, cls) in enumerate(steps):
+        y = 10 + i * 64
+        boxes.append(f.box(16, y, NW - 32, 46, title, sub, cls=cls, size=12.5, sub=10.5, k=k))
+        if i:
+            f.connect(boxes[i - 1], boxes[i], k=k)
+    f.step("先问清用户、成功标准和出错代价：客服退款错了赔钱，编程错了有 git 可回退，后面所有设计都跟着它走。",
+           on="s1", show="s1")
+    f.step("再定形态和工具：步骤固定用 Workflow，看中间结果用有边界的 Agent，能拆独立方向再上多 Agent；关键参数不让模型填。",
+           on="s1 s2", show="s2")
+    f.step("在循环四个位置挂程序兜底：每个交给模型的决定，旁边都要写清程序在哪拦、挡不住怎么办。",
+           on="s2 s3", show="s3")
+    f.step("最后证明好用并能上线：按能不能多试几次定 pass^k 或 pass@k，算清每任务花费和耗时，灰度放量并回流 bad case。",
+           on="s4 s5", show="s4 s5")
+    return f
+
+
+def u30_survey():
+    """30.1：545 篇 Agent 面经里问得最多的 8 道题，和排第 17 位的 Transformer 八股对照。直接从 u30_survey.json 取数。"""
+    rec = json.loads((ROOT / "examples/output/u30_survey.json").read_text(encoding="utf-8"))
+    rows = rec["rows"]
+    labels = [
+        ("Skill 是什么、怎么加载执行", "Skill 与 MCP"),
+        ("你怎么用 AI 编程工具", "AI 编程工具"),
+        ("长短期记忆怎么设计", "长短期记忆"),
+        ("上下文越来越长", "上下文太长"),
+        ("ReAct 的原理", "ReAct"),
+        ("LangChain / LangGraph", "Agent 框架"),
+        ("怎么评估一个 Agent", "Agent 评测"),
+        ("文档分块（chunk）策略", "RAG 切块"),
+    ]
+    pick = lambda prefix: next((i + 1, r) for i, r in enumerate(rows) if r["question"].startswith(prefix))
+    top = [(name, *pick(pre)) for pre, name in labels]
+    tr_rank, tr = pick("Transformer / Attention")
+    assert tr_rank > 10 and round(top[0][2]["share"] * 100) == 34
+
+    f = Fig("u30-survey", NW, 294)
+    f.extra["dim"] = 0.35
+    x0, wmax, vmax = 112, 198, 0.36
+    f.text(12, 14, "545 篇 Agent 面经中各题被问到的比例", "m", 10.5, "start")
+    for idx, (name, rank, r) in enumerate(top):
+        y = 38 + idx * 27
+        k = "g1" if idx < 4 else "g2"
+        pct = round(r["share"] * 100)
+        bw = r["share"] / vmax * wmax
+        tip = f"第 {rank} 位：{r['posts']}/545 篇（{pct}%）；上半年 {round(r['H1']*100)}% → 下半年 {round(r['H2']*100)}%"
+        start = len(f.parts)
+        f.text(104, y, name, "t", 11.5, "end", bold=idx < 4)
+        f.rect(x0, y - 9, bw, 18, "kf" if idx < 4 else "b", 4)
+        f.text(x0 + bw + 6, y, f"{pct}%", "ka" if idx < 4 else "t", 11.5, "start", bold=idx < 4)
+        f.hit(8, y - 12, NW - 16, 24, tip)
+        f._wrap(start, k=k, mv=(-12, 0))
+
+    sep_y = 38 + len(top) * 27 - 3
+    f.line([(12, sep_y), (NW - 12, sep_y)], "lg", head=False, dash=True)
+    y = sep_y + 22
+    pct_tr = round(tr["share"] * 100)
+    bw_tr = tr["share"] / vmax * wmax
+    tip_tr = f"第 {tr_rank} 位：{tr['posts']}/545 篇（{pct_tr}%）；上半年 {round(tr['H1']*100)}% → 下半年 {round(tr['H2']*100)}%"
+    start = len(f.parts)
+    f.text(104, y, f"#{tr_rank} Transformer", "m", 11, "end")
+    f.rect(x0, y - 9, bw_tr, 18, "mf", 4)
+    f.text(x0 + bw_tr + 6, y, f"{pct_tr}%", "m", 11, "start")
+    f.hit(8, y - 12, NW - 16, 24, tip_tr)
+    f._wrap(start, k="g3", mv=(-12, 0))
+
+    f.step(f"前四位全是做 Agent 每天会碰到的工程问题：Skill（{round(top[0][2]['share']*100)}%）、AI 编程工具（{round(top[1][2]['share']*100)}%）、记忆（{round(top[2][2]['share']*100)}%）、上下文长度（{round(top[3][2]['share']*100)}%）。",
+           on="g1", show="g1")
+    f.step("紧接着是循环与框架（ReAct 18%、框架 18%）、Agent 评测（17%）和 RAG 分块（16%），悬停可看上下半年变化。",
+           on="g2", show="g2")
+    f.step(f"相比之下，Transformer / 注意力 / KV Cache 这类模型八股只占 {pct_tr}%，排在第 {tr_rank} 位，进不了前十。",
+           on="g3", show="g3")
+    return f
+
+
 FIGS = [guide_run, u01_resend, u01_tokens, u01_latency, u01_agent_cost, u02_sampling, u02_repro, u02_truncate, u02_fabricate,
         u03_notools, u03_call, u03_cost, u03_args, u03_parallel, u04_loop, u04_scenarios, u04_run, u04_runaway, u05_workflow_agent, u05_plan, u06_hooks, u06_guard, u06_compress, u06_gate, u07_edit, u07_subagent, u07_peak, u07_skills,
         u08_cache, u08_structured, u08_prefix, u08_marks, u09_mcp, u09_errors, u09_tools, u10_skill, u11_input, u11_memory, u11_compaction, u12_rag, u12_invent, u12_retrievers, u12_agentic, u13_checks, u13_errors, u14_context, u14_handoff, u14_parallel, u15_trifecta, u15_injection, u15_acl, u16_gap, u16_resume, u16_latency, u17_grid, u17_passk, u18_size, u18_power, u18_paraphrase,
-        u19_graders, u19_claims, u19_strict, u19_ab, u20_ask, u20_rubric, u20_pairs, u21_paired, u21_ci, u21_diff, u21_runs, u22_attackers, u22_replay, u23_signals, u23_sample, u23_shift, u23_monitor, u24_base, u24_abstain, u24_cost, u25_skeleton, u25_crash, u25_peak, u26_changes, u26_canary, u26_rollback, u26_release, u27_week, u27_gate, u27_weeks, u27_loop]
+        u19_graders, u19_claims, u19_strict, u19_ab, u20_ask, u20_rubric, u20_pairs, u21_paired, u21_ci, u21_diff, u21_runs, u22_attackers, u22_replay, u23_signals, u23_sample, u23_shift, u23_monitor, u24_base, u24_abstain, u24_cost, u25_skeleton, u25_crash, u25_peak, u26_changes, u26_canary, u26_rollback, u26_release, u27_week, u27_gate, u27_weeks, u27_loop,
+        u28_tool_text, u29_five_steps, u30_survey]
 BY_NAME = {fn.__name__.replace("_", "-"): fn for fn in FIGS}
 
 
