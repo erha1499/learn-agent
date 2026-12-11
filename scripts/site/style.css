@@ -202,6 +202,9 @@ details.deep[open]>summary::before{transform:rotate(45deg)}
 details.deep .kind{flex:none;font:500 12px/1 var(--sans);color:var(--acc-fg)}
 details.deep.fold{margin:24px 0}
 details.deep.fold>summary{color:var(--fg)}
+details.deep.fold.key{border-left:3px solid var(--acc)}
+details.deep.fold.ref{background:var(--soft);box-shadow:none}
+details.deep.fold.ref>summary{color:var(--mut)}
 details.deep[open]>summary{border-bottom:1px solid var(--line)}
 details.deep>div{padding:6px 22px 10px}
 details.deep pre{background:var(--bg)}
@@ -251,8 +254,10 @@ figure.dg.live .pk.on{transform:none;animation:dg-pk 1.4s var(--ease) infinite}
 figure.dg text.chg{fill:var(--dg-acc)}
 figure.dg .arrive{animation:dg-mv .6s var(--ease) both;animation-delay:calc(var(--i,0) * 55ms)}
 @keyframes dg-mv{from{transform:translate(var(--dx),var(--dy));opacity:.15}}
+figure.dg [data-tip]{cursor:help}
 figure.dg .hit.hov{fill:var(--dg-acc);fill-opacity:.08}
 figure.dg circle.hov{stroke:var(--dg-fg);stroke-width:2}
+figure.dg rect.hov,figure.dg g.hov>rect{stroke:var(--dg-acc);stroke-width:1.8}
 figure.dg .dg-head{stroke:var(--dg-red);stroke-width:1.5}
 figure.dg .dg-sample circle{fill:var(--dg-fg);fill-opacity:.35}
 .dg-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:12px}
@@ -271,6 +276,12 @@ figure.dg .dg-sample circle{fill:var(--dg-fg);fill-opacity:.35}
 .dg-btn:hover:not(:disabled){border-color:var(--line2);color:var(--fg)}
 .dg-btn:disabled{opacity:.3;cursor:default}
 .dg-btn.sel,.dg-btn.sel:hover{border-color:var(--fg);background:var(--fg);color:var(--bg)}
+.dg-tog{display:inline-flex;align-items:center;gap:6px;padding:0 12px}
+.dg-tog::before{content:"";width:7px;height:7px;border-radius:50%;border:1.5px solid var(--mut);background:none;flex:none}
+.dg-tog.sel::before{border-color:var(--acc);background:var(--acc)}
+.dg-play-lbl{display:inline-flex;align-items:center;gap:5px;padding:0 12px}
+.dg-play-lbl svg{width:14px;height:14px;fill:currentColor}
+.dg-cnt{margin-left:6px;font:12px/1 var(--sans);color:var(--mut);font-variant-numeric:tabular-nums}
 .dg-icon{display:inline-grid;place-items:center;padding:0;border-color:transparent;background:none;color:var(--mut)}
 .dg-icon:hover:not(:disabled){border-color:transparent;background:var(--hover)}
 .dg-icon svg{width:16px;height:16px;fill:currentColor}
@@ -280,11 +291,12 @@ figure.dg .dg-sample circle{fill:var(--dg-fg);fill-opacity:.35}
 .dg-dot:hover::before{background:var(--mut)}
 .dg-dot.done::before{background:color-mix(in srgb,var(--acc) 45%,transparent)}
 .dg-dot.cur::before{width:18px;background:var(--acc)}
-.dg-say{margin-top:10px;padding-left:14px;border-left:2px solid var(--acc);font:15px/1.75 var(--sans);color:var(--fg2)}
+.dg-reply{margin-top:10px;padding:8px 13px;border-radius:10px;background:var(--acc-soft);color:var(--fg);font:14px/1.65 var(--sans)}
+.dg-say{margin-top:10px;padding:9px 14px;border-left:2px solid var(--acc);border-radius:0 10px 10px 0;background:var(--soft);font:14.5px/1.7 var(--sans);color:var(--fg2)}
 .dg-say.in{animation:say-in .35s var(--ease)}
 @keyframes say-in{from{opacity:0;transform:translateY(3px)}}
-.dg-tip{position:absolute;z-index:5;padding:5px 9px;border-radius:8px;background:var(--fg);color:var(--bg);
-  font-size:12.5px;line-height:1.5;white-space:nowrap;pointer-events:none;box-shadow:var(--shadow)}
+.dg-tip{position:absolute;z-index:5;max-width:min(300px,calc(100% - 24px));padding:6px 10px;border-radius:8px;background:var(--fg);color:var(--bg);
+  font-size:12.5px;line-height:1.5;white-space:normal;overflow-wrap:anywhere;pointer-events:none;box-shadow:var(--shadow)}
 
 /* 翻页 */
 .pager{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:96px}

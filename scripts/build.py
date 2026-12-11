@@ -242,7 +242,8 @@ class Renderer:
             return
         if level == 2 and title in ("做项目时", "面试常问", "延伸阅读"):
             hid = self.book.new_id(f"{self.uid}-{slug(title)}")
-            self.out.append(f'<details class="deep fold" id="{hid}"><summary>'
+            cls = "deep fold key" if title in ("做项目时", "面试常问") else "deep fold ref"
+            self.out.append(f'<details class="{cls}" id="{hid}"><summary>'
                             f'<span>{self.book.inline(title)}</span></summary><div>')
             self.deep = level
             self.cur = None

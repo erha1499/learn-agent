@@ -143,14 +143,17 @@
     const a = stay && secLink.get(stay.id);
     const ready = a && !pin && !read.has(stay.id)
       && now - stay.since >= Math.min(60, Math.max(10, a.dataset.min * 15)) * 1000;
+    const isLastSec = stay && stay.id && !h2s.slice(stay.k + 1).some((h) => secLink.has(h.id));
+    const pastTail = !isLastSec || atEnd || (h2 && h2.textContent.trim() === "自测");
     if (stay && stay.k === k) {
       if (ready && atEnd) { read.add(stay.id); saveRead(); }
       return;
     }
-    if (ready && k > stay.k) {
+    if (ready && k > stay.k && pastTail) {
       read.add(stay.id);
       saveRead();
     }
+    if (ready && k > stay.k && !pastTail) return;
     stay = { k, id: h2 ? h2.id : null, since: now };
   }
   toc.addEventListener("click", (e) => {

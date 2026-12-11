@@ -18,10 +18,10 @@
   function button(label, icon) {
     const b = el("button", "dg-btn" + (icon ? " dg-icon" : ""));
     b.type = "button";
-    if (icon) { b.innerHTML = ICON[icon]; b.setAttribute("aria-label", label); } else b.textContent = label;
+    if (icon) { b.innerHTML = ICON[icon]; b.setAttribute("aria-label", label); b.title = label; } else b.textContent = label;
     return b;
   }
-  function setIcon(b, icon, label) { b.innerHTML = ICON[icon]; b.setAttribute("aria-label", label); }
+  function setIcon(b, icon, label) { b.innerHTML = ICON[icon]; b.setAttribute("aria-label", label); b.title = label; }
   const visible = (fig) => fig.offsetParent !== null;
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const starPath = (a, k) =>            // 和 diagrams.py 的 star_path() 同一个公式
@@ -120,14 +120,14 @@
     const rows = s.rows.map(([id, panel, name, wrong, abst]) =>
       ({ panel, name, wrong, abst, n: part(id, "n"), w: part(id, "w"), a: part(id, "a"), v: part(id, "v") }));
     const label = svg.querySelector('[data-seg="r"]');
-    const input = el("input", "dg-range");
-    Object.assign(input, { type: "range", min: s.min, max: s.max, step: s.step, value: s.value });
-    input.setAttribute("aria-label", s.aria);
-    bar.append(input);
     const fmt = (x) => String(Math.round(x * 10) / 10);
+    const ctrl = ctrlRange(s.ctrl || "答错代价", s.min, s.max, s.step, s.value, (v) => `${fmt(v)}×`);
+    ctrl.input.setAttribute("aria-label", s.aria);
+    bar.append(ctrl.wrap);
 
     function draw() {
-      const r = +input.value;
+      const r = +ctrl.input.value;
+      ctrl.out.textContent = `${fmt(r)}×`;
       const cost = (x) => x.wrong * r + x.abst;
       const scale = (s.x1 - s.x0) / Math.max(...rows.map(cost));
       const best = s.panels.map((_, p) => Math.min(...rows.filter((x) => x.panel === p).map(cost)));
@@ -145,13 +145,15 @@
       caption(s.panels.map((p, k) => `${p}时最划算：` +
         rows.filter((x) => x.panel === k && cost(x) === best[k]).map((x) => x.name).join("、")).join("；"));
     }
-    input.addEventListener("input", draw);
+    ctrl.input.addEventListener("input", draw);
     draw();
   }
 
-  /* 先猜后看：蒙住图并隐藏步骤条，点任一选项立即揭晓并给出回应；搜索跳步时自动揭晓 */
+  /* 先猜后看：蒙住图并隐藏步骤条，点任一选项立即揭晓并保留当前步说明；搜索跳步时自动揭晓 */
   function predict(fig, bar, caption, p) {
     const wrap = fig.querySelector(".dg-svg");
+    const say = fig.querySelector(".dg-say");
+    const savedSay = say ? say.textContent : "";
     const siblings = [...bar.children];
     siblings.forEach((c) => { c.hidden = true; });
     wrap.classList.add("dg-veiled");
@@ -164,7 +166,13 @@
       wrap.classList.remove("dg-veiled");
       box.remove();
       siblings.forEach((c) => { c.hidden = false; });
-      if (reply) caption(reply, true);
+      if (p.goto != null) fig.dispatchEvent(new CustomEvent("dg:goto", { detail: { step: p.goto } }));
+      else if (savedSay) caption(savedSay, false);
+      if (reply) {
+        const note = el("div", "dg-reply", reply);
+        bar.after(note);
+        bar.addEventListener("click", () => note.remove(), { once: true });
+      }
     }
     for (const ch of p.choices) {
       const b = button(ch.label);
@@ -173,7 +181,7 @@
     }
     bar.prepend(box);
     caption("", false);
-    fig.addEventListener("dg:goto", () => reveal(""));
+    fig.addEventListener("dg:goto", () => { if (!done) reveal(""); });
   }
 
   /* 直接切换场景的对照按钮（如缓存前缀击穿、上下文压缩策略） */
@@ -225,6 +233,8 @@
     const row = el("div", "dg-paths");
     const btns = s.items.map((it, idx) => {
       const b = button(it.label);
+      b.classList.add("dg-tog");
+      b.title = "点击开关此机制";
       b.addEventListener("click", () => { state[idx] = !state[idx]; draw(true); });
       row.append(b);
       return b;
@@ -236,6 +246,7 @@
       const offKeys = new Set();
       s.items.forEach((it, idx) => {
         btns[idx].classList.toggle("sel", state[idx]);
+        btns[idx].setAttribute("aria-pressed", String(state[idx]));
         const target = state[idx] ? activeKeys : offKeys;
         (it.keys || []).forEach((k) => target.add(k));
         const badge = svg.querySelector(`[data-seg="st-${it.id}"]`);
@@ -275,8 +286,12 @@
     const lab = el("div", "dg-lab");
     const turns = ctrlRange("轮数", 1, 12, 1, s.turns, (v) => `${v} 轮`);
     let noisy = true, cached = false;
-    const bTool = button("工具刷屏");
+    const bTool = button("刷屏返回");
     const bCache = button("命中缓存");
+    bTool.classList.add("dg-tog");
+    bCache.classList.add("dg-tog");
+    bTool.title = "切换工具返回长度（刷屏 / 精简）";
+    bCache.title = "切换是否命中前缀缓存";
     lab.append(turns.wrap, bTool, bCache);
     bar.append(lab);
 
@@ -285,6 +300,8 @@
       turns.out.textContent = `${n} 轮`;
       bTool.classList.toggle("sel", noisy);
       bCache.classList.toggle("sel", cached);
+      bTool.setAttribute("aria-pressed", String(noisy));
+      bCache.setAttribute("aria-pressed", String(cached));
       const base = s.base, out = s.out, tool = noisy ? s.noisy : s.clean;
       const totIn = n * base + (n * (n - 1) / 2) * (tool + out);
       const totOut = n * out;
@@ -316,7 +333,7 @@
   function passklab(svg, bar, caption, s) {
     const q = (seg) => svg.querySelector(`[data-seg="${seg}"]`);
     const lab = el("div", "dg-lab");
-    const cp = ctrlRange("单次成功率", 60, 98, 1, s.p, (v) => `${v}%`);
+    const cp = ctrlRange("单题成功率", 60, 98, 1, s.p, (v) => `${v}%`);
     const ck = ctrlRange("尝试次数 k", 1, 8, 1, s.k, (v) => `${v} 次`);
     lab.append(cp.wrap, ck.wrap);
     bar.append(lab);
@@ -333,7 +350,7 @@
       q("pow-val").textContent = `${powK.toFixed(1)}%`;
       q("atk-lbl").textContent = `pass@${k}（至少对一次）`;
       q("pow-lbl").textContent = `pass^${k}（${k} 次全对）`;
-      caption(`单次成功率 ${Math.round(p * 100)}% 时，试 ${k} 次至少对一次是 ${atK.toFixed(1)}%，但 ${k} 次全对降到 ${powK.toFixed(1)}%（相差 ${(atK - powK).toFixed(1)} 个百分点）。`);
+      caption(`单道题成功率 ${Math.round(p * 100)}% 时，试 ${k} 次至少对一次是 ${atK.toFixed(1)}%，但 ${k} 次全对降到 ${powK.toFixed(1)}%（相差 ${(atK - powK).toFixed(1)} 个百分点）。`);
     }
     cp.input.addEventListener("input", draw);
     ck.input.addEventListener("input", draw);
@@ -364,10 +381,10 @@
       }
       q("gen-bar").setAttribute("width", (clamp(gen) / s.max * s.w).toFixed(1));
       q("gen-val").textContent = `±${gen.toFixed(1)}%`;
-      q("split").textContent = `固定 ${N * R} 次调用：${N} 条用例 × 每条 ${R} 遍`;
+      q("split").textContent = `单版本估算（${N * R} 次调用）：${N} 条用例 × 每条 ${R} 遍`;
       caption(luck != null
-        ? `同样花 ${N * R} 次调用：${N} 题各跑 ${R} 遍，排运气区间 ±${luck.toFixed(1)}%，推广到新题的区间 ±${gen.toFixed(1)}%——用例越多，推广区间越窄。`
-        : `同样花 ${N * R} 次调用：${N} 题各跑 1 遍，推广区间最窄（±${gen.toFixed(1)}%），但单题没重跑，分不清某题的波动是不是运气。`);
+        ? `估算单个版本分数时，同样花 ${N * R} 次调用：${N} 题各跑 ${R} 遍，排运气区间 ±${luck.toFixed(1)}%，推广到新题的区间 ±${gen.toFixed(1)}%——用例越多，推广区间越窄。`
+        : `估算单个版本分数时，同样花 ${N * R} 次调用：${N} 题各跑 1 遍，推广区间最窄（±${gen.toFixed(1)}%），但单题没重跑，分不清某题的波动是不是运气。`);
     }
     sp.input.addEventListener("input", draw);
     draw();
@@ -387,7 +404,8 @@
     const ctl = el("div", "dg-steps");
     const play = button("播放", "play"), prev = button("上一步", "prev"), next = button("下一步", "next");
     const dots = el("div", "dg-dots");
-    ctl.append(play, prev, dots, next);
+    const cnt = el("span", "dg-cnt");
+    ctl.append(play, prev, dots, next, cnt);
     bar.append(ctl);
     let chooser = null;
     if (spec.paths) {
@@ -407,6 +425,7 @@
         const d = el("button", "dg-dot");
         d.type = "button";
         d.setAttribute("aria-label", `第 ${k + 1} 步`);
+        d.title = `第 ${k + 1} 步`;
         d.addEventListener("click", () => { stop(); go(k); });
         return d;
       }));
@@ -446,6 +465,7 @@
       });
       prev.disabled = i <= 0;
       next.disabled = i >= ss.length - 1;
+      cnt.textContent = ss.length ? `${i + 1}/${ss.length}` : "";
       ctl.hidden = !ss.length;
       if (chooser) [...chooser.children].forEach((b, k) => b.classList.toggle("sel", k === path));
     }
@@ -580,7 +600,13 @@
     head.setAttribute("y2", c.bottom);
     head.style.display = "none";
     svg.append(head);
-    const play = button("播放", "play");
+    const play = el("button", "dg-btn dg-play-lbl");
+    play.type = "button";
+    const setPlay = (on) => {
+      play.innerHTML = `${ICON[on ? "pause" : "play"]}<span>${on ? "暂停" : "回放"}</span>`;
+      play.title = on ? "暂停" : "按时间回放";
+    };
+    setPlay(false);
     bar.append(play);
     let elapsed = 0, last = 0, running = false;
 
@@ -604,12 +630,12 @@
       if (!visible(fig)) return halt();
       requestAnimationFrame(frame);
     }
-    function halt() { running = false; setIcon(play, "play", "播放"); }
+    function halt() { running = false; setPlay(false); }
     function begin() {
       if (elapsed >= c.end) elapsed = 0;
       running = true;
       last = performance.now();
-      setIcon(play, "pause", "暂停");
+      setPlay(true);
       requestAnimationFrame(frame);
     }
     play.addEventListener("click", () => (running ? halt() : begin()));
