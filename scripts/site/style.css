@@ -132,6 +132,7 @@ h1,h2,h3{font-family:var(--serif);color:var(--fg);text-wrap:balance}
 h1{font-size:34px;line-height:1.3;font-weight:400;margin:0 0 40px}
 h2{font-size:24px;line-height:1.45;font-weight:400;margin:72px 0 16px}
 h3{font-size:19px;line-height:1.55;font-weight:600;margin:40px 0 10px}
+h4{font:600 16px/1.55 var(--sans);color:var(--fg);margin:24px 0 8px}
 h1,h2,h3,.part-intro{scroll-margin-top:40px}
 .no{font-weight:400;color:var(--acc-fg);font-variant-numeric:tabular-nums lining-nums}
 h1 .no{display:block;margin-bottom:14px;font-size:64px;line-height:1;letter-spacing:-.03em;color:var(--acc)}
@@ -199,6 +200,8 @@ details.deep>summary::before,details.qz>summary::after{content:"";flex:none;widt
   border:solid var(--mut);border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);transition:transform .2s var(--ease)}
 details.deep[open]>summary::before{transform:rotate(45deg)}
 details.deep .kind{flex:none;font:500 12px/1 var(--sans);color:var(--acc-fg)}
+details.deep.fold{margin:24px 0}
+details.deep.fold>summary{color:var(--fg)}
 details.deep[open]>summary{border-bottom:1px solid var(--line)}
 details.deep>div{padding:6px 22px 10px}
 details.deep pre{background:var(--bg)}

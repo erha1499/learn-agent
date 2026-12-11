@@ -240,6 +240,13 @@ class Renderer:
                             f'<span>{self.book.inline(deep.group(1))}</span></summary><div>')
             self.deep = level
             return
+        if level == 2 and title in ("做项目时", "面试常问", "延伸阅读"):
+            hid = self.book.new_id(f"{self.uid}-{slug(title)}")
+            self.out.append(f'<details class="deep fold" id="{hid}"><summary>'
+                            f'<span>{self.book.inline(title)}</span></summary><div>')
+            self.deep = level
+            self.cur = None
+            return
         hid = self.book.new_id(self.uid if level == 1 else f"{self.uid}-{slug(title)}")
         # 单元号和小节号单独包起来，宽屏时挂在正文左边距；「单元三」和导航里的 3 重复，换成数字
         num = SECNUM.match(title) if level == 2 else None
