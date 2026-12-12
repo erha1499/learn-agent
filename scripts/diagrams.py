@@ -49,7 +49,7 @@ RULES = [  # 类名 → 样式，颜色写成记号，单独的 SVG 和网页各
     ("lw", "fill:none;stroke:{red};stroke-width:1.6"), ("lg", "fill:none;stroke:{stroke};stroke-width:1"),
     ("hl", "fill:{line}"), ("ha", "fill:{acc}"), ("hw", "fill:{red}"),
 ]
-NW = 360            # 窄图的宽：手机上 343 像素宽的正文里几乎原样大小，桌面上最多放大到 1.4 倍（见 Fig.svg）
+NW = 360            # 窄图的宽：手机上 343 像素宽的正文里几乎原样大小，宽屏按容器与窗口高度自适应缩放（见 style.css）
 TYPE_MS = 28        # 网页里逐字打字每个字的毫秒数，和 figures.js 的 PER 一致
 FONT = '-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif'
 
@@ -341,10 +341,10 @@ class Fig:
         body = f'<rect class="bg" width="{self.w}" height="{self.h}" rx="14"/>' + "".join(self.parts)
         if inline:
             aria = f' aria-label="{html.escape(label)}"' if label else ""
-            narrow = self.w <= 400              # 窄图不设最小宽度，跟着正文缩放；宽图在手机上横向滚动
-            cls, width = (' class="nw"', self.w * 1.4) if narrow else ("", self.w)
+            narrow = self.w <= 400              # 窄图不设最小宽度，跟着容器与窗口缩放；宽图在手机上横向滚动
+            cls = ' class="nw"' if narrow else ""
             return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {self.w} {self.h}" role="img"{aria}{cls} '
-                    f'style="max-width:{width:g}px">{body}</svg>')
+                    f'style="--w:{self.w:g};--h:{self.h:g}">{body}</svg>')
         style = f"text{{font-family:{FONT}}}" + css(LIGHT) + \
             f"@media (prefers-color-scheme:dark){{{css(DARK)}}}"
         return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {self.w} {self.h}" width="{self.w}" '
@@ -2283,6 +2283,24 @@ def u11_memory():
     return f
 
 
+def u11_ladder():
+    """11.3：上下文压缩的三级阶梯，从便宜无损到最后才让模型按字段写摘要；原始记录始终另存。"""
+    f = Fig("u11-ladder", NW, 286)
+    f.text(16, 16, "从便宜、不丢信息开始，最后才让模型写摘要", "m", 10.5, "start")
+    steps = [
+        ("1 进上下文前折叠", "工具输出先合并、截断（便宜、少丢信息）", "b"),
+        ("2 旧结果换路径占位", "大段旧结果换成文件路径 + 一行说明，可回读", "b"),
+        ("3 按字段写摘要", "保留最近一段原文，更早历史按字段总结", "k"),
+    ]
+    boxes = [f.box(16, 30 + i * 64, NW - 32, 46, a, b, cls=cls, size=12, sub=10.5)
+             for i, (a, b, cls) in enumerate(steps)]
+    for a, b in zip(boxes, boxes[1:]):
+        f.line([a.b, b.t])
+    f.line([(16, 218), (NW - 16, 218)], "lg", head=False, dash=True)
+    f.box(16, 230, NW - 32, 44, "完整原始记录另存", "发给模型的是压缩版；原始对话留给复盘、评测和回查", cls="p", size=12, sub=10.5)
+    return f
+
+
 # ---------------------------------------------------------------- 单元十一
 
 def u11_compaction():
@@ -3015,6 +3033,22 @@ def u17_anatomy():
     f.line([metric.r, other.l], "la", both=True)
     f.text(192, 224, "对比", "ka", 10.5)
     f.text(NW / 2, 278, "评测框架负责把“运行 → 记轨迹 → 打分 → 汇总”跑起来", "m", 10.5)
+    return f
+
+
+def u17_layers():
+    """17.5：组件、端到端、线上三层评测对比：越往上越快越便宜，越往下越真实越难归因。"""
+    f = Fig("u17-layers", NW, 240)
+    f.text(12, 14, "便宜 · 快", "m", 10.5, "start")
+    f.line([(32, 28), (32, 212)], "l", both=True)
+    f.text(12, 226, "真实 · 慢", "m", 10.5, "start")
+    layers = [
+        ("组件测试（进 CI）", "单个程序检查、格式校验 · 秒级、几乎不花钱", "p"),
+        ("端到端评测（进发布流程）", "完整 Agent 在模拟环境跑评测集 · 几秒到几分", "k"),
+        ("线上评测（进看板）", "真实用户解决率、转人工率、抽样复核 · 持续", "b"),
+    ]
+    for i, (title, sub, cls) in enumerate(layers):
+        f.box(56, 26 + i * 68, NW - 68, 48, title, sub, cls=cls, size=12, sub=10.5)
     return f
 
 
@@ -3894,6 +3928,23 @@ def u23_monitor():
     return f
 
 
+def u23_gates():
+    """23.5：改动从提交到全量的四道关卡：自动评测 → 影子运行（拦副作用）→ 灰度 → A/B 测试。"""
+    f = Fig("u23-gates", NW, 286)
+    gates = [
+        ("1 自动评测（CI）", "回归集过不了不合并", "b"),
+        ("2 影子运行", "跟线上流量跑并对比；有副作用的动作只记录不执行", "k"),
+        ("3 灰度放量", "放小比例流量，盯过程指标与回滚条件", "b"),
+        ("4 A/B 测试", "流量够大时拿真实结果对比，提前写清门槛", "p"),
+    ]
+    boxes = [f.box(16, 12 + i * 64, NW - 32, 46, a, b, cls=cls, size=12, sub=10.5)
+             for i, (a, b, cls) in enumerate(gates)]
+    for a, b in zip(boxes, boxes[1:]):
+        f.line([a.b, b.t])
+    f.text(NW / 2, 272, "每一关都有盲区，叠在一起才能少漏问题", "m", 10.5)
+    return f
+
+
 # ---------------------------------------------------------------- 单元二十四
 
 def u24_base():
@@ -4455,6 +4506,44 @@ def u27_loop():
     return f
 
 
+def u28_stages():
+    """28.1：模型训练的三个阶段分别给 Agent 带来什么能力，以及遇到问题时的归因分流。"""
+    f = Fig("u28-stages", NW, 286)
+    stages = [
+        ("1 预训练", "海量文本预测下一词 → 语言、知识、代码（有截止日期）", "p"),
+        ("2 监督微调（SFT）", "优质对话示范 → 听指令、按格式输出工具调用", "b"),
+        ("3 强化学习（RL）", "RLHF 偏好 + 可验证奖励 → 多步规划、纠错、何时停", "k"),
+    ]
+    boxes = [f.box(16, 12 + i * 64, NW - 32, 46, a, b, cls=cls, size=12, sub=10.5)
+             for i, (a, b, cls) in enumerate(stages)]
+    for a, b in zip(boxes, boxes[1:]):
+        f.line([a.b, b.t])
+    f.line([(16, 204), (NW - 16, 204)], "lg", head=False, dash=True)
+    f.box(16, 218, 156, 52, "模型真不会", "换更强的模型", cls="b", size=12, sub=10.5)
+    f.box(188, 218, 156, 52, "环境没给够", "补工具、改 harness", cls="k", size=12, sub=10.5)
+    return f
+
+
+def u28_finetune():
+    """28.3：缺什么先用什么的选型对照：知识走检索，稳定格式/降本才考虑微调，多步判断先改 harness 或换模型。"""
+    f = Fig("u28-finetune", NW, 260)
+    f.text(16, 16, "缺的是什么", "m", 10.5, "start")
+    f.text(204, 16, "优先用什么", "m", 10.5, "start")
+    rows = [
+        ("缺最新 / 内部事实", "检索（RAG）", "b", "l"),
+        ("格式 / 风格不稳", "提示词；量大再微调", "k", "la"),
+        ("某步要又快又便宜", "大模型轨迹训小模型", "k", "la"),
+        ("多步判断做不对", "改 harness / 换强模型", "p", "l"),
+    ]
+    for i, (left, right, rcls, lcls) in enumerate(rows):
+        y = 30 + i * 52
+        a = f.box(16, y, 152, 40, left, size=11.5)
+        b = f.box(204, y, 140, 40, right, cls=rcls, size=11)
+        f.line([a.r, b.l], lcls)
+    f.text(NW / 2, 246, "顺序：先提示词跑出基线 → 建好评测 → 仍不够再微调", "m", 10.5)
+    return f
+
+
 def u28_tool_text():
     """28.2：工具调用在模型内部本质上是续写文字：tools JSON → <tools> 文本 → 模型逐字写 <tool_call> → 服务端解析。"""
     f = Fig("u28-tool-text", NW, 322)
@@ -4499,6 +4588,19 @@ def u29_five_steps():
         boxes.append(f.box(16, y, NW - 32, 46, title, sub, cls=cls, size=12.5, sub=10.5))
         if i:
             f.connect(boxes[i - 1], boxes[i])
+    return f
+
+
+def u29_matrix():
+    """29.7：四道系统设计例题对照：上半出错代价高看 pass^k，下半可回退或开放探索，左单/有边界、右多 Agent。"""
+    f = Fig("u29-matrix", NW, 250)
+    f.text(16, 16, "出错代价高 · 难重来（看 pass^k）", "m", 10.5, "start")
+    f.box(16, 30, 158, 76, "电商客服", "路由 + 有边界 Agent", "规则审批 · 直接赔钱", cls="k", size=12, sub=10.5)
+    f.box(186, 30, 158, 76, "出行规划", "有边界 Agent", "核对编号 · 下单确认", cls="b", size=12, sub=10.5)
+    f.line([(16, 122), (NW - 16, 122)], "lg", head=False, dash=True)
+    f.text(16, 140, "可回退或开放探索（看测试 / 事实覆盖）", "m", 10.5, "start")
+    f.box(16, 154, 158, 76, "编程 Agent", "单 Agent + 子 Agent", "沙箱测试 · pass@k", cls="b", size=12, sub=10.5)
+    f.box(186, 154, 158, 76, "深度调研", "多 Agent 并行", "独立方向 · 引用核对", cls="p", size=12, sub=10.5)
     return f
 
 
@@ -4562,9 +4664,9 @@ def u30_survey():
 
 FIGS = [guide_run, u01_resend, u01_tokens, u01_latency, u01_agent_cost, u02_sampling, u02_repro, u02_truncate, u02_fabricate,
         u03_notools, u03_call, u03_cost, u03_args, u03_parallel, u04_loop, u04_scenarios, u04_run, u04_runaway, u05_workflow_agent, u05_workflows, u05_plan, u06_hooks, u06_guard, u06_compress, u06_gate, u07_overview, u07_edit, u07_subagent, u07_peak, u07_skills,
-        u08_cache, u08_structured, u08_prefix, u08_marks, u09_mcp, u09_errors, u09_tools, u10_layers, u10_skill, u10_a2a, u11_input, u11_memory, u11_compaction, u12_rag, u12_invent, u12_retrievers, u12_agentic, u13_checks, u13_errors, u14_context, u14_handoff, u14_parallel, u15_trifecta, u15_injection, u15_acl, u15_defense, u16_gap, u16_resume, u16_latency, u17_grid, u17_anatomy, u17_passk, u18_size, u18_power, u18_paraphrase,
-        u19_graders, u19_claims, u19_strict, u19_ab, u20_ask, u20_rubric, u20_pairs, u21_paired, u21_ci, u21_diff, u21_runs, u22_attackers, u22_replay, u23_signals, u23_sample, u23_shift, u23_monitor, u24_base, u24_abstain, u24_cost, u25_skeleton, u25_crash, u25_peak, u26_changes, u26_canary, u26_rollback, u26_release, u27_week, u27_gate, u27_weeks, u27_loop,
-        u28_tool_text, u29_five_steps, u30_survey]
+        u08_cache, u08_structured, u08_prefix, u08_marks, u09_mcp, u09_errors, u09_tools, u10_layers, u10_skill, u10_a2a, u11_input, u11_ladder, u11_memory, u11_compaction, u12_rag, u12_invent, u12_retrievers, u12_agentic, u13_checks, u13_errors, u14_context, u14_handoff, u14_parallel, u15_trifecta, u15_injection, u15_acl, u15_defense, u16_gap, u16_resume, u16_latency, u17_grid, u17_anatomy, u17_layers, u17_passk, u18_size, u18_power, u18_paraphrase,
+        u19_graders, u19_claims, u19_strict, u19_ab, u20_ask, u20_rubric, u20_pairs, u21_paired, u21_ci, u21_diff, u21_runs, u22_attackers, u22_replay, u23_signals, u23_sample, u23_shift, u23_monitor, u23_gates, u24_base, u24_abstain, u24_cost, u25_skeleton, u25_crash, u25_peak, u26_changes, u26_canary, u26_rollback, u26_release, u27_week, u27_gate, u27_weeks, u27_loop,
+        u28_stages, u28_tool_text, u28_finetune, u29_five_steps, u29_matrix, u30_survey]
 BY_NAME = {fn.__name__.replace("_", "-"): fn for fn in FIGS}
 
 
