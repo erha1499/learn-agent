@@ -114,15 +114,18 @@ html:not(.js) .toc .secs a.on{border-left-color:var(--acc)}
   font-variant-numeric:tabular-nums;white-space:nowrap;cursor:pointer;transition:color .15s var(--ease)}
 .toc a .t:hover{color:var(--fg)}
 .toc a .t svg.i{width:14px;height:14px;margin-top:2px;color:var(--acc);stroke-width:2}
-.repo{flex:none;display:flex;align-items:center;gap:8px;height:48px;padding:0 20px;border-top:1px solid var(--line);
-  font-size:13px;color:var(--mut);transition:color .15s var(--ease)}
-.repo:hover{color:var(--fg)}
 .results .hit{display:block;padding:8px 10px;border-radius:8px;color:var(--fg)}
 .results .hit:hover,.results .hit.sel{background:var(--hover)}
 .hit .where{margin-bottom:2px;font-size:12px;line-height:16px;color:var(--mut)}
 .hit .snip{font-size:13px;line-height:20px;overflow-wrap:anywhere}
 .results .none{padding:8px 10px;color:var(--mut)}
-.bar,.scrim{display:none}
+.scrim{display:none}
+.bar{position:fixed;top:16px;right:clamp(4px,calc(2.25vw - 16px),20px);z-index:20;display:flex}
+.bar .repo{color:var(--fg)}
+@media (min-width:861px){
+  .bar .menu,.bar-title,.bar .theme{display:none}
+}
+html:not(.js) .bar>:not(.repo){display:none}
 
 /* 正文：无衬线 16.5px，行距 1.82，比标题浅一档的墨色。全页字号按阅读层级统一收口，避免跨块跳变。
    标题西文衬线、中文苹方；Charter 没有中等字重，一二级标题用常规体，西文和中文才一样粗 */
@@ -324,7 +327,7 @@ html:not(.js) .pager{display:none}
 @media (max-width:860px){
   article{font-size:16px;line-height:1.8}
   .wrap{display:block}
-  .js .bar{display:flex;position:sticky;top:0;z-index:20;height:var(--bar);align-items:center;gap:4px;padding:0 8px;
+  .bar{position:sticky;top:0;right:auto;height:var(--bar);align-items:center;justify-content:flex-end;gap:4px;padding:0 8px;
     background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:saturate(1.4) blur(14px);
     backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--line)}
   .bar-title{flex:1;min-width:0;padding:0 4px;font:500 15px/1.4 var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
