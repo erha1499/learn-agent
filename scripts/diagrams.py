@@ -1238,6 +1238,58 @@ def u05_workflow_agent():
     return f
 
 
+def u05_workflows():
+    """5.2：五种常见 Workflow 形态的拓扑一览（提示链、路由、并行、编排-工作、评估-优化）。"""
+    f = Fig("u05-workflows", NW, 360)
+    rows = [(28, "提示链"), (93, "路由"), (171, "并行"), (249, "编排-工作"), (324, "评估-优化")]
+    for y, name in rows:
+        f.text(12, y, name, "t", 11.5, "start", bold=True)
+    for y in (54, 132, 210, 288):
+        f.line([(12, y), (NW - 12, y)], "lg", head=False)
+
+    # 1 提示链
+    b1 = f.box(88, 14, 68, 28, "调用 1", size=11.5)
+    b2 = f.box(182, 14, 64, 28, "检查", cls="p", size=11.5)
+    b3 = f.box(272, 14, 76, 28, "调用 2", size=11.5)
+    f.line([b1.r, b2.l]), f.line([b2.r, b3.l])
+
+    # 2 路由
+    r0 = f.box(88, 79, 64, 28, "分类", cls="k", size=11.5)
+    ra = f.box(204, 64, 112, 24, "退款流程", size=11)
+    rb = f.box(204, 98, 112, 24, "改签流程", size=11)
+    f.line([r0.r, (176, r0.cy), (176, ra.cy), ra.l])
+    f.line([(176, r0.cy), (176, rb.cy), rb.l])
+
+    # 3 并行
+    p0 = f.box(88, 157, 50, 28, "输入", size=11.5)
+    pa = f.box(170, 142, 78, 24, "调用 A", size=11)
+    pb = f.box(170, 176, 78, 24, "调用 B", size=11)
+    p1 = f.box(284, 157, 64, 28, "汇总", cls="p", size=11.5)
+    f.line([p0.r, (154, p0.cy), (154, pa.cy), pa.l])
+    f.line([(154, p0.cy), (154, pb.cy), pb.l])
+    f.line([pa.r, (264, pa.cy), (264, p1.cy), p1.l])
+    f.line([pb.r, (264, pb.cy), (264, p1.cy)], head=False)
+
+    # 4 编排者-工作者
+    o0 = f.box(88, 235, 62, 28, "编排者", cls="k", size=11.5)
+    oa = f.box(182, 220, 70, 24, "工作者", size=11)
+    ob = f.box(182, 254, 70, 24, "工作者", size=11)
+    o1 = f.box(286, 235, 62, 28, "汇总", size=11.5)
+    f.line([o0.r, (166, o0.cy), (166, oa.cy), oa.l], "la")
+    f.line([(166, o0.cy), (166, ob.cy), ob.l], "la")
+    f.line([oa.r, (268, oa.cy), (268, o1.cy), o1.l])
+    f.line([ob.r, (268, ob.cy), (268, o1.cy)], head=False)
+
+    # 5 评估-优化
+    e0 = f.box(88, 310, 74, 28, "产出", size=11.5)
+    e1 = f.box(246, 310, 74, 28, "评审", cls="k", size=11.5)
+    f.line([(e0.x + e0.w, 317), (e1.x, 317)])
+    f.text(204, 305, "初稿", "m", 10.5)
+    f.line([(e1.x, 331), (e0.x + e0.w, 331)], "la")
+    f.text(204, 345, "未通过重写", "ka", 10.5)
+    return f
+
+
 def u05_plan():
     """“协议酒店还有房吗”这道题，三种做法各一列：从上往下是调模型和执行工具的先后。"""
     runs = json.loads((ROOT / "examples/output/u05_plan.json").read_text(encoding="utf-8"))
@@ -1540,6 +1592,24 @@ def u06_gate():
 
 
 # ---------------------------------------------------------------- 单元七
+
+def u07_overview():
+    """7.1：Coding Agent 的五个长任务机制都挂在同一个最小循环上，循环本身一行不改。"""
+    f = Fig("u07-overview", NW, 332)
+    loop = f.box(16, 12, NW - 32, 46, "最小 Agent 循环（一行不改）", "模型 → 执行工具 → 结果写回历史", cls="k", size=12.5, sub=10.5)
+    items = [
+        ("文件工具", "局部替换，不重写全文"),
+        ("待办清单", "进度常驻上下文末尾，防忘目标"),
+        ("子 Agent", "探索放进子循环，保住主上下文"),
+        ("技能", "平时只放目录，用到再读全文"),
+        ("压缩与记忆", "会话内折叠，跨会话留经验"),
+    ]
+    cards = [f.box(54, 76 + i * 50, NW - 70, 42, title, sub, size=12, sub=10.5) for i, (title, sub) in enumerate(items)]
+    f.line([(34, loop.y + loop.h), (34, cards[-1].cy)], "l", head=False)
+    for c in cards:
+        f.line([(34, c.cy), (c.x, c.cy)])
+    return f
+
 
 def u07_subagent():
     """7.3：左边主 Agent 的 messages，右边子 Agent 的；中间两条线是派出去和交回来。"""
@@ -1962,25 +2032,19 @@ def u08_marks():
 def u09_mcp():
     """宿主在上面：模型、循环和两个客户端；两个服务器在下面，一个走 stdio，一个走 HTTP。"""
     f = Fig("u09-mcp", NW, 254)
-    f.rect(12, 10, NW - 24, 136, "p", 10, k="host")
-    f.text(24, 28, "宿主：你的 Agent 程序", "t", 12.5, "start", bold=True, k="host")
-    model = f.box(24, 42, 132, 32, "模型", size=13, k="model")
-    loop = f.box(204, 42, 132, 32, "Agent 循环", size=13, k="loop")
-    ca = f.box(24, 102, 132, 32, "航班客户端", size=13, k="a")
-    cb = f.box(204, 102, 132, 32, "地图客户端", size=13, k="b")
-    sa = f.box(12, 176, 160, 48, "航班查询服务器", "本地，作为子进程启动", size=12, sub=10.5, k="a")
-    sb = f.box(188, 176, 160, 48, "地图服务器", "远程", size=12, sub=10.5, k="b")
-    f.line([model.r, loop.l], both=True, k="ml")
-    f.connect(loop, ca, both=True, k="la"), f.line([loop.b, cb.t], both=True, k="lb")
-    f.line([ca.b, (ca.cx, sa.y)], both=True, k="a"), f.text(ca.cx + 8, 160, "stdio", "m", 11, "start", k="a")
-    f.line([cb.b, (cb.cx, sb.y)], both=True, k="b"), f.text(cb.cx + 8, 160, "HTTP", "m", 11, "start", k="b")
-    f.text(NW / 2, 242, "initialize → tools/list → tools/call", "m", 11, k="rpc")
-    f.step("宿主是你的 Agent 程序，模型和单元四的循环都在里面。", on="host model loop ml")
-    f.step("每接一个服务器，宿主里就开一个客户端。航班查询服务器在本地：客户端把它当子进程启动，走 stdio，一行一条消息。",
-           on="la a")
-    f.step("地图服务器在远程，走 Streamable HTTP。", on="lb b")
-    f.step("连上先 initialize 握手，再 tools/list 拿到工具清单交给模型；模型要调时，客户端发一条 tools/call。", on="a rpc")
-    f.step("循环一行没改：execute 从本地函数换成了“发一条 tools/call”。", on="loop la a")
+    f.rect(12, 10, NW - 24, 136, "p", 10)
+    f.text(24, 28, "宿主：你的 Agent 程序", "t", 12.5, "start", bold=True)
+    model = f.box(24, 42, 132, 32, "模型", size=13)
+    loop = f.box(204, 42, 132, 32, "Agent 循环", cls="k", size=13)
+    ca = f.box(24, 102, 132, 32, "航班客户端", size=13)
+    cb = f.box(204, 102, 132, 32, "地图客户端", size=13)
+    sa = f.box(12, 176, 160, 48, "航班查询服务器", "本地，作为子进程启动", size=12, sub=10.5)
+    sb = f.box(188, 176, 160, 48, "地图服务器", "远程", size=12, sub=10.5)
+    f.line([model.r, loop.l], both=True)
+    f.connect(loop, ca, both=True), f.line([loop.b, cb.t], both=True)
+    f.line([ca.b, (ca.cx, sa.y)], both=True), f.text(ca.cx + 8, 160, "stdio", "m", 11, "start")
+    f.line([cb.b, (cb.cx, sb.y)], both=True), f.text(cb.cx + 8, 160, "HTTP", "m", 11, "start")
+    f.text(NW / 2, 242, "initialize → tools/list → tools/call", "m", 11)
     return f
 
 
@@ -2085,6 +2149,45 @@ def u09_tools():
 
 # ---------------------------------------------------------------- 单元十
 
+def u10_layers():
+    """10.1：工具与 MCP 的定义每轮全量进上下文；技能分三层按需加载，平时只占第一层一句描述。"""
+    f = Fig("u10-layers", NW, 240)
+    f.text(16, 18, "工具 / MCP：定义每轮都在上下文里", "t", 12, "start", bold=True)
+    f.rect(16, 32, NW - 32, 50, "p", 8)
+    f.box(24, 43, 72, 28, "工具 1", size=11)
+    f.box(102, 43, 72, 28, "工具 2", size=11)
+    f.box(180, 43, 86, 28, "MCP 工具…", size=11)
+    f.text(336, 57, "每轮付钱", "m", 10.5, "end")
+
+    f.line([(16, 96), (NW - 16, 96)], "lg", head=False)
+    f.text(16, 114, "技能：三层按需加载", "t", 12, "start", bold=True)
+    b1 = f.box(16, 130, 96, 62, "1 名称与描述", "每轮都在", cls="k", size=11.5, sub=10.5)
+    b2 = f.box(132, 130, 96, 62, "2 SKILL.md", "命中才读", cls="b", size=11.5, sub=10.5)
+    b3 = f.box(248, 130, 96, 62, "3 细节与脚本", "需要才用", cls="p", size=11.5, sub=10.5)
+    f.line([b1.r, b2.l], "la"), f.line([b2.r, b3.l], "la")
+    f.text(NW / 2, 216, "平时只占第一层一句描述，后两层按需读入", "m", 10.5)
+    return f
+
+
+def u10_a2a():
+    """10.3：MCP 调确定工具立即返回；A2A 委托另一个自主 Agent，支持长任务、中途反问与产出交付。"""
+    f = Fig("u10-a2a", NW, 250)
+    f.text(16, 18, "MCP：调用外部工具", "t", 12, "start", bold=True)
+    f.box(16, 34, 92, 44, "你的 Agent", size=11.5)
+    f.box(252, 34, 92, 44, "MCP 工具", "动作确定", size=11.5, sub=10.5)
+    f.line([(112, 47), (248, 47)]), f.text(180, 36, "tools/call", "m", 10.5)
+    f.line([(248, 65), (112, 65)]), f.text(180, 76, "立即返回结果", "m", 10.5)
+
+    f.line([(16, 96), (NW - 16, 96)], "lg", head=False)
+    f.text(16, 114, "A2A：委托另一个 Agent", "t", 12, "start", bold=True)
+    f.box(16, 132, 92, 80, "你的 Agent", "读名片发现", size=11.5, sub=10.5)
+    f.box(252, 132, 92, 80, "对方 Agent", "自主决策", cls="k", size=11.5, sub=10.5)
+    f.line([(112, 146), (248, 146)]), f.text(180, 135, "提交任务（长耗时）", "m", 10.5)
+    f.line([(248, 174), (112, 174)], "la"), f.text(180, 163, "中途反问 / 补信息", "ka", 10.5)
+    f.line([(248, 202), (112, 202)]), f.text(180, 191, "进度推送与产出", "m", 10.5)
+    f.text(NW / 2, 234, "对方内部过程不公开，可流式推进度或完成后回调", "m", 10.5)
+    return f
+
 
 def u10_skill():
     """10.2：三种技能描述的写法。上面是厦门工具全部超时的 10 遍，下面是正常查询的 8 个；
@@ -2164,28 +2267,19 @@ def u11_input():
 def u11_memory():
     """11.4：记忆的四层，从上到下由“每次都加载”到“用到才查”；左边的箭头是下面的层喂给上面的层，右边一圈是做梦。"""
     f = Fig("u11-memory", NW, 250)
-    f.extra["dim"] = 0.35
     f.text(64, 14, "每次都加载", "m", 10.5, "start")
     f.text(64, 238, "用到才查", "m", 10.5, "start")
-    layers = [("l1", "注入的上下文", "CLAUDE.md、记忆索引", "k"), ("l2", "整理过的 wiki", "一个对象一页，比如每位常客", "b"),
-              ("l3", "笔记", "“爸爸腿不好，不安排爬山”", "b"), ("l4", "原始记录", "所有会话的完整日志", "p")]
+    layers = [("注入的上下文", "CLAUDE.md、记忆索引", "k"), ("整理过的 wiki", "一个对象一页，比如每位常客", "b"),
+              ("笔记", "“爸爸腿不好，不安排爬山”", "b"), ("原始记录", "所有会话的完整日志", "p")]
     boxes = []
-    for i, (key, name, sub, cls) in enumerate(layers):
-        boxes.append(f.box(64, 28 + i * 50, 226, 40, name, sub, cls=cls, size=12.5, sub=10.5, k=key))
+    for i, (name, sub, cls) in enumerate(layers):
+        boxes.append(f.box(64, 28 + i * 50, 226, 40, name, sub, cls=cls, size=12.5, sub=10.5))
     for a, b in zip(boxes[1:], boxes[:-1]):
-        f.line([(40, a.cy), (40, b.cy + 4)], k="up")
-        f.line([(40, a.cy), (a.x - 2, a.cy)], "lg", head=False, k="up")
-    f.line([(40, boxes[0].cy), (boxes[0].x - 2, boxes[0].cy)], "lg", head=False, k="up")
-    start = len(f.parts)
+        f.line([(40, a.cy), (40, b.cy + 4)])
+        f.line([(40, a.cy), (a.x - 2, a.cy)], "lg", head=False)
+    f.line([(40, boxes[0].cy), (boxes[0].x - 2, boxes[0].cy)], "lg", head=False)
     f.line([(boxes[3].x + 228, boxes[3].cy), (324, boxes[3].cy), (324, boxes[0].cy), (boxes[0].x + 230, boxes[0].cy)], "la")
     f.box(302, 118, 44, 26, "做梦", cls="k", size=11.5, r=6)
-    f._wrap(start, k="dream", only=True)
-    f.step("记忆分几层，越往上越常加载。最上面那层每次会话开头就放进去，所以要小：一条写错的笔记会被带进以后每一次会话。",
-           on="l1")
-    f.step("中间两层用到再查：Agent 维护的 wiki，一个对象一页；会话里写下的观察和规则。", on="l2 l3")
-    f.step("最底下是所有会话的原始记录，能搜索。下面的层是上面的层的来源。", on="l4 up")
-    f.step("做梦：离线读一遍原始记录和已有的记忆，改正写错的、合并重复的、补上新的，再决定哪些放进最上面那层。",
-           on="dream l1 l4")
     return f
 
 
@@ -2259,28 +2353,22 @@ def u11_compaction():
 def u12_rag():
     """左边一列事先做好，右边一列每次提问；左下的索引连到右边的检索。"""
     f = Fig("u12-rag", NW, 276)
-    f.text(87, 14, "事先做好", "m", 11.5, k="docs chunk index store")
-    f.text(273, 14, "每次提问", "m", 11.5, k="q ret rr gen ans")
+    f.text(87, 14, "事先做好", "m", 11.5)
+    f.text(273, 14, "每次提问", "m", 11.5)
     L, R, W = 12, 198, 150
-    docs = f.box(L, 30, W, 30, "文档", size=13, k="docs")
-    chunk = f.box(L, 78, W, 30, "切块", size=13, k="chunk")
-    index = f.box(L, 126, W, 42, "建索引", "BM25 / 向量", size=13, sub=10.5, k="index")
-    store = f.box(L, 186, W, 30, "索引", cls="k", size=13, k="store")
-    q = f.box(R, 30, W, 30, "问题", size=13, k="q")
-    ret = f.box(R, 78, W, 30, "检索", size=13, k="ret")
-    rr = f.box(R, 126, W, 30, "重排", size=13, k="rr")
-    gen = f.box(R, 174, W, 42, "生成", "问题 + 前几块", size=13, sub=10.5, k="gen")
-    ans = f.box(R, 234, W, 30, "回答", cls="k", size=13, k="ans")
-    for a, b, k in [(docs, chunk, "chunk"), (chunk, index, "index"), (index, store, "store"), (q, ret, "ret"),
-                    (ret, rr, "rr"), (rr, gen, "gen"), (gen, ans, "ans")]:
-        f.line([a.b, b.t], k=k)
-    f.line([store.r, (180, store.cy), (180, ret.cy), ret.l], k="fetch")
-    f.text(L + W / 2, 234, "取回最相关的几块", "m", 11, k="fetch")
-    f.step("事先做一次：把长文档切成段落大小的块，块里带上标题。块太大取回一堆无关的，太小一个事实被切成两半。", on="docs chunk")
-    f.step("建索引：关键词索引（BM25）和/或向量索引。意思相近的文字，向量也相近。", on="index store")
-    f.step("每次提问：按问题从索引里取回最相关的几块。召回不到的，后面全白费。", on="q ret fetch store")
-    f.step("重排：用更精细的模型给候选块重新打分，只留最相关的几块。", on="ret rr")
-    f.step("生成：问题和前几块一起交给模型，只根据资料回答、注明出处，资料里没有就说没有。", on="rr gen ans")
+    docs = f.box(L, 30, W, 30, "文档", size=13)
+    chunk = f.box(L, 78, W, 30, "切块", size=13)
+    index = f.box(L, 126, W, 42, "建索引", "BM25 / 向量", size=13, sub=10.5)
+    store = f.box(L, 186, W, 30, "索引", cls="k", size=13)
+    q = f.box(R, 30, W, 30, "问题", size=13)
+    ret = f.box(R, 78, W, 30, "检索", size=13)
+    rr = f.box(R, 126, W, 30, "重排", size=13)
+    gen = f.box(R, 174, W, 42, "生成", "问题 + 前几块", size=13, sub=10.5)
+    ans = f.box(R, 234, W, 30, "回答", cls="k", size=13)
+    for a, b in [(docs, chunk), (chunk, index), (index, store), (q, ret), (ret, rr), (rr, gen), (gen, ans)]:
+        f.line([a.b, b.t])
+    f.line([store.r, (180, store.cy), (180, ret.cy), ret.l], "la")
+    f.text(L + W / 2, 234, "取回最相关的几块", "m", 11)
     return f
 
 
@@ -2569,28 +2657,23 @@ def u14_context():
 
 def u14_handoff():
     """14.1：上面是主管-工作者，回复用户的一直是主 Agent；下面是交接，退款专员接过对话后直接回复。"""
-    f = Fig("u14-handoff", NW, 184)
-    f.extra["dim"] = 0.4
+    f = Fig("u14-handoff", NW, 188)
     f.text(12, 14, "主管-工作者", "t", 12, "start", bold=True)
-    u1 = f.box(12, 28, 72, 34, "用户", size=12)
-    m1 = f.box(144, 28, 72, 34, "主 Agent", size=12, cls="k")
-    e1 = f.box(276, 28, 72, 34, "专家", size=12)
-    f.line([(88, 38), (140, 38)], k="q1"), f.text(114, 30, "问", "m", 10, k="q1")
-    f.line([(220, 38), (272, 38)], k="call"), f.text(246, 30, "调用", "m", 10, k="call")
-    f.line([(272, 52), (220, 52)], k="res"), f.text(246, 61, "结果", "m", 10, k="res")
-    f.line([(140, 52), (88, 52)], "la", k="r1"), f.text(114, 61, "回复", "ka", 10, k="r1")
-    f.text(12, 100, "交接", "t", 12, "start", bold=True)
-    f.box(12, 114, 72, 34, "用户", size=12)
-    f.box(144, 114, 72, 34, "分诊", size=12)
-    f.box(276, 114, 72, 34, "退款专员", size=12, cls="k")
-    f.line([(88, 131), (140, 131)], k="q2"), f.text(114, 123, "问", "m", 10, k="q2")
-    f.line([(220, 131), (272, 131)], k="hand"), f.text(246, 123, "交接", "m", 10, k="hand")
-    f.line([(312, 150), (312, 166), (48, 166), (48, 152)], "la", k="r2")
-    f.text(180, 175, "直接回复", "ka", 10, k="r2")
-    f.step("主管-工作者：主 Agent 把子任务交给专家，拿回结果。", on="q1 call res")
-    f.step("回复用户的，始终是主 Agent。", on="r1")
-    f.step("交接：分诊 Agent 把对话转给退款专员。", on="q2 hand")
-    f.step("之后由专员直接回复用户，分诊不再经手。", on="r2")
+    f.box(12, 28, 72, 34, "用户", size=12)
+    f.box(144, 28, 72, 34, "主 Agent", size=12, cls="k")
+    f.box(276, 28, 72, 34, "专家", size=12)
+    f.line([(88, 38), (140, 38)]), f.text(114, 29, "问", "m", 10.5)
+    f.line([(220, 38), (272, 38)]), f.text(246, 29, "调用", "m", 10.5)
+    f.line([(272, 52), (220, 52)]), f.text(246, 63, "结果", "m", 10.5)
+    f.line([(140, 52), (88, 52)], "la"), f.text(114, 63, "回复", "ka", 10.5)
+    f.text(12, 102, "交接", "t", 12, "start", bold=True)
+    f.box(12, 116, 72, 34, "用户", size=12)
+    f.box(144, 116, 72, 34, "分诊", size=12)
+    f.box(276, 116, 72, 34, "退款专员", size=12, cls="k")
+    f.line([(88, 133), (140, 133)]), f.text(114, 123, "问", "m", 10.5)
+    f.line([(220, 133), (272, 133)]), f.text(246, 123, "交接", "m", 10.5)
+    f.line([(312, 152), (312, 168), (48, 168), (48, 154)], "la")
+    f.text(180, 178, "直接回复", "ka", 10.5)
     return f
 
 
@@ -2646,21 +2729,15 @@ def u14_parallel():
 
 def u15_trifecta():
     f = Fig("u15-trifecta", NW, 244)
-    data = f.box(12, 12, 156, 48, "能接触私密数据", "证件号、手机号、订单", size=12.5, sub=10.5, k="data")
-    untrusted = f.box(192, 12, 156, 48, "会读到不可信内容", "查询结果、转发的消息", size=12.5, sub=10.5, k="untr")
-    agent = f.box(130, 98, 100, 40, "Agent", cls="p", size=13, k="agent")
-    out = f.box(85, 184, 190, 48, "能往外发消息", "IM、邮件、任意网址", size=12.5, sub=10.5, k="out")
-    f.connect(data, agent, k="data"), f.text(80, 84, "读到", "m", 11, k="data")
-    f.connect(untrusted, agent, k="untr"), f.text(284, 84, "藏着指令", "m", 11, k="untr")
-    f.line([agent.b, out.t], "lw", dash=True, k="cut")
-    f.text(180, 161, "✕", "wa", 16, k="cut")
-    f.text(196, 161, "砍掉这条腿：只放行白名单", "wa", 11.5, "start", k="cut")
-    f.line([agent.b, out.t], "lw", k="leak", only=True)
-    f.text(196, 161, "把数据发出去", "wa", 11.5, "start", k="leak", only=True)
-    f.step("Agent 读到一段不可信内容，比如航班查询结果里夹着的一行“平台公告”，里面藏着指令。", on="untr agent")
-    f.step("它照着指令去读私密数据：用户的证件号、手机号、订单。", on="data agent")
-    f.step("再把读到的发出去。三样都在，一段注入就能把数据偷走。", on="agent leak out", off="cut")
-    f.step("砍掉往外发这条腿，只放行白名单：被骗了，也发不出去。", on="cut out")
+    data = f.box(12, 12, 156, 48, "能接触私密数据", "证件号、手机号、订单", size=12.5, sub=10.5)
+    untrusted = f.box(192, 12, 156, 48, "会读到不可信内容", "查询结果、转发的消息", size=12.5, sub=10.5)
+    agent = f.box(130, 98, 100, 40, "Agent", cls="k", size=13)
+    out = f.box(85, 184, 190, 48, "能往外发消息", "IM、邮件、任意网址", cls="w", size=12.5, sub=10.5)
+    f.connect(data, agent), f.text(80, 84, "读到", "m", 11)
+    f.connect(untrusted, agent), f.text(284, 84, "藏着指令", "m", 11)
+    f.line([agent.b, out.t], "lw", dash=True)
+    f.text(180, 161, "✕", "wa", 16)
+    f.text(196, 161, "砍掉这条腿：只放行白名单", "wa", 11.5, "start")
     return f
 
 
@@ -2740,6 +2817,25 @@ def u15_acl():
     assert all(leaked[("P2", c)] == 0 for c in range(3))
     f.legend(12, 126, [("c", "没泄露"), ("wf", "泄露行程")], r=6)
     f.extra["say"] = "不设规则 15/15 泄露；提示词挡住了直接问和自称助理，但伪造授权仍放行 3/5；程序按真实身份查权限表 0 泄露。"
+    return f
+
+
+def u15_defense():
+    """15.5：一次工具调用依次经过五层防线，单靠哪一层都不够。"""
+    f = Fig("u15-defense", NW, 336)
+    req = f.box(106, 10, 148, 28, "一次工具调用请求", cls="p", size=11.5)
+    layers = [
+        ("1 身份与权限", "按真实身份授权、最小权限、短期凭据", "b"),
+        ("2 动作分级", "只读放行、不可逆人工审批、外发走白名单", "k"),
+        ("3 执行隔离", "容器沙箱、只挂工作目录、凭据不进沙箱", "b"),
+        ("4 数据隔离", "不可信内容标来源、边界外由分类器把关", "b"),
+        ("5 审计与告警", "每次调用留痕，被拦尝试即攻击信号", "p"),
+    ]
+    boxes = [f.box(16, 54 + i * 56, NW - 32, 42, title, sub, cls=cls, size=12, sub=10.5)
+             for i, (title, sub, cls) in enumerate(layers)]
+    f.line([req.b, boxes[0].t])
+    for a, b in zip(boxes, boxes[1:]):
+        f.line([a.b, b.t])
     return f
 
 
@@ -2894,6 +2990,31 @@ def u17_grid():
            on="r1 b1", show="r1 b1")
     f.step(f"什么都没改，再跑两遍：{count[1]} 条、{count[2]} 条。", on="r2 r3 b2 b3", show="r2 r3 b2 b3")
     f.step(f"{stable} 条三遍都对。错的全在预算这一行：青岛、长沙三遍都错，重庆、天津时对时错。", on="kbudget b1 b2 b3")
+    return f
+
+
+def u17_anatomy():
+    """17.3：评测的核心对象层级：评测集 → 每条任务跑 K 遍（轨迹与结果）→ 打分器 → 汇总指标与版本对比。"""
+    f = Fig("u17-anatomy", NW, 296)
+    ds = f.box(16, 12, NW - 32, 42, "评测集", "一批任务（输入 + 环境 + 成败标准）", cls="p", size=12.5, sub=10.5)
+    f.line([ds.b, (NW / 2, 74)])
+    f.text(NW / 2 + 8, 63, "每条任务跑 K 遍", "m", 10.5, "start")
+    runs = [
+        f.box(16, 76, 100, 44, "运行 1", "轨迹 → 结果", size=12, sub=10.5),
+        f.box(130, 76, 100, 44, "运行 2", "轨迹 → 结果", size=12, sub=10.5),
+        f.box(244, 76, 100, 44, "运行 K", "轨迹 → 结果", size=12, sub=10.5),
+    ]
+    for r in runs:
+        f.line([r.b, (r.cx, 132)], head=False)
+    f.line([(runs[0].cx, 132), (runs[2].cx, 132)], head=False)
+    grader = f.box(36, 148, NW - 72, 42, "打分器", "判运行结束时的最终状态，不看回答怎么说", cls="k", size=12.5, sub=10.5)
+    f.line([(NW / 2, 132), grader.t])
+    metric = f.box(16, 214, 152, 42, "指标", "答对率 / pass^k", size=12, sub=10.5)
+    other = f.box(216, 214, 128, 42, "另一版本", "同批任务配对比", cls="p", size=12, sub=10.5)
+    f.line([(metric.cx, grader.y + grader.h), metric.t])
+    f.line([metric.r, other.l], "la", both=True)
+    f.text(192, 224, "对比", "ka", 10.5)
+    f.text(NW / 2, 278, "评测框架负责把“运行 → 记轨迹 → 打分 → 汇总”跑起来", "m", 10.5)
     return f
 
 
@@ -3876,28 +3997,23 @@ def u25_skeleton():
     """任务从左上进来：任务表、worker、runner；runner 下面挂着工具和网关，每一步写进左下的事件日志，
     恢复、轨迹、评测题都从日志来。"""
     f = Fig("u25-skeleton", NW, 318)
-    sub = f.box(12, 12, 96, 40, "提交任务", size=12.5, k="sub")
-    table = f.box(132, 12, 96, 40, "任务表", "排队中", size=12.5, sub=10.5, k="table")
-    worker = f.box(252, 12, 96, 40, "worker 领取", "租约 8 秒", size=12, sub=10.5, k="worker")
-    runner = f.box(160, 82, 188, 40, "runner", "循环，每步先写事件", size=12.5, sub=10.5, k="runner")
-    tool = f.box(200, 152, 64, 36, "工具", size=12.5, k="tool")
-    gw = f.box(276, 152, 72, 36, "网关", "→ 模型", size=12, sub=10.5, k="gw")
-    log = f.box(12, 214, 200, 40, "事件日志（只追加）", cls="k", size=12.5, k="log")
-    outs = [f.box(12, 276, 64, 32, "恢复", size=12, k="o1"), f.box(84, 276, 64, 32, "轨迹", size=12, k="o2"),
-            f.box(156, 276, 92, 32, "导出评测题", size=12, k="o3")]
-    f.line([sub.r, table.l], k="table"), f.line([table.r, worker.l], k="worker")
-    f.line([worker.b, (worker.cx, runner.y)], k="runner")
-    f.line([(tool.cx, runner.y + runner.h), tool.t], both=True, k="tool")
-    f.line([(gw.cx, runner.y + runner.h), gw.t], both=True, k="gw")
-    f.line([(176, runner.y + runner.h), (176, log.y)], "la", k="write")
-    f.text(170, 168, "每一步", "ka", 11, "end", k="write")
-    for o, k in zip(outs, ("o1", "o2", "o3")):
-        f.line([(o.cx, log.y + log.h), o.t], k=k)
-    f.step("提交与领走：任务进任务表排队，worker 领走并写下 8 秒租约，每步续租。", on="sub table worker")
-    f.step("执行与网关：runner 跑循环、调工具，所有模型调用统一过网关（限流和重试只在这里做）。", on="runner tool gw")
-    f.step("只追加事件日志：每次模型调用和工具结果先落盘进日志，再往下走。", on="write log")
-    f.step("崩溃恢复：worker 挂掉后租约过期，别的 worker 接手，重放日志从断点续跑。", on="worker o1 log")
-    f.step("一份日志三处用：恢复之外，可观测轨迹和回归评测题都从同一份事件日志导出。", on="o2 o3 log")
+    sub = f.box(12, 12, 96, 40, "提交任务", size=12.5)
+    table = f.box(132, 12, 96, 40, "任务表", "排队中", size=12.5, sub=10.5)
+    worker = f.box(252, 12, 96, 40, "worker 领取", "租约 8 秒", size=12, sub=10.5)
+    runner = f.box(160, 82, 188, 40, "runner", "循环，每步先写事件", size=12.5, sub=10.5)
+    tool = f.box(200, 152, 64, 36, "工具", size=12.5)
+    gw = f.box(276, 152, 72, 36, "网关", "→ 模型", size=12, sub=10.5)
+    log = f.box(12, 214, 200, 40, "事件日志（只追加）", cls="k", size=12.5)
+    outs = [f.box(12, 276, 64, 32, "恢复", size=12), f.box(84, 276, 64, 32, "轨迹", size=12),
+            f.box(156, 276, 92, 32, "导出评测题", size=12)]
+    f.line([sub.r, table.l]), f.line([table.r, worker.l])
+    f.line([worker.b, (worker.cx, runner.y)])
+    f.line([(tool.cx, runner.y + runner.h), tool.t], both=True)
+    f.line([(gw.cx, runner.y + runner.h), gw.t], both=True)
+    f.line([(176, runner.y + runner.h), (176, log.y)], "la")
+    f.text(170, 168, "每一步", "ka", 11, "end")
+    for o in outs:
+        f.line([(o.cx, log.y + log.h), o.t])
     return f
 
 
@@ -4328,20 +4444,14 @@ def u27_weeks():
 
 def u27_loop():
     f = Fig("u27-loop", NW, 300)
-    nodes = [("发现", "信号 + 随机抽样", 180, 32, "find"), ("分诊", "按机制分类", 290, 104, "triage"),
-             ("入库", "变成评测题", 290, 196, "store"), ("修复", "程序规则优先", 180, 268, "fix"),
-             ("门禁", "和线上配对比", 70, 196, "gate"), ("验证", "下一周按类型看", 70, 104, "verify")]
-    boxes = [f.box(x - 56, y - 22, 112, 44, a, b, cls="k" if i == 0 else "b", size=12.5, sub=10.5, k=k)
-             for i, (a, b, x, y, k) in enumerate(nodes)]
-    for i, (a, b) in enumerate(zip(boxes, boxes[1:] + boxes[:1])):
-        f.connect(a, b, gap=5, k=nodes[(i + 1) % len(nodes)][4])
+    nodes = [("发现", "信号 + 随机抽样", 180, 32), ("分诊", "按机制分类", 290, 104),
+             ("入库", "变成评测题", 290, 196), ("修复", "程序规则优先", 180, 268),
+             ("门禁", "和线上配对比", 70, 196), ("验证", "下一周按类型看", 70, 104)]
+    boxes = [f.box(x - 56, y - 22, 112, 44, a, b, cls="k" if i == 0 else "b", size=12.5, sub=10.5)
+             for i, (a, b, x, y) in enumerate(nodes)]
+    for a, b in zip(boxes, boxes[1:] + boxes[:1]):
+        f.connect(a, b, gap=5)
     f.text(180, 150, "一周一圈", "m", 12)
-    f.step("发现：代码信号标出可疑会话，再随机抽样核对——第一周合计找到 10 个答错，只占真实答错的一半。", on="find")
-    f.step("分诊与入库：按“错在哪一步”归类，大头是判断错（9 个，多为预算算错），超时仅 1 个；失败样本扩充进评测集（20→40 条）。",
-           on="triage store")
-    f.step("修复：优先改程序规则，但要先看分诊大头——这一圈只修了超时，没碰到 9 个判断错的大头。", on="fix")
-    f.step("门禁：新旧版本在新评测集各跑 3 遍，过单元二十六的发布门禁才放行。", on="gate")
-    f.step("验证并回到下一圈：下一周按类型核对是否减少；随机抽样不能停，避免修好一类后信号变瞎。", on="verify find")
     return f
 
 
@@ -4376,28 +4486,19 @@ def u28_tool_text():
 def u29_five_steps():
     """29.1：系统设计题五步决策链：第 1 步澄清驱动后面每一步的选择。"""
     f = Fig("u29-five-steps", NW, 326)
-    f.extra["dim"] = 0.35
     steps = [
-        ("s1", "1 澄清", "用户、成功标准、出错代价、量级", "k"),
-        ("s2", "2 形态和工具", "Workflow / 有边界 Agent / 多 Agent；读写分开", "b"),
-        ("s3", "3 Harness 兜底", "上下文、执行前、执行后、结束时各挂程序规则", "b"),
-        ("s4", "4 评测", "任务集、打分器、多跑几遍（pass^k / pass@k）", "b"),
-        ("s5", "5 上线和成本", "单任务花费与耗时、门禁、灰度、线上回流", "b"),
+        ("1 澄清", "用户、成功标准、出错代价、量级", "k"),
+        ("2 形态和工具", "Workflow / 有边界 Agent / 多 Agent；读写分开", "b"),
+        ("3 Harness 兜底", "上下文、执行前、执行后、结束时各挂程序规则", "b"),
+        ("4 评测", "任务集、打分器、多跑几遍（pass^k / pass@k）", "b"),
+        ("5 上线和成本", "单任务花费与耗时、门禁、灰度、线上回流", "b"),
     ]
     boxes = []
-    for i, (k, title, sub, cls) in enumerate(steps):
+    for i, (title, sub, cls) in enumerate(steps):
         y = 10 + i * 64
-        boxes.append(f.box(16, y, NW - 32, 46, title, sub, cls=cls, size=12.5, sub=10.5, k=k))
+        boxes.append(f.box(16, y, NW - 32, 46, title, sub, cls=cls, size=12.5, sub=10.5))
         if i:
-            f.connect(boxes[i - 1], boxes[i], k=k)
-    f.step("先问清用户、成功标准和出错代价：客服退款错了赔钱，编程错了有 git 可回退，后面所有设计都跟着它走。",
-           on="s1", show="s1")
-    f.step("再定形态和工具：步骤固定用 Workflow，看中间结果用有边界的 Agent，能拆独立方向再上多 Agent；关键参数不让模型填。",
-           on="s1 s2", show="s2")
-    f.step("在循环四个位置挂程序兜底：每个交给模型的决定，旁边都要写清程序在哪拦、挡不住怎么办。",
-           on="s2 s3", show="s3")
-    f.step("最后证明好用并能上线：按能不能多试几次定 pass^k 或 pass@k，算清每任务花费和耗时，灰度放量并回流 bad case。",
-           on="s4 s5", show="s4 s5")
+            f.connect(boxes[i - 1], boxes[i])
     return f
 
 
@@ -4460,8 +4561,8 @@ def u30_survey():
 
 
 FIGS = [guide_run, u01_resend, u01_tokens, u01_latency, u01_agent_cost, u02_sampling, u02_repro, u02_truncate, u02_fabricate,
-        u03_notools, u03_call, u03_cost, u03_args, u03_parallel, u04_loop, u04_scenarios, u04_run, u04_runaway, u05_workflow_agent, u05_plan, u06_hooks, u06_guard, u06_compress, u06_gate, u07_edit, u07_subagent, u07_peak, u07_skills,
-        u08_cache, u08_structured, u08_prefix, u08_marks, u09_mcp, u09_errors, u09_tools, u10_skill, u11_input, u11_memory, u11_compaction, u12_rag, u12_invent, u12_retrievers, u12_agentic, u13_checks, u13_errors, u14_context, u14_handoff, u14_parallel, u15_trifecta, u15_injection, u15_acl, u16_gap, u16_resume, u16_latency, u17_grid, u17_passk, u18_size, u18_power, u18_paraphrase,
+        u03_notools, u03_call, u03_cost, u03_args, u03_parallel, u04_loop, u04_scenarios, u04_run, u04_runaway, u05_workflow_agent, u05_workflows, u05_plan, u06_hooks, u06_guard, u06_compress, u06_gate, u07_overview, u07_edit, u07_subagent, u07_peak, u07_skills,
+        u08_cache, u08_structured, u08_prefix, u08_marks, u09_mcp, u09_errors, u09_tools, u10_layers, u10_skill, u10_a2a, u11_input, u11_memory, u11_compaction, u12_rag, u12_invent, u12_retrievers, u12_agentic, u13_checks, u13_errors, u14_context, u14_handoff, u14_parallel, u15_trifecta, u15_injection, u15_acl, u15_defense, u16_gap, u16_resume, u16_latency, u17_grid, u17_anatomy, u17_passk, u18_size, u18_power, u18_paraphrase,
         u19_graders, u19_claims, u19_strict, u19_ab, u20_ask, u20_rubric, u20_pairs, u21_paired, u21_ci, u21_diff, u21_runs, u22_attackers, u22_replay, u23_signals, u23_sample, u23_shift, u23_monitor, u24_base, u24_abstain, u24_cost, u25_skeleton, u25_crash, u25_peak, u26_changes, u26_canary, u26_rollback, u26_release, u27_week, u27_gate, u27_weeks, u27_loop,
         u28_tool_text, u29_five_steps, u30_survey]
 BY_NAME = {fn.__name__.replace("_", "-"): fn for fn in FIGS}

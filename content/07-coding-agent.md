@@ -10,6 +10,8 @@ Claude Code 这样的编程 Agent，就是单元四的循环加单元六的 harn
 
 learn-claude-code 把 Claude Code 拆成十七章，每章加一个机制。本单元细看这五样：
 
+![Coding Agent 长任务机制全貌：最小 Agent 循环一行不改，文件工具、待办清单、子 Agent、技能、压缩与记忆五个机制都挂在同一个循环上](img/u07-overview.svg)
+
 | 机制 | 解决什么问题 |
 |---|---|
 | 文件工具 | 改一个文件就让模型重写全文，又慢又会顺手改别处 |
