@@ -272,10 +272,12 @@ class Renderer:
             self.cur = None
 
     def code(self):
+        lang = self.lines[self.i][3:].strip()
+        attr = f' class="language-{esc(lang)}"' if lang else ""
         self.i += 1
         body = self.take_while(lambda s: not s.startswith("```"))
         self.i += 1
-        self.out.append(f'<div class="code"><pre><code>{esc(chr(10).join(body))}</code></pre></div>')
+        self.out.append(f'<div class="code"><pre><code{attr}>{esc(chr(10).join(body))}</code></pre></div>')
 
     def table(self):
         rows = [[c.strip() for c in line.strip().strip("|").split("|")]
@@ -351,7 +353,13 @@ class Renderer:
                             for path in re.findall(r"`([^`]+)`", src.group(1)))
             self.out.append(f'<p class="src"><span class="vh">代码：</span>{links}</p>')
         else:
-            self.out.append(f"<p>{self.book.inline(text)}</p>")
+            # 速查题末尾的频率和单元链接放在答案之后，保留原有交叉引用。
+            note = re.search(r" （(?:\d+%|单元)[^）]*）$", text) if self.num == 30 else None
+            if note and text.startswith("**"):
+                answer = self.book.inline(text[:note.start()])
+                self.out.append(f'<p>{answer} <small>{self.book.inline(note[0].strip())}</small></p>')
+            else:
+                self.out.append(f"<p>{self.book.inline(text)}</p>")
 
 
 def parts(guide):

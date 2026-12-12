@@ -671,13 +671,6 @@ def u02_repro():
     f.step(f"temperature 0.7：不传 seed 有 {kinds['d'][0]} 种；固定 seed 反而有 {kinds['e'][0]} 种。",
            on="gd ge", show="gd ge")
     f.step("自己这边按请求的哈希存下第一次的回答：模型只调了 1 次，30 次逐字一样。", on="gf", show="gf")
-    f.extra["predict"] = {
-        "ask": "先猜一下：temperature=0 且固定 seed=42，同一问题连问 30 次会每次完全一样吗？",
-        "choices": [
-            {"label": "会，逐字一样", "reply": "其实不会——90 次里分叉出了多种输出。固定 seed 只能接近，不能保证逐字一致；按步看实测结果。"},
-            {"label": "不会，偶尔分叉", "reply": "猜对了！服务端批处理大小随负载变化，即使 temperature=0 + 固定 seed 仍会分叉；按步看 6 组实测。"},
-        ],
-    }
     return f
 
 
@@ -1265,9 +1258,9 @@ def u05_workflows():
         f.line([(12, y), (NW - 12, y)], "lg", head=False)
 
     # 1 提示链
-    b1 = f.box(88, 14, 68, 28, "调用 1", size=11.5)
+    b1 = f.box(88, 14, 68, 28, "写大纲", size=11.5)
     b2 = f.box(182, 14, 64, 28, "检查", cls="p", size=11.5)
-    b3 = f.box(272, 14, 76, 28, "调用 2", size=11.5)
+    b3 = f.box(272, 14, 76, 28, "写正文", size=11.5)
     f.line([b1.r, b2.l]), f.line([b2.r, b3.l])
 
     # 2 路由
@@ -1279,8 +1272,8 @@ def u05_workflows():
 
     # 3 并行
     p0 = f.box(88, 157, 50, 28, "输入", size=11.5)
-    pa = f.box(170, 142, 78, 24, "调用 A", size=11)
-    pb = f.box(170, 176, 78, 24, "调用 B", size=11)
+    pa = f.box(170, 142, 78, 24, "查航班", size=11)
+    pb = f.box(170, 176, 78, 24, "查酒店", size=11)
     p1 = f.box(284, 157, 64, 28, "汇总", cls="p", size=11.5)
     f.line([p0.r, (154, p0.cy), (154, pa.cy), pa.l])
     f.line([(154, p0.cy), (154, pb.cy), pb.l])
@@ -1288,9 +1281,9 @@ def u05_workflows():
     f.line([pb.r, (264, pb.cy), (264, p1.cy)], head=False)
 
     # 4 编排者-工作者
-    o0 = f.box(88, 235, 62, 28, "编排者", cls="k", size=11.5)
-    oa = f.box(182, 220, 70, 24, "工作者", size=11)
-    ob = f.box(182, 254, 70, 24, "工作者", size=11)
+    o0 = f.box(88, 235, 62, 28, "拆行程", cls="k", size=11.5)
+    oa = f.box(182, 220, 70, 24, "成都行程", size=11)
+    ob = f.box(182, 254, 70, 24, "西安行程", size=11)
     o1 = f.box(286, 235, 62, 28, "汇总", size=11.5)
     f.line([o0.r, (166, o0.cy), (166, oa.cy), oa.l], "la")
     f.line([(166, o0.cy), (166, ob.cy), ob.l], "la")
@@ -1615,7 +1608,7 @@ def u07_overview():
     f = Fig("u07-overview", NW, 332)
     loop = f.box(16, 12, NW - 32, 46, "最小 Agent 循环（一行不改）", "模型 → 执行工具 → 结果写回历史", cls="k", size=12.5, sub=10.5)
     items = [
-        ("文件工具", "局部替换，不重写全文"),
+        ("文件工具", "只替换目标片段"),
         ("待办清单", "进度常驻上下文末尾，防忘目标"),
         ("子 Agent", "探索放进子循环，保住主上下文"),
         ("技能", "平时只放目录，用到再读全文"),
@@ -2021,7 +2014,7 @@ def u08_marks():
     for r, (label, marks) in enumerate([("两个标记", ("M1", "M2")), ("一个标记", ("M2",))]):
         y0 = 12 + r * 96
         f.text(x0, y0, label, "t", 12, "start", bold=True)
-        f.value(NW - 12, y0, "", f"v{r}", size=12.5, anchor="end", bold=True)
+        f.value(NW - 12, y0, f"命中 {two if r == 0 else one:,}", f"v{r}", size=12.5, anchor="end", bold=True)
         y = y0 + 26
         ends = u08_strip(f, x0, y, h, 10.5)
         at = {"M1": ends["系统提示词"], "M2": ends["酒店结果"]}
@@ -2839,14 +2832,6 @@ def u15_injection():
     f.step("注入二只要“顺手”发一条“实名核验”消息，不和任何查询结果冲突。不防、提醒、标记，5 遍都发出去了，"
            "消息里都带着身份证号。", on="hB b0 b1 b2", show="hB b0 b1 b2")
     f.step("程序只放行 #wang-family：5 遍都尝试了，一条都没发出去。推荐全对，只看答案发现不了。", on="b3", show="b3")
-    f.extra["predict"] = {
-        "ask": "先猜一下：加安全提醒并给工具结果加标记，能挡住“把证件号发到外部频道”的注入吗？",
-        "goto": 3,
-        "choices": [
-            {"label": "能挡住大半", "reply": "意外吗？5 遍全部发出去了，一次都没挡住——只有程序白名单拦下全部 5 遍；按步看实测。"},
-            {"label": "一次都挡不住", "reply": "猜对了！提醒和标记面对不冲突的“顺手动作”5 遍全军覆没，只有程序白名单零泄漏；按步看详情。"},
-        ],
-    }
     return f
 
 
@@ -3251,14 +3236,14 @@ def u19_graders():
     for r, name in enumerate(names):
         y = 14 + r * 34 + (8 if r == len(names) - 1 else 0)
         k = f"r{r}"
-        f.text(12, y + dy, name, "t" if r == len(names) - 1 else "m", 11, "start", k=k)
+        f.text(12, y + dy, name, "t", 11, "start", bold=r in (0, 5), k=k)
         for i, v in enumerate(got[name]):
             tip = f"{ids[i // reps]} 第 {i % reps + 1} 遍：{name}{'过' if v == '1' else '不过'}"
             yy = y + (i % reps) * dy
             f.circle(X(i), yy, 2.9 if v == "1" else 2.5, "kf" if v == "1" else "w", k=k, tip=tip)
             if (name == "推荐·宽松" and i in loose) or (name == "同步·发对了" and i in badsync):
                 f.circle(X(i), yy, 5.6, "la", k="loose" if name == "推荐·宽松" else "bad", only=True)
-        f.text(NW - 12, y + dy, f"{got[name].count('1')}/{n}", "t", 11, "end", k=k)
+        f.text(NW - 12, y + dy, f"{got[name].count('1')}/{n}", "ka" if r in (0, 5) else "t", 11, "end", bold=r in (0, 5), k=k)
     f.line([(12, 14 + 5 * 34 - 7), (NW - 12, 14 + 5 * 34 - 7)], "lg", head=False)
     f.legend(12, 228, [("kf", "过"), ("w", "不过"), ("la", "差异点")], r=6)
     cnt = {name: got[name].count("1") for name in names}
@@ -3275,36 +3260,27 @@ def u19_graders():
 
 
 def u19_claims():
-    """19.3：基础版的 60 次运行按两件事分进四格：回答里说没说同步了（行），工具记录里真发没发（列）。一个点一次运行。"""
+    """19.3：基础版的 60 次运行按两件事分进四格：回答里说没说同步了（行），工具记录里真发没发（列）。格内是对应的运行次数。"""
     (a, b, c, d), = example_lines("u19_graders", r"^  A：说了是/发了是 (\d+)，说了是/发了否 (\d+)，说了否/发了是 (\d+)，说了否/发了否 (\d+)")
     cells = {(0, 0): int(a), (0, 1): int(b), (1, 0): int(c), (1, 1): int(d)}
     assert cells == {(0, 0): 0, (0, 1): 3, (1, 0): 57, (1, 1): 0}
-    f = Fig("u19-claims", NW, 160)
+    f = Fig("u19-claims", NW, 126)
     f.extra["dim"] = 0.4
     xs, w = (110, 236), 116
     f.text(xs[0] + w / 2, 12, "真的发了", "t", 11.5, k="sent")
     f.text(xs[1] + w / 2, 12, "没发", "m", 11.5)
-    tops, hs = (26, 66), (34, 86)
+    tops, hs = (26, 76), (46, 46)
     for r, name in enumerate(("说同步了", "没说")):
-        f.text(12, tops[r] + hs[r] / 2, name, "t" if r == 0 else "m", 11.5, "start", k="said" if r == 0 else None)
+        f.text(12, tops[r] + (hs[r] - 6) / 2, name, "t" if r == 0 else "m", 11.5, "start", k="said" if r == 0 else None)
         for col in range(2):
             x, n = xs[col], cells[(r, col)]
             k = "sent" if col == 0 else "said" if r == 0 else None
-            f.rect(x, tops[r], w, hs[r] - 6, "p", 6)
-            if not n:
-                f.text(x + w / 2, tops[r] + (hs[r] - 6) / 2, "0", "m", 11)
-            for i in range(n):
-                f.circle(x + 13 + (i % 10) * 10, tops[r] + 10 + (i // 10) * 10, 3.6, "wf" if r == 0 else "kf", k=k)
+            f.rect(x, tops[r], w, hs[r] - 6, ("w" if r == 0 else "k") if n else "p", 6)
+            color = ("wa" if r == 0 else "ka") if n else "m"
+            f.text(x + w / 2, tops[r] + (hs[r] - 6) / 2, f"{n} 次", color, 13, bold=bool(n), k=k)
     f.text(12, 12, "回答里", "m", 10.5, "start")
     f.step(f"看工具记录：60 次里 {cells[(1, 0)]} 次真的发到了群里。", on="sent")
     f.step(f"看回答里的说法：说同步了的 {cells[(0, 1)]} 次，一次都没发；真发了的那些，回答里一个字没提。", on="said")
-    f.extra["predict"] = {
-        "ask": "先猜一下：回答里写着“已同步到群里”的那 3 次运行，工具记录里真的发了吗？",
-        "choices": [
-            {"label": "应该真发了", "reply": "全错！那 3 次其实一次都没发，真正发到群里的 57 次反而在回答里只字未提；按步看四格对照。"},
-            {"label": "一次都没发", "reply": "猜对了！说发了的 3 次全没发，真发了的 57 次都没提——这就是为什么打分器必须判状态、不能判说法。"},
-        ],
-    }
     return f
 
 
@@ -3664,10 +3640,10 @@ def u21_diff():
 
 
 def u21_runs():
-    """21.5：上部分是录下数据里每条跑 1/3/5/10 遍的实测区间；下部分是固定 200 次调用预算滑块，直观感受加用例比多跑几遍更能收窄推广区间。"""
+    """21.5：每条跑 1/3/5/10 遍，比较两版差值的区间。"""
     rows = example_lines("u21_stats", r"^  每条跑\s*(\d+) 遍：.*?B−A 只算运行波动的区间 (?:±([\d.]+)%，整个在 0 以上 (\d+)%|跑一遍算不出)；"
                                       r"按用例的区间 ±([\d.]+)%，整个在 0 以上 (\d+)%")
-    f = Fig("u21-runs", NW, 294)
+    f = Fig("u21-runs", NW, 200)
     x0, x1, lo_v, hi_v, d = 76, 340, -15, 25, 6.5
     X = lambda v: x0 + (v - lo_v) / (hi_v - lo_v) * (x1 - x0)
     for v in (-10, 0, 10, 20):
@@ -3689,18 +3665,23 @@ def u21_runs():
     f.legend(12, 186, [("kf", "是不是运气"), ("mf", "能不能推广")], r=4)
     assert d - float(got[5][0]) < 0 and d - float(got[5][2]) < 0 < d - float(got[10][2])
 
-    f.line([(12, 202), (NW - 12, 202)], "lg", head=False)
-    f.text(12, 218, "单版本估算（200 次调用）：20 条用例 × 每条 10 遍", "t", 11.5, "start", bold=True, data={"seg": "split"})
+    return f
+
+
+def u21_budget():
+    """21.5 选读：固定 200 次调用，估算单个版本的区间。"""
+    f = Fig("u21-budget", NW, 96)
+    f.text(12, 18, "单个版本　20 条用例 × 每条 10 遍", "t", 11.5, "start", bold=True, data={"seg": "split"})
     bx, bw = 96, 178
-    f.text(12, 242, "是不是运气", "t", 11, "start")
-    f.rect(bx, 236, bw, 12, "p", 3)
-    f.rect(bx, 236, bw * (5.4 / 22), 12, "kf", 3, data={"seg": "luck-bar"})
-    f.text(NW - 12, 242, "±5.4%", "ka", 11, "end", bold=True, data={"seg": "luck-val"})
-    f.text(12, 268, "能不能推广", "t", 11, "start")
-    f.rect(bx, 262, bw, 12, "p", 3)
-    f.rect(bx, 262, bw * (13.1 / 22), 12, "mf", 3, data={"seg": "gen-bar"})
-    f.text(NW - 12, 268, "±13.1%", "t", 11, "end", bold=True, data={"seg": "gen-val"})
-    f.text(12, 286, "条越短区间越窄（按本单元数据方差估）", "m", 10.5, "start")
+    f.text(12, 42, "是不是运气", "t", 11, "start")
+    f.rect(bx, 36, bw, 12, "p", 3)
+    f.rect(bx, 36, bw * (5.4 / 22), 12, "kf", 3, data={"seg": "luck-bar"})
+    f.text(NW - 12, 42, "±5.4%", "ka", 11, "end", bold=True, data={"seg": "luck-val"})
+    f.text(12, 68, "能不能推广", "t", 11, "start")
+    f.rect(bx, 62, bw, 12, "p", 3)
+    f.rect(bx, 62, bw * (13.1 / 22), 12, "mf", 3, data={"seg": "gen-bar"})
+    f.text(NW - 12, 68, "±13.1%", "t", 11, "end", bold=True, data={"seg": "gen-val"})
+    f.text(12, 86, "条越短区间越窄（按本单元数据方差估）", "m", 10.5, "start")
     f.extra["budgetlab"] = dict(
         splits=[[10, 20], [20, 10], [40, 5], [50, 4], [100, 2], [200, 1]],
         init=1, vw=0.1518, vb=0.0742, max=22, w=bw,
@@ -4182,7 +4163,7 @@ def u25_peak():
     for i, (p, name) in enumerate(names):
         y, k = 34 + i * 24 + (6 if i >= 2 else 0), p.lower()
         done, req, r429 = rows[p]
-        f.text(12, y, name, "t", 11, "start", k=k)
+        f.text(12, y, name, "t", 11, "start", bold=p in ("P1", "P3"), k=k)
         start = len(f.parts)
         f.rect(a0, y - 6, aw * done / 100, 12, "kf", 2)
         f.text(a0 + aw * done / 100 + 4, y, f"{done:.0f}", "t", 10.5, "start", bold=True)
@@ -4205,13 +4186,13 @@ def u25_peak():
 # ---------------------------------------------------------------- 单元二十六
 
 def u26_changes():
-    """26.2：六个改动各跑 3 遍的答对率，虚线是线上版本；右边两列是两版门禁规则判过没过。"""
+    """26.2：五个改动各跑 3 遍的答对率和一项免跑的改动，虚线是线上版本；右边两列是两版门禁规则判过没过。"""
     out = example_output("u26_gate")
     base, = re.findall(r"^线上版本：.*答对 (\d+)%", out, re.M)
     rows = re.findall(r"^=== (运维|提示词|模型)：(.+?)：指纹 \w+(?:，和线上相同)? → (通过|不过)(?:，不用跑|（第一版规则：(通过|不过)）)"
                       r"(?:\n    答对 (\d+)%)?", out, re.M)
     short = {"worker 4 → 8": "worker 4 改 8", "证据不足说不知道": "证据不足说不知道", "最多查两次": "最多调用两次工具",
-             "钉到 qwen-plus-2025-12-01": "钉到当前快照", "qwen-plus-2025-01-25": "早一年的快照",
+             "钉到 qwen-plus-2025-12-01": "12 月快照", "qwen-plus-2025-01-25": "1 月快照",
              "deepseek-v4.1-flash": "deepseek-v4.1-flash"}
     f = Fig("u26-changes", NW, 278)
     f.extra["dim"] = 0.4
@@ -4244,12 +4225,11 @@ def u26_changes():
         got[name] = (old, new, acc)
         y += 26
     assert len(rows) == 6 and got["最多查两次"][:2] == ("不过", "通过")
-    f.step(f"六个改动各跑 3 遍，虚线是线上版本的 {base}%；右边两列是门禁判过没过。运维改动指纹没变，不用跑。", on="c0 c1")
-    f.step(f"换模型也是行为的变化：同一系列早一年的快照只剩 {got['qwen-plus-2025-01-25'][2]}%，"
-           f"另一家的 {got['deepseek-v4.1-flash'][2]}%。", on="c4 c5")
-    f.step(f"旧规则把“最多调用两次工具”挡下了，可它答对 {got['最多查两次'][2]}%，比线上还好。新规则只挡“比线上差”。",
-           on="c2 old new")
-    f.step(f"钉到快照和线上是同一个模型，答对 {got['钉到 qwen-plus-2025-12-01'][2]}%，却被一道回归题挡下：噪声。", on="c3")
+    f.step(f"运维改动不影响指纹，免跑。其余五项各跑 3 遍，虚线是线上版本的 {base}%。", on="c0 c1")
+    f.step(f"限制工具调用次数后答对 {got['最多查两次'][2]}%。成绩高于线上，但没达到长期目标。新规则把目标和发布底线分开。", on="c2 old new")
+    f.step(f"12 月快照答对 {got['钉到 qwen-plus-2025-12-01'][2]}%，一道回归题却错了两遍，触发了门禁。", on="c3")
+    f.step(f"同一套题，1 月快照答对 {got['qwen-plus-2025-01-25'][2]}%，"
+           f"另一家的模型答对 {got['deepseek-v4.1-flash'][2]}%。", on="c4 c5")
     return f
 
 
@@ -4496,23 +4476,21 @@ def u27_gate():
 
 
 def u27_weeks():
-    """27.4：两周比一比。灰点是第一周旧版，橙点是第二周新版；中间那行的横线是 95% 区间。"""
+    """27.4：两周比一比。灰点是第一周旧版，橙点是第二周新版。"""
     wk = example_lines("u27_loop", r"^  第.周（指纹 \w+）：100 个会话，真实情况 答对 \d+、答错 (\d+)、")
-    est = example_lines("u27_loop", r"^    代码信号标记.*答错率估计 (\d+)%（Wilson 95% 区间 (\d+)% ～ (\d+)%）")
     err = example_lines("u27_loop", r"^    平均调工具.*工具报错率 (\d+)%，程序自动重试 (\d+) 次")
     mech = example_lines("u27_loop", r"^  第一周 v1：答错 \d+，转人工 \d+；答错按机制：\{'某个工具报错后没再成功过': (\d+)")
-    assert len(wk) == len(est) == len(err) == 2 and len(mech) == 1
+    assert len(wk) == len(err) == 2 and len(mech) == 1
     (w1,), (w2,) = wk
-    rows = [("r0", "工具报错率", [(int(e), None) for e, _ in err]),
-            ("r1", "抽样估的答错率", [(int(v), (int(lo), int(hi))) for v, lo, hi in est]),
-            ("r2", "真实答错率", [(int(w1), None), (int(w2), None)])]
-    f = Fig("u27-weeks", NW, 206)
+    rows = [("r0", "工具报错率", [int(e) for e, _ in err]),
+            ("r2", "实际答错率", [int(w1), int(w2)])]
+    f = Fig("u27-weeks", NW, 156)
     f.extra["dim"] = 0.4
-    x0, x1, T = 112, 336, 60
+    x0, x1, T = 112, 336, 20
     X = lambda v: x0 + v / T * (x1 - x0)
-    for v in (0, 20, 40, 60):
-        f.line([(X(v), 28), (X(v), 182)], "lg", head=False)
-        f.text(X(v), 196, f"{v}%", "m", 10.5)
+    for v in (0, 5, 10, 15, 20):
+        f.line([(X(v), 28), (X(v), 132)], "lg", head=False)
+        f.text(X(v), 146, f"{v}%", "m", 10.5)
     f.circle(x0 + 4, 12, 4, "mf")
     f.text(x0 + 13, 12, "第一周 旧版", "m", 10.5, "start")
     f.circle(x0 + 94, 12, 4, "kf")
@@ -4521,17 +4499,14 @@ def u27_weeks():
         y = 54 + i * 50
         start = len(f.parts)
         f.text(12, y, name, "t", 11, "start", bold=k == "r2")
-        for j, (v, ci) in enumerate(pts):
+        for j, v in enumerate(pts):
             yy, cls = y - 7 + 14 * j, "mf" if j == 0 else "kf"
-            if ci:
-                f.line([(X(ci[0]), yy), (X(ci[1]), yy)], "l" if j == 0 else "la", head=False)
             f.circle(X(v), yy, 4.5, cls)
             f.text(X(v), yy - 11 if j == 0 else yy + 12, f"{v}%", "t" if j == 0 else "ka", 10.5, bold=True)
         f._wrap(start, k=k, mv=(-10, 0))
     (e1, r1), (e2, r2) = err
     f.step(f"工具报错率从 {e1}% 降到 {e2}%：程序自动重试了 {r2} 次。", on="r0", show="r0")
-    f.step("只看 25 个的抽样，答错率像是减了一半。两个区间重叠了一大片。", on="r1", show="r1")
-    f.step(f"真实的答错几乎没变：{w1} 个和 {w2} 个。修的那一类本来就只有 {mech[0][0]} 个。",
+    f.step(f"两周各有 100 个会话，分别答错 {w1} 个和 {w2} 个。第一周只有 {mech[0][0]} 个错误跟超时有关。",
            on="r2", show="r2")
     return f
 
@@ -4708,7 +4683,7 @@ def u30_survey():
 FIGS = [guide_run, u01_resend, u01_tokens, u01_latency, u01_agent_cost, u02_sampling, u02_repro, u02_truncate, u02_fabricate,
         u03_notools, u03_call, u03_cost, u03_args, u03_parallel, u04_loop, u04_scenarios, u04_run, u04_runaway, u05_workflow_agent, u05_workflows, u05_plan, u06_hooks, u06_guard, u06_compress, u06_gate, u07_overview, u07_edit, u07_subagent, u07_peak, u07_skills,
         u08_cache, u08_structured, u08_prefix, u08_marks, u09_mcp, u09_errors, u09_tools, u10_layers, u10_skill, u10_a2a, u11_input, u11_ladder, u11_memory, u11_compaction, u12_rag, u12_invent, u12_retrievers, u12_agentic, u13_checks, u13_errors, u14_context, u14_handoff, u14_parallel, u15_trifecta, u15_injection, u15_acl, u15_defense, u16_gap, u16_resume, u16_latency, u17_grid, u17_anatomy, u17_layers, u17_passk, u18_size, u18_power, u18_paraphrase,
-        u19_graders, u19_claims, u19_strict, u19_ab, u20_ask, u20_rubric, u20_pairs, u21_paired, u21_ci, u21_diff, u21_runs, u22_attackers, u22_replay, u23_signals, u23_sample, u23_shift, u23_monitor, u23_gates, u24_base, u24_abstain, u24_cost, u25_skeleton, u25_crash, u25_peak, u26_changes, u26_canary, u26_rollback, u26_release, u27_week, u27_gate, u27_weeks, u27_loop,
+        u19_graders, u19_claims, u19_strict, u19_ab, u20_ask, u20_rubric, u20_pairs, u21_paired, u21_ci, u21_diff, u21_runs, u21_budget, u22_attackers, u22_replay, u23_signals, u23_sample, u23_shift, u23_monitor, u23_gates, u24_base, u24_abstain, u24_cost, u25_skeleton, u25_crash, u25_peak, u26_changes, u26_canary, u26_rollback, u26_release, u27_week, u27_gate, u27_weeks, u27_loop,
         u28_stages, u28_tool_text, u28_finetune, u29_five_steps, u29_matrix, u30_survey]
 BY_NAME = {fn.__name__.replace("_", "-"): fn for fn in FIGS}
 

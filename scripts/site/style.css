@@ -142,6 +142,8 @@ h1 .sub{display:block;margin-top:10px;font:400 20px/1.5 var(--sans);color:var(--
   h2 .no{position:absolute;top:0;right:100%;padding-right:22px;white-space:nowrap}
 }
 p,ul,ol{margin:16px 0}
+p small{display:inline-block;font-size:.83em;color:var(--mut)}
+p small a{color:inherit}
 ul,ol{padding-left:24px}
 li{margin:6px 0;padding-left:2px}
 li::marker{color:var(--mut)}
@@ -152,9 +154,9 @@ article a{text-decoration:underline;text-decoration-thickness:1px;text-underline
 article a:hover{color:var(--acc-fg);text-decoration-color:var(--acc)}
 code{font:.88em var(--mono);background:var(--active);padding:.14em .38em;border-radius:5px;overflow-wrap:anywhere}
 .code{position:relative;margin:28px 0}
-pre{margin:0;background:var(--code);border:1px solid var(--line);padding:18px 22px;border-radius:14px;overflow:auto;
-  font:14.5px/1.7 var(--mono);tab-size:4}
-pre code{background:none;padding:0;border-radius:0;font-size:inherit;overflow-wrap:normal}
+pre{margin:0;background:var(--code);border:1px solid var(--line);padding:18px 48px 18px 22px;border-radius:14px;overflow:auto;
+  font:14.5px/1.7 var(--mono);tab-size:4;white-space:pre-wrap;overflow-wrap:anywhere}
+pre code{background:none;padding:0;border-radius:0;font-size:inherit;overflow-wrap:inherit}
 .copy{position:absolute;top:10px;right:10px;display:grid;place-items:center;width:30px;height:30px;padding:0;
   border:1px solid var(--line);border-radius:8px;background:var(--raise);color:var(--mut);cursor:pointer;
   opacity:0;transition:opacity .15s var(--ease),color .15s var(--ease)}
@@ -230,8 +232,7 @@ details.qz .ans{margin:0 0 18px 40px;padding:14px 18px;background:var(--soft);bo
 figure.dg{position:relative;max-width:560px;margin:36px 0;font-family:var(--sans)}
 figure.dg [hidden]{display:none!important}
 .dg-svg{overflow-x:auto}
-.dg-svg svg{display:block;width:min(100%,calc(clamp(460px,72vh,640px) * var(--w) / var(--h)));aspect-ratio:var(--w)/var(--h);height:auto;min-width:520px;transition:filter .35s var(--ease),opacity .35s var(--ease)}
-.dg-svg.dg-veiled svg{filter:blur(5px);opacity:.32;pointer-events:none}
+.dg-svg svg{display:block;width:min(100%,calc(clamp(460px,72vh,640px) * var(--w) / var(--h)));aspect-ratio:var(--w)/var(--h);height:auto;min-width:520px}
 .dg-svg svg.nw{min-width:0}                       /* 窄图（diagrams.py 的 NW）：手机上不用横着滑 */
 .dg-svg text{font-family:var(--sans)}
 figure.dg [data-k],figure.dg [data-t]{transition:opacity .3s var(--ease)}
@@ -260,11 +261,10 @@ figure.dg rect.hov,figure.dg g.hov>rect{stroke:var(--dg-acc);stroke-width:1.8}
 figure.dg .dg-head{stroke:var(--dg-red);stroke-width:1.5}
 figure.dg .dg-sample circle{fill:var(--dg-fg);fill-opacity:.35}
 .dg-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:12px}
-.dg-steps,.dg-dots,.dg-paths,.dg-lab,.dg-pred{display:flex;align-items:center}
-.dg-steps{gap:2px}
-.dg-paths,.dg-lab,.dg-pred{flex-wrap:wrap;gap:6px 10px}
-.dg-pred{width:100%}
-.dg-pred-q{flex:1 1 100%;font:500 15px/1.6 var(--sans);color:var(--fg)}
+.dg-steps,.dg-dots,.dg-paths,.dg-lab{display:flex;align-items:center}
+.dg-steps{gap:2px;max-width:100%;flex-wrap:wrap}
+.dg-steps>.dg-btn:last-child{margin-left:6px;padding:0 8px}
+.dg-paths,.dg-lab{flex-wrap:wrap;gap:6px 10px}
 .dg-ctrl{display:inline-flex;align-items:center;gap:6px;font:13.5px/1 var(--sans);color:var(--fg2)}
 .dg-ctrl input[type="range"]{width:108px;height:28px;margin:0;accent-color:var(--acc);cursor:pointer}
 .dg-ctrl .v{min-width:2.6em;font-weight:600;color:var(--fg);font-variant-numeric:tabular-nums}
@@ -290,7 +290,6 @@ figure.dg .dg-sample circle{fill:var(--dg-fg);fill-opacity:.35}
 .dg-dot:hover::before{background:var(--mut)}
 .dg-dot.done::before{background:color-mix(in srgb,var(--acc) 45%,transparent)}
 .dg-dot.cur::before{width:18px;background:var(--acc)}
-.dg-reply{margin-top:10px;padding:8px 13px;border-radius:10px;background:var(--acc-soft);color:var(--fg);font:15px/1.65 var(--sans)}
 .dg-say{margin-top:10px;padding:10px 15px;border-left:2px solid var(--acc);border-radius:0 10px 10px 0;background:var(--soft);font:15px/1.7 var(--sans);color:var(--fg2)}
 .dg-say.in{animation:say-in .35s var(--ease)}
 @keyframes say-in{from{opacity:0;transform:translateY(3px)}}
@@ -346,13 +345,14 @@ html:not(.js) .pager{display:none}
   h1,h2,h3,.part-intro{scroll-margin-top:calc(var(--bar) + 16px)}
   .part-intro{margin-bottom:36px;padding-bottom:22px}
   .code{margin:24px -16px}
-  pre{padding:14px 16px;border-width:1px 0;border-radius:0;font-size:13px}
+  pre{padding:14px 46px 14px 16px;border-width:1px 0;border-radius:0;font-size:13px}
+  pre:has(code[class]){padding-right:16px}
   .copy{opacity:1}
   .tbl{margin:24px -16px;padding:0 16px}
   table{font-size:14px}
-  th,td{padding:9px 12px}
-  th{white-space:nowrap}                           /* 宁可横向滚动，也不把表头和首列挤成一字一行 */
-  td{min-width:5.5em}
+  th,td{padding:9px 7px;overflow-wrap:anywhere}
+  td{min-width:4.5em}
+  th.num{white-space:normal}
   td.num{min-width:0}
   details.deep{border-radius:14px}
   details.deep>summary{padding:14px 16px}
@@ -376,7 +376,6 @@ html:not(.js) .pager{display:none}
 
 @media print{
   nav,.bar,.scrim,.pager,.copy,.dg-bar,.skip{display:none!important}
-  .dg-svg.dg-veiled svg{filter:none;opacity:1}
   .dg-svg svg{width:100%;max-width:560px}
   .wrap{display:block}
   main{padding:0}

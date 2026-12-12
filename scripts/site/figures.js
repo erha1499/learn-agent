@@ -30,12 +30,12 @@
 
   /* 计数器换值时从旧数走到新数（单位相同才走，比如 6 条 → 12 条、¥0.0109 → ¥0.0052），0.4 秒 */
   const NUM = /-?\d[\d,]*(?:\.\d+)?/, counting = new WeakMap();
-  function count(e, to) {
+  function count(e, to, animate = true) {
     const from = e.textContent;
     cancelAnimationFrame(counting.get(e));
     const a = from.match(NUM), b = to.match(NUM);
     const pre = b && to.slice(0, b.index), post = b && to.slice(b.index + b[0].length);
-    if (still.matches || from === to || !a || !b ||
+    if (!animate || still.matches || from === to || !a || !b ||
         from.slice(0, a.index) !== pre || from.slice(a.index + a[0].length) !== post) { e.textContent = to; return; }
     const x0 = +a[0].replace(/,/g, ""), x1 = +b[0].replace(/,/g, "");
     const dec = (b[0].split(".")[1] || "").length;
@@ -104,7 +104,6 @@
     if (spec.sample) sampler(svg, bar, caption, spec.sample);
     if (spec.slider) slider(svg, bar, caption, spec.slider);
     if (spec.say && !spec.steps && !spec.paths && !spec.pick) caption(spec.say, false);
-    if (spec.predict) predict(fig, bar, caption, spec.predict);
     if (!bar.childElementCount) bar.hidden = true;
   }
   function initUnit(root) {
@@ -147,41 +146,6 @@
     }
     ctrl.input.addEventListener("input", draw);
     draw();
-  }
-
-  /* 先猜后看：蒙住图并隐藏步骤条，点任一选项立即揭晓并保留当前步说明；搜索跳步时自动揭晓 */
-  function predict(fig, bar, caption, p) {
-    const wrap = fig.querySelector(".dg-svg");
-    const say = fig.querySelector(".dg-say");
-    const savedSay = say ? say.textContent : "";
-    const siblings = [...bar.children];
-    siblings.forEach((c) => { c.hidden = true; });
-    wrap.classList.add("dg-veiled");
-    const box = el("div", "dg-pred");
-    box.append(el("div", "dg-pred-q", p.ask));
-    let done = false;
-    function reveal(reply) {
-      if (done) return;
-      done = true;
-      wrap.classList.remove("dg-veiled");
-      box.remove();
-      siblings.forEach((c) => { c.hidden = false; });
-      if (p.goto != null) fig.dispatchEvent(new CustomEvent("dg:goto", { detail: { step: p.goto } }));
-      else if (savedSay) caption(savedSay, false);
-      if (reply) {
-        const note = el("div", "dg-reply", reply);
-        bar.after(note);
-        bar.addEventListener("click", () => note.remove(), { once: true });
-      }
-    }
-    for (const ch of p.choices) {
-      const b = button(ch.label);
-      b.addEventListener("click", () => reveal(ch.reply));
-      box.append(b);
-    }
-    bar.prepend(box);
-    caption("", false);
-    fig.addEventListener("dg:goto", () => { if (!done) reveal(""); });
   }
 
   /* 直接切换场景的对照按钮（如缓存前缀击穿、上下文压缩策略） */
@@ -381,10 +345,10 @@
       }
       q("gen-bar").setAttribute("width", (clamp(gen) / s.max * s.w).toFixed(1));
       q("gen-val").textContent = `±${gen.toFixed(1)}%`;
-      q("split").textContent = `单版本估算（${N * R} 次调用）：${N} 条用例 × 每条 ${R} 遍`;
+      q("split").textContent = "单个版本的答对率区间";
       caption(luck != null
-        ? `估算单个版本分数时，同样花 ${N * R} 次调用：${N} 题各跑 ${R} 遍，排运气区间 ±${luck.toFixed(1)}%，推广到新题的区间 ±${gen.toFixed(1)}%——用例越多，推广区间越窄。`
-        : `估算单个版本分数时，同样花 ${N * R} 次调用：${N} 题各跑 1 遍，推广区间最窄（±${gen.toFixed(1)}%），但单题没重跑，分不清某题的波动是不是运气。`);
+        ? "总调用次数相同，题目越多，估计新题表现的区间越窄。"
+        : "每题只跑一遍，无法从重复运行中估计同一题的波动。");
     }
     sp.input.addEventListener("input", draw);
     draw();
@@ -397,7 +361,7 @@
     const vals = [...svg.querySelectorAll("[data-v]")].map((e) => ({ e, key: e.dataset.v, init: e.textContent }));
     if (spec.dim) fig.style.setProperty("--dg-dim", spec.dim);
     const paths = spec.paths || [{ steps: spec.steps }];
-    let path = 0, i = -1, timer = null, touched = false;
+    let path = 0, i = -1, timer = null;
     const mark = svg.querySelector("[data-spark]");
     const mood = mark ? spark(fig, mark) : null;
 
@@ -405,7 +369,8 @@
     const play = button("播放", "play"), prev = button("上一步", "prev"), next = button("下一步", "next");
     const dots = el("div", "dg-dots");
     const cnt = el("span", "dg-cnt");
-    ctl.append(play, prev, dots, next, cnt);
+    const overview = button("全图");
+    ctl.append(play, prev, dots, next, cnt, overview);
     bar.append(ctl);
     let chooser = null;
     if (spec.paths) {
@@ -452,12 +417,12 @@
       const now = st && st.vals, before = i > 0 && ss[i - 1].vals;
       for (const v of vals) {
         const t = now ? now[v.key] : v.init;
-        count(v.e, t);
+        count(v.e, t, !!st);
         v.e.classList.toggle("chg", !!before && before[v.key] !== t);
       }
-      caption(st ? st.say : "", touched);
-      if (mood) mood((st && st.spark) || "idle", touched);
-      if (touched) fresh.forEach(appear);
+      caption(st ? st.say : "", !!st);
+      if (mood) mood((st && st.spark) || "idle", !!st);
+      fresh.forEach(appear);
       reveal(svg, items.filter((x) => x.e.classList.contains("on")).map((x) => x.e));
       [...dots.children].forEach((d, k) => {
         d.classList.toggle("cur", k === i);
@@ -465,12 +430,17 @@
       });
       prev.disabled = i <= 0;
       next.disabled = i >= ss.length - 1;
-      cnt.textContent = ss.length ? `${i + 1}/${ss.length}` : "";
+      overview.hidden = !st;
+      cnt.textContent = st ? `${i + 1}/${ss.length}` : "";
       ctl.hidden = !ss.length;
-      if (chooser) [...chooser.children].forEach((b, k) => b.classList.toggle("sel", k === path));
+      if (chooser) [...chooser.children].forEach((b, k) => b.classList.toggle("sel", !!st && k === path));
     }
 
-    function go(k) { i = Math.max(0, Math.min(k, steps().length - 1)); render(); }
+    function go(k) {
+      fig.classList.add("live");
+      i = Math.max(0, Math.min(k, steps().length - 1));
+      render();
+    }
     function stop() { clearTimeout(timer); timer = null; setIcon(play, "play", "播放"); }
     function tick() {
       const ss = steps();
@@ -487,26 +457,35 @@
     function choose(k) { stop(); path = k; i = -1; buildDots(); }
 
     play.addEventListener("click", () => (timer ? stop() : start()));
+    overview.addEventListener("click", () => {
+      stop();
+      i = -1;
+      fig.classList.remove("live");
+      for (const t of svg.querySelectorAll("[data-ty][data-full]")) {
+        cancelAnimationFrame(typing.get(t));
+        t.textContent = t.dataset.full;
+      }
+      svg.querySelectorAll(".arrive").forEach((e) => e.classList.remove("arrive"));
+      play.focus({ preventScroll: true });
+      render();
+    });
     prev.addEventListener("click", () => { stop(); go(i - 1); });
     next.addEventListener("click", () => { stop(); go(i + 1); });
     bar.addEventListener("keydown", (e) => {
       if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
       e.preventDefault();
       stop();
-      go(i + (e.key === "ArrowRight" ? 1 : -1));
+      if (i >= 0 || e.key === "ArrowRight") go(i + (e.key === "ArrowRight" ? 1 : -1));
     });
-    // 一开始停在第 1 步、不动：说明先交代这张图在看什么；读者动了控件以后，打字、滑入、流动和星的动作才开始
-    const wake = () => { touched = true; fig.classList.add("live"); };
-    bar.addEventListener("click", wake, true);
-    bar.addEventListener("keydown", wake, true);
     fig.addEventListener("dg:goto", (e) => {
       const { path: p = 0, step = 0 } = e.detail || {};
       stop();
       if (p !== path && p >= 0 && p < paths.length) choose(p);
       go(step);
     });
+    // 初看保持静态全图，播放或定位到某步时再突出局部。
     buildDots();
-    go(0);
+    render();
   }
 
   /* 模型的状态标记（diagrams.py 的 spark()）：四角星和斜角上四个小点，每一步换一种动作。
@@ -568,11 +547,18 @@
     new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; run(); }).observe(fig);
     document.addEventListener("visibilitychange", run);
     return (m, moving = true) => {
-      if (m === mood) return;
+      if (!moving) {
+        live = false;
+        cancelAnimationFrame(raf);
+        raf = 0;
+        mood = m;
+        return settle(m);
+      }
+      if (m === mood && live) return;
       base = Math.round(pose.rot / 90) * 90;   // 新动作从最近的正位开始转
       mood = m;
       since = now();
-      if (still.matches || !moving) return settle(m);
+      if (still.matches) return settle(m);
       live = true;       // 读者开始放以后才动
       run();
     };

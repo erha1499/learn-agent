@@ -24,31 +24,55 @@
 
 **模型只写出“要调哪个工具、参数是什么”，你的代码去执行，再把结果发回给模型。**
 
-落到代码上，就是在请求里多传一个 `tools`：每个工具一个名字、一段描述、一份参数说明。参数说明用 JSON Schema 写，这是一种描述“这段 JSON 该有哪些字段、各是什么类型、哪些必填”的标准写法。
-
-```python
-TOOLS = [{"type": "function", "function": {
-    "name": "search_flights",
-    "description": "查询某天从上海出发、飞往一个城市的航班：航班号、起飞和到达时间、价格、余票",
-    "parameters": {"type": "object",
-                   "properties": {"destination": {"type": "string", "description": "目的地城市，例如 成都"},
-                                  "date": {"type": "string", "description": "出发日期，YYYY-MM-DD"}},
-                   "required": ["destination", "date"]}}}, ...]          # 查酒店、查天气两个工具略
-
-r = chat(messages, tools=TOOLS)
-```
-
-模型回的 `tool_calls` 里，每个调用带一个 id、工具名和 `arguments`（模型写的一段 JSON 字符串）；代码执行后，把结果作为一条 `tool` 消息追加，用 `tool_call_id` 写明它回的是哪个调用。
-
-同一个问题，带上 3 个工具再问一次：
+给模型加上航班、酒店、天气三个工具，再问同一个问题。模型先请求查询航班，程序把查到的航班发回去，模型才给出推荐。
 
 ![一次工具调用：代码把消息和工具定义发给模型，模型回 tool_calls，代码执行后把结果追加进 messages，全部再发一遍，模型给出推荐](img/u03-call.svg)
 
-整个过程里，模型只“说”了两次。查数据、拼消息、决定要不要再发，全是你的代码。
+模型在 `tool_calls` 里写出工具名和参数 `arguments`。程序执行查询，把结果写进 `tool` 消息，用 `tool_call_id` 对应到那次请求。
+
+如果模型看完航班还想查酒店，程序就再执行一轮。这就是下一单元的 Agent 循环。
 
 代码：`examples/u03_tool_call.py`
 
-如果模型看完结果还想查别的（比如那晚的酒店），就再来一轮。把“执行、送回、再问”交给代码自动重复，就是下一单元的 Agent 循环。
+### 深入一层（可跳过）：航班工具的定义
+
+调用时用 `chat(messages, tools=TOOLS)` 把工具定义一起发给模型。下面只列航班工具。`parameters` 用 JSON Schema 说明参数类型和必填项。
+
+```python
+fields = {
+    "destination": {
+        "type": "string",
+        "description": (
+            "目的地城市，例如成都"
+        ),
+    },
+    "date": {
+        "type": "string",
+        "description": (
+            "出发日期，YYYY-MM-DD"
+        ),
+    },
+}
+flight = {
+    "name": "search_flights",
+    "description": (
+        "查询某天从上海出发、"
+        "飞往一个城市的航班：航班号、"
+        "起飞和到达时间、价格、余票"
+    ),
+    "parameters": {
+        "type": "object",
+        "properties": fields,
+        "required": [
+            "destination", "date"
+        ],
+    },
+}
+TOOLS = [
+    {"type": "function",
+     "function": flight}
+]
+```
 
 ## 3.3 工具定义的花费
 

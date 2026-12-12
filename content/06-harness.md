@@ -30,12 +30,25 @@
 单元三看到，用户没说去哪个城市时，模型多数会先问，但不是每次都问。这次跑完整的循环，加一个守卫。守卫挂在“执行前”，规则只有一条：参数里的城市，必须在用户说过的话里出现过。
 
 ```python
-def before_tool(name, args, messages):
-    said = " ".join(m["content"] for m in messages if m["role"] == "user")
-    city = args.get("destination") or args.get("city")
+def before_tool(
+    name, args, messages
+):
+    said = " ".join(
+        m["content"] for m in messages
+        if m["role"] == "user"
+    )
+    city = (args.get("destination")
+            or args.get("city"))
     if city and city not in said:
-        return '{"error": "用户没有提到 %s。不要猜目的地，先问用户要去哪个城市。"}' % city
-    return None                     # 返回 None 就照常执行；返回字符串就不执行，把它当结果给模型
+        msg = (
+            f"用户没有提到 {city}。"
+            "请先问目的地。"
+        )
+        return json.dumps(
+            {"error": msg},
+            ensure_ascii=False,
+        )
+    return None
 ```
 
 问“帮我看看这周六的机票贵不贵”，不说目的地，加守卫前后各跑 10 遍：
@@ -67,9 +80,9 @@ def before_tool(name, args, messages):
 
 ## 6.4 提交门
 
-**保证来自程序，不来自模型：没在查询结果里出现过的航班号，交不出去。**
+**提交推荐前，程序要核对航班号和查询结果。查不到证据，就拦下推荐。**
 
-4.3 里工具全部超时时，原样的提示词让模型交上来的东西程序读不懂。这次还用那份提示词，不加 UNKNOWN 那句，只加两样程序：
+三个工具都超时了，程序怎样处理没有证据的推荐？这次保留原来的提示词，在程序里加两道检查。
 
 - **证据账本**（挂在执行后）：每次查询成功，程序给结果编一个号 `[证据 E1]`；失败的查询没有编号。
 - **提交门**（挂在想结束时）：推荐必须通过 `submit_recommendation` 提交，带上推荐编号和证据编号。程序核对证据是否存在、推荐是否在证据里；不合格就退回并提示查不到可写 UNKNOWN，没提交就想结束则最多提醒两次。

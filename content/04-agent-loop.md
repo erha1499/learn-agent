@@ -1,36 +1,48 @@
 # 单元四 Agent 循环
 
-Agent 就是一个循环：调模型，它要工具就执行、把结果追加回去、再调一次，直到它不再要工具。
-
-单元三里，模型看完航班表就能推荐。可如果它还想先看看天气、查查酒店呢？一来一回就不够用了，要让代码自动重复下去。
+模型查过航班，发现还得查天气和酒店。程序怎样跟着它的决定一步步往下走？
 
 ## 4.1 最小循环
 
-**所有 Agent 的内核都是这个循环，去掉记录和异常处理只有十来行。**
-
-```python
-def run_agent(question, system, tools, execute, max_turns=10):
-    messages = [{"role": "system", "content": system}, {"role": "user", "content": question}]
-    for turn in range(max_turns):
-        r = chat(messages, tools=tools)                  # 1. 全部历史 + 工具定义发给模型
-        messages.append(assistant_message(r))            # 2. 模型的回复追加进历史
-        if not r["tool_calls"]:                          # 3. 不要工具了：结束
-            return r["text"]
-        for call in r["tool_calls"]:                     # 4. 逐个执行
-            result = execute(call["function"]["name"], json.loads(call["function"]["arguments"]))
-            messages.append({"role": "tool", "tool_call_id": call["id"], "content": result})  # 5. 结果追加
-    return None                                          # 撞到轮数上限
-```
-
-代码：`examples/mini_agent.py`
-
-和单元三相比只多了一个 `for`：第 2 步到第 5 步一直重复，直到模型不再要工具。
+**每轮把历史发给模型。模型请求工具时，执行后把结果写回历史。模型给出最终回答时，循环结束。**
 
 ![Agent 循环：调模型，回复追加进历史；有工具调用就逐个执行、结果追加进历史再调模型，没有就结束](img/u04-loop.svg)
 
-编号对应上面代码里的注释。
+下面是循环的核心。`messages` 里已经放好了系统提示词和用户的问题。
 
-learn-claude-code（开源教程，一章加一个机制）把它叫作“一个循环就够了”，教程后面十几章的机制都挂在它上面，循环本身一行不改；pi 的循环内层也是同一个形状。
+```python
+def run_agent(messages, tools,
+              execute, max_turns=10):
+    for turn in range(max_turns):
+        # 1. 发送历史和工具定义
+        r = chat(messages, tools=tools)
+        # 2. 记下模型回复
+        reply = assistant_message(r)
+        messages.append(reply)
+        # 3. 没有工具请求就结束
+        calls = r["tool_calls"]
+        if not calls:
+            return r["text"]
+
+        for call in calls:
+            # 4. 逐个执行工具
+            fn = call["function"]
+            raw = fn["arguments"]
+            args = json.loads(raw)
+            name = fn["name"]
+            result = execute(name, args)
+            # 5. 把结果写回历史
+            messages.append({
+                "role": "tool",
+                "tool_call_id":
+                    call["id"],
+                "content": result,
+            })
+    # 达到轮数上限
+    return None
+```
+
+代码：`examples/mini_agent.py`
 
 ## 4.2 一次运行
 

@@ -72,8 +72,15 @@
   document.addEventListener("click", (e) => {
     const a = e.target.closest('a[href^="#"]');
     if (!a || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    if (a.getAttribute("href") === "#main") return;
     e.preventDefault();
+    if (a.getAttribute("href") === "#main") {
+      closeNav();
+      const heading = $("h1", current);
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+      scrollTo(0, 0);
+      return;
+    }
     const hit = hitTarget.get(a);
     go(a.getAttribute("href"), hit ? hit.el : null);
     if (hit) {
@@ -221,12 +228,18 @@
   }
 
   /* 手机抽屉 */
+  const mobile = matchMedia("(max-width: 860px)");
+  const nav = $("nav");
   function setNav(open) {
+    if (!open && mobile.matches && nav.contains(document.activeElement)) menuBtn.focus({ preventScroll: true });
+    nav.inert = mobile.matches && !open;
     body.classList.toggle("nav-open", open);
     menuBtn.setAttribute("aria-expanded", String(open));
     if (open) revealInNav();
   }
   function closeNav() { setNav(false); }
+  mobile.addEventListener("change", closeNav);
+  closeNav();
   menuBtn.addEventListener("click", () => setNav(!body.classList.contains("nav-open")));
   $(".scrim").addEventListener("click", closeNav);
 
@@ -293,8 +306,10 @@
     items[sel].scrollIntoView({ block: "nearest" });
   }
 
+  let searched = "";
   function search() {
-    const terms = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+    searched = q.value;
+    const terms = searched.toLowerCase().split(/\s+/).filter(Boolean);
     clearBtn.hidden = !q.value;
     toc.hidden = !!terms.length;
     results.hidden = !terms.length;
@@ -326,16 +341,23 @@
   q.addEventListener("input", () => { clearBtn.hidden = !q.value; clearTimeout(timer); timer = setTimeout(search, 120); });
   clearBtn.addEventListener("click", () => { q.value = ""; search(); q.focus(); });
   q.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") { q.value = ""; search(); q.blur(); }
+    if (e.key === "Escape") { q.value = ""; search(); if (!mobile.matches) q.blur(); }
     else if (e.key === "ArrowDown" && !results.hidden) { e.preventDefault(); moveSel(1); }
     else if (e.key === "ArrowUp" && !results.hidden) { e.preventDefault(); moveSel(-1); }
-    else if (e.key === "Enter") { clearTimeout(timer); if (results.hidden && q.value.trim()) search(); const a = $(".hit.sel", results) || $(".hit", results); if (a) a.click(); }
+    else if (e.key === "Enter" && !e.isComposing) {
+      e.preventDefault();   // 跳转后焦点会回到手机目录按钮，避免同一次回车又打开目录。
+      clearTimeout(timer);
+      if (q.value !== searched) search();
+      if (results.hidden) return;
+      const a = $(".hit.sel", results) || $(".hit", results);
+      if (a) a.click();
+    }
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && body.classList.contains("nav-open")) { closeNav(); return; }
     if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
     e.preventDefault();
-    if (matchMedia("(max-width: 860px)").matches) setNav(true);
+    if (mobile.matches) setNav(true);
     q.focus();
     q.select();
   });
