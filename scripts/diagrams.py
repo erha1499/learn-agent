@@ -552,10 +552,10 @@ def u01_agent_cost():
     num = lambda v: f"{v:,}"
     x0 = 12
     s = 310 / (n["input"] + n["output"])
-    f = Fig("u01-agent-cost", NW, 348)
+    f = Fig("u01-agent-cost", NW, 360)
     rows = [("clean", "工具返回很短", c), ("noisy", "结果刷屏", n), ("again", "结果刷屏 · 再跑一遍", n2)]
     for i, (key, name, r) in enumerate(rows):
-        y = 16 + i * 64
+        y = 16 + i * 68
         tip = f"调模型 {r['calls']} 次 · 输入 {num(r['input'])} · 输出 {num(r['output'])} · 花费 ¥{r['cost']:.4f}"
         f.rich(x0, y, [(name, "t", True), (f"  调模型 {r['calls']} 次", "m")], 12)
         f.text(NW - 12, y, f"¥{r['cost']:.4f}", "t", 12, "end", bold=True)
@@ -572,21 +572,21 @@ def u01_agent_cost():
                 f.text(x0 + 8, by + 10, label, "t", 11.5, "start")
             else:
                 f.text(x0 + wi + wo + 10, by + 10, label, "t", 11.5, "start")
-            f.text(x0, by + 31, f"输入占 {r['input'] / (r['input'] + r['output']):.0%}", "ka", 10.5, "start")
-        f.hit(x0, y - 8, NW - 24, 52, tip)
+            f.text(x0, by + 31, f"输入占 {r['input'] / (r['input'] + r['output']):.0%}", "ka", 11, "start")
+        f.hit(x0, y - 8, NW - 24, 54, tip)
     share = [r["input"] / (r["input"] + r["output"]) for r in (c, n)]
     assert min(share) >= 0.8 and n["calls"] == c["calls"] - 1
 
-    f.line([(x0, 214), (NW - x0, 214)], "lg", head=False)
-    f.text(x0, 232, "试试调轮数、工具长度和缓存", "m", 10.5, "start")
-    f.text(x0, 252, "6 轮 · 刷屏 · 缓存关", "t", 12, "start", bold=True, data={"seg": "lbl"})
-    f.text(NW - x0, 252, "¥0.0365", "ka", 12, "end", bold=True, data={"seg": "cost"})
-    f.rect(x0, 266, 300, 20, "p", 4)
-    f.rect(x0, 266, 72, 20, "c", 3, data={"seg": "in"})
-    f.rect(x0, 266, 0, 20, "k", 2, data={"seg": "hit"})
-    f.rect(x0 + 74, 266, 3, 20, "kf", 2, data={"seg": "out"})
-    f.text(x0, 302, "累计输入 43,350 · 输出 900（输入占 98%）", "m", 11, "start", data={"seg": "nums"})
-    f.legend(x0, 330, [("c", "输入"), ("k", "命中缓存"), ("kf", "输出")], r=2)
+    f.line([(x0, 224), (NW - x0, 224)], "lg", head=False)
+    f.text(x0, 242, "试试调轮数、工具长度和缓存", "m", 11, "start")
+    f.text(x0, 262, "6 轮 · 刷屏 · 缓存关", "t", 12, "start", bold=True, data={"seg": "lbl"})
+    f.text(NW - x0, 262, "¥0.0365", "ka", 12, "end", bold=True, data={"seg": "cost"})
+    f.rect(x0, 276, 300, 20, "p", 4)
+    f.rect(x0, 276, 72, 20, "c", 3, data={"seg": "in"})
+    f.rect(x0, 276, 0, 20, "k", 2, data={"seg": "hit"})
+    f.rect(x0 + 74, 276, 3, 20, "kf", 2, data={"seg": "out"})
+    f.text(x0, 312, "累计输入 43,350 · 输出 900（输入占 98%）", "m", 11, "start", data={"seg": "nums"})
+    f.legend(x0, 342, [("c", "输入"), ("k", "命中缓存"), ("kf", "输出")], r=2)
     f.extra["costlab"] = dict(turns=6, base=600, clean=200, noisy=2500, out=150, x0=x0, w=300)
     return f
 
@@ -692,26 +692,26 @@ def u02_truncate():
     except json.JSONDecodeError:
         pass
     items = json.loads(b["text"])
-    W, size = 312, 11
-    cut = lambda line: line if tw(line, size) <= W else next(
+    W, size = 304, 11.5
+    cut = lambda line, lim=260: line if tw(line, size) <= lim else next(
         line[:n] + ('…"},' if line.rstrip().endswith(",") else '…"}')
-        for n in range(len(line), 0, -1) if tw(line[:n] + '…"},', size) <= W)
+        for n in range(len(line), 0, -1) if tw(line[:n] + '…"},', size) <= lim)
     top = [p for line in a["text"].split("\n") for p in wrap(line.strip(), size, W)]
     raw = [l.strip() for l in b["text"].split("\n")]
-    bottom = [cut(l) for l in raw[:3]] + ["…"] + [cut(raw[-2]), raw[-1]]
-    f = Fig("u02-truncate", NW, 316)
+    bottom = [raw[0], cut(raw[1]), f"… 共 {len(items)} 条 …", cut(raw[-2]), raw[-1]]
+    f = Fig("u02-truncate", NW, 338)
     f.extra["dim"] = 0.4
     y0 = 10
     for limit, lines, key, badge, cls in (
             (40, top, "l", f"finish_reason: {a['finish_reason']} · 解析失败", "w"),
             (800, bottom, "r", f"finish_reason: {b['finish_reason']} · {b['out_tokens']} token · 能解析", "k")):
-        h = 30 + len(lines) * 17 + 36
+        h = 32 + len(lines) * 19 + 38
         f.rect(12, y0, NW - 24, h, "p", 10)
         f.text(22, y0 + 17, f"max_tokens = {limit}", "t", 12, "start", bold=True)
-        f.typed(22, y0 + 38, lines, size, lh=17, k=key)
+        f.typed(22, y0 + 39, lines, size, lh=19, k=key)
         start = len(f.parts)
-        f.rect(18, y0 + h - 32, NW - 36, 26, cls, 6)
-        f.text(28, y0 + h - 19, badge, "t", 11.5, "start")
+        f.rect(18, y0 + h - 33, NW - 36, 26, cls, 6)
+        f.text(28, y0 + h - 20, badge, "t", 11.5, "start")
         f._wrap(start, k=f"{key}b", mv=(0, 8))
         y0 += h + 10
     assert y0 <= f.h
@@ -794,35 +794,39 @@ def u03_notools():
         head = head[:head.rindex(", ")]
         call = head + ", …)"
 
-    f = Fig("u03-notools", NW, 452)
+    f = Fig("u03-notools", NW, 392)
     f.extra["dim"] = 0.35
     start = len(f.parts)
     f.rect(12, 10, NW - 24, 30, "b", 8)
     f.text(22, 25, rec["question"], "t", 11.5, "start")
     f._wrap(start, k="q")
-    f.rect(12, 50, NW - 24, 234, "p", 10)
-    f.text(22, 68, "模型的回答", "t", 12.5, "start", bold=True)
-    f.text(22, 92, first, "m", 11.5, "start", k="l1", data={"ty": ""})
+    f.rect(12, 48, NW - 24, 206, "p", 10)
+    f.text(22, 66, "模型的回答", "t", 12.5, "start", bold=True)
+    f.text(22, 88, first, "m", 11.5, "start", k="l1", data={"ty": ""})
     start = len(f.parts)
-    f.rect(18, 106, NW - 36, 28, "w", 6)
-    f.text(26, 120, call, "t", 11.5, "start", data={"ty": ""})
-    f.text(NW - 26, 120, "没人执行", "wa", 11, "end")
+    f.rect(18, 102, NW - 36, 28, "w", 6)
+    f.text(26, 116, call, "t", 11.5, "start", data={"ty": ""})
+    f.text(NW - 26, 116, "没人执行", "wa", 11, "end")
     f._wrap(start, k="l2")
     start = len(f.parts)
-    f.rect(18, 142, NW - 36, 102, "w", 6)
-    f.typed(26, 160, [f"{no}  {dep} → {arr}  ¥{p}" for no, dep, arr, p in fake], 11.5, lh=22)
-    f.text(NW - 26, 160, "编的", "wa", 11, "end")
+    f.rect(18, 138, NW - 36, 78, "w", 6)
+    assert any(no == pick for no, *_ in fake[:2])
+    fake_lines = [f"{no}  {dep} → {arr}  ¥{p}" for no, dep, arr, p in fake[:2]] + [f"… 共编出 {len(fake)} 班"]
+    f.typed(26, 155, fake_lines, 11.5, lh=22)
+    f.text(NW - 26, 155, "编的", "wa", 11, "end")
     f._wrap(start, k="l3")
-    f.text(22, 264, f"推荐: {pick}", "t", 12.5, "start", bold=True, k="l4", data={"ty": ""})
+    f.text(22, 234, f"推荐: {pick}", "t", 12.5, "start", bold=True, k="l4", data={"ty": ""})
     start = len(f.parts)
-    f.rect(12, 294, NW - 24, 148, "b", 10)
-    f.text(22, 312, "航班系统里的周六 上海 → 成都", "t", 12, "start", bold=True)
-    for i, (no, dep, arr, p, seat) in enumerate(real):
-        y = 336 + i * 20
+    f.rect(12, 264, NW - 24, 118, "b", 10)
+    f.text(22, 282, "航班系统里的周六 上海 → 成都", "t", 12, "start", bold=True)
+    assert any(r[0] == gold for r in real[:3])
+    for i, (no, dep, arr, p, seat) in enumerate(real[:3]):
+        y = 306 + i * 22
         if no == gold:
-            f.rect(18, y - 10, 210, 20, "k", 5)
+            f.rect(18, y - 10, 212, 20, "k", 5)
         f.text(26, y, f"{no}  {dep} → {arr}  ¥{p}", "t" if "售罄" not in seat else "m", 11.5, "start")
-    f.text(NW - 22, 336, f"没有 {pick}", "wa", 12, "end", bold=True)
+    f.text(26, 370, f"… 共 {len(real)} 班（其余过午或售罄）", "m", 11, "start")
+    f.text(NW - 22, 306, f"没有 {pick}", "wa", 12, "end", bold=True)
     f._wrap(start, k="real", mv=(0, 24))
     f.step("同一个问题，不给任何工具；模型开口就说自己正在查航班。", on="q l1", show="q l1")
     f.step("它把一行查询代码直接写进了正文——没有工具，也就没有人去执行。", on="l2", show="l2")
@@ -850,60 +854,63 @@ def u03_call():
     assert pick == u03_best(rows)[0]
     num = lambda n: f"{n:,}"
 
-    f = Fig("u03-call", NW, 432)
+    f = Fig("u03-call", NW, 396)
     f.extra["dim"] = 0.4
     f.box(12, 10, 156, 44, "模型", rec["_meta"]["model"], k="model")
     f.spark(34, 32, 10, k="model")
     f.box(192, 14, 156, 36, "航班系统", size=13, k="fl")
-    for key, x, a, z in (("req", 64, 84, 60), ("rep", 116, 60, 84), ("flq", 244, 84, 56), ("flr", 296, 56, 84)):
+    for key, x, a, z in (("req", 64, 80, 58), ("rep", 116, 58, 80), ("flq", 244, 80, 54), ("flr", 296, 54, 80)):
         f.line([(x, a), (x, z)], flow=False, k=key)
         f.packet((x, a - 2 if a > z else a + 2), (x, z + 6 if a > z else z - 6), key)
 
-    f.rect(12, 88, NW - 24, 196, "p", 10)
-    f.text(22, 105, "你的代码里的 messages", "t", 12.5, "start", bold=True)
+    f.rect(12, 84, NW - 24, 184, "p", 10)
+    f.text(22, 100, "你的代码里的 messages", "t", 12.5, "start", bold=True)
     chips = [("tools", f"{len(TOOLS)} 个工具的定义", "g"), ("system", "出行规划助手，今天 12-14", "b"),
              ("user", "周六飞成都，中午前到，最便宜", "b"), ("assistant", f"tool_calls：{name}", "k"),
              ("tool", f"航班表，{len(rows)} 班", "p"), ("assistant", f"推荐: {pick}", "k")]
-    Y = [120 + i * 26 for i in range(len(chips))]
+    Y = [114 + i * 24 for i in range(len(chips))]
     for i, (role, s, cls) in enumerate(chips):
         start = len(f.parts)
-        f.rect(20, Y[i], 306, 22, cls, 5)
-        f.text(28, Y[i] + 11, role, "m", 10.5, "start")
+        f.rect(20, Y[i], 306, 21, cls, 5)
+        f.text(28, Y[i] + 10.5, role, "m", 11, "start")
         if tw(s, 11.5) > 306 - 72 - 8:
             f.warn.append(f"字出框：{s}")
-        f.text(92, Y[i] + 11, s, "t", 11.5, "start")
+        f.text(92, Y[i] + 10.5, s, "t", 11.5, "start")
         f._wrap(start, k=f"c{i}")
-    f.line([(328, Y[3] + 11), (334, Y[3] + 11), (334, Y[4] + 11), (328, Y[4] + 11)], "la", head=False, k="pair",
+    f.line([(328, Y[3] + 10.5), (334, Y[3] + 10.5), (334, Y[4] + 10.5), (328, Y[4] + 10.5)], "la", head=False, k="pair",
            only=True)
 
     # 模型回的那条消息：只在点亮时出现；arguments 那两行点亮时加一层红底
-    y0 = 294
+    y0 = 278
     start = len(f.parts)
-    f.rect(12, y0, NW - 24, 116, "b", 8)
+    f.rect(12, y0, NW - 24, 108, "b", 8)
     f._wrap(start, k="json", only=True, mv=(0, -30))
-    f.rect(18, y0 + 50, NW - 36, 40, "w", 5, k="args", only=True)
-    f.rect(18, y0 + 89, NW - 36, 22, "k", 5, k="fin", only=True)
+    f.rect(18, y0 + 44, NW - 36, 36, "w", 5, k="args", only=True)
+    f.rect(18, y0 + 81, NW - 36, 20, "k", 5, k="fin", only=True)
     start = len(f.parts)
-    f.text(22, y0 + 16, "模型回的 tool_calls", "m", 11, "start")
-    lines = [f"id: {cid[:16]}…", f"name: {name}", "arguments:", f"'{args}'", f"finish_reason: {b['finish_reason']}"]
+    f.text(22, y0 + 15, f"模型回的 tool_calls · id: {cid[:10]}…", "m", 11, "start")
+    lines = [f"name: {name}", "arguments:", f"'{args}'", f"finish_reason: {b['finish_reason']}"]
     f.warn += [f"字出框：{s}" for s in lines if tw(s, 11) > NW - 44]
-    f.typed(22, y0 + 34, lines, 11, lh=19)
+    f.typed(22, y0 + 35, lines, 11, lh=18)
     f._wrap(start, k="json", only=True, mv=(0, -30))
 
-    # 查回来的航班表：作为 tool 消息追加；最后一步划掉中午后到和售罄的，标出推荐的那班
+    # 查回来的航班表：作为 tool 消息追加；只展示前 3 班代表，其余省略
+    shown_rows = rows[:3]
+    assert any(r[0] == pick for r in shown_rows)
     start = len(f.parts)
-    f.rect(12, y0, NW - 24, 128, "b", 8)
+    f.rect(12, y0, NW - 24, 108, "b", 8)
     f._wrap(start, k="table", mv=(0, -30))
-    y_pick = y0 + 38 + [r[0] for r in rows].index(pick) * 20
+    y_pick = y0 + 36 + [r[0] for r in shown_rows].index(pick) * 20
     f.rect(18, y_pick - 10, NW - 36, 20, "k", 5, k="pick", only=True)      # 画在字下面
     start = len(f.parts)
-    f.text(22, y0 + 16, f"tool 消息 · tool_call_id: {cid[:9]}…", "m", 11, "start")
-    for i, (no, dep, arr, p, seat) in enumerate(rows):
-        f.text(26, y0 + 38 + i * 20, f"{no}  {dep} → {arr}  ¥{p}  {seat}", "t", 11.5, "start")
+    f.text(22, y0 + 15, f"tool 消息 · tool_call_id: {cid[:9]}…", "m", 11, "start")
+    for i, (no, dep, arr, p, seat) in enumerate(shown_rows):
+        f.text(26, y0 + 36 + i * 20, f"{no}  {dep} → {arr}  ¥{p}  {seat}", "t", 11.5, "start")
+    f.text(26, y0 + 96, f"… 其余 {len(rows) - len(shown_rows)} 班（过午或售罄）", "m", 11, "start")
     f._wrap(start, k="table", mv=(0, -30))
-    for i, row in enumerate(rows):
+    for i, row in enumerate(shown_rows):
         if row[0] != pick and (row[2] >= "12:00" or "售罄" in row[4]):
-            f.line([(22, y0 + 38 + i * 20), (250, y0 + 38 + i * 20)], "lw", head=False, k="pick", only=True)
+            f.line([(22, y0 + 36 + i * 20), (250, y0 + 36 + i * 20)], "lw", head=False, k="pick", only=True)
 
     f.step(f"代码把 system、用户的话和 {len(TOOLS)} 个工具定义发给模型，输入 {num(p1)} token。",
            on="c0 c1 c2 req model", show="c0 c1 c2", spark="think")
@@ -1160,44 +1167,54 @@ def u04_scenarios():
 def u04_runaway():
     """4.3：厦门那题（S4）的工具全部超时，两种系统提示词各跑 5 遍。每一遍：调了几次工具（红格），停下来时最后一行写了什么。"""
     rec = json.loads((ROOT / "examples/output/u04_runaway.json").read_text(encoding="utf-8"))
-    f = Fig("u04-runaway", NW, 280)
+    f = Fig("u04-runaway", NW, 310)
     f.extra["dim"] = 0.4
-    groups = [("forced", "原样：最后一行写推荐的编号", 14), ("allow_unknown", "加一句“查不到就写 UNKNOWN”", 162)]
+    groups = [("forced", "原样：最后一行写推荐的编号", 14), ("allow_unknown", "加一句“查不到就写 UNKNOWN”", 156)]
     shapes = []
+    sample_unk = None
     for g, (key, title, y0) in enumerate(groups):
         tk, fk = (f"t{g + 1}", f"f{g + 1}") if g == 0 else ("g2", "g2")
         f.text(12, y0, title, "t", 12, "start", bold=True, k=tk)
         if g == 0:
-            f.text(58, y0 + 20, "调工具，都超时", "m", 10, "start", k=tk)
-            f.text(138, y0 + 20, "最后一行", "m", 10, "start", k=tk)
-        top = y0 + (40 if g == 0 else 22)
+            f.text(62, y0 + 20, "调工具（都超时）", "m", 11, "start", k=tk)
+            f.text(168, y0 + 20, "最后一行", "m", 11, "start", k=tk)
+        top = y0 + (40 if g == 0 else 24)
         for i, x in enumerate(rec[key]):
             y = top + i * 20
             assert x["stop"] == "done"
             start = len(f.parts)
             f.text(12, y, f"第 {i + 1} 遍", "m", 11, "start")
             for j in range(x["tool_calls"]):
-                f.rect(58 + j * 13, y - 5, 10, 10, "w", 2)
+                f.rect(62 + j * 13, y - 5, 10, 10, "w", 2)
             f._wrap(start, k=tk, mv=(-12, 0, i))
             lines = [l.strip() for l in x["answer"].strip().split("\n") if l.strip()]
-            at = max(i for i, l in enumerate(lines) if l.startswith("推荐"))
-            s = lines[at]
+            at = max(j for j, l in enumerate(lines) if l.startswith("推荐"))
+            full = (lines[at] + " " + "".join(lines[at + 1:])).strip()
             if key == "allow_unknown":
                 assert x["pred"] == "UNKNOWN"
-                s += " " + "".join(lines[at + 1:])
-                while tw(s, 11) > NW - 12 - 138:
-                    s = s[:-2] + "…"
-                tag = None
+                if sample_unk is None:
+                    sample_unk = full
+                start = len(f.parts)
+                f.rect(168, y - 8, 82, 16, "k", 4, tip=full)
+                f.text(209, y, "UNKNOWN ✓", "ka", 11, bold=True, tip=full)
+                f.text(258, y, "并写清缺项", "m", 11, "start", tip=full)
+                f._wrap(start, k=fk, mv=(0, 0, i * 3))
             else:
                 tag = "空着" if x["pred"] is None else "一句话"
                 assert x["pred"] is None or not re.fullmatch(r"[A-Z0-9]{2}\d{3,4}", x["pred"])
-                assert tw(s, 11) < NW - 12 - 138 - 40, s
                 shapes.append(tag)
-            start = len(f.parts)
-            f.text(138, y, s, "t", 11, "start")
-            if tag:
-                f.text(NW - 12, y, tag, "wa", 11, "end")
-            f._wrap(start, k=fk, mv=(0, 0, i * 3))
+                shown = "推荐:" if x["pred"] is None else "推荐: 无法获取…"
+                start = len(f.parts)
+                f.text(168, y, shown, "t", 11, "start", tip=full)
+                f.text(NW - 12, y, tag, "wa", 11, "end", bold=True, tip=full)
+                f._wrap(start, k=fk, mv=(0, 0, i * 3))
+    ex = sample_unk
+    while tw(ex, 11) > NW - 44:
+        ex = ex[:-2] + "…"
+    start = len(f.parts)
+    f.rect(12, 278, NW - 24, 22, "p", 6, tip=sample_unk)
+    f.text(20, 289, ex, "m", 11, "start", tip=sample_unk)
+    f._wrap(start, k="g2", mv=(0, 6))
     calls = {x["tool_calls"] for x in rec["forced"]}
     assert len(calls) == 1
     n_empty, n_text = shapes.count("空着"), shapes.count("一句话")
@@ -1305,33 +1322,31 @@ def u05_plan():
     room = react_hit[0]["answer"]
     assert "剩余8间" in room and "520" in room
 
-    f = Fig("u05-plan", NW, 312)
+    f = Fig("u05-plan", NW, 320)
     cols = [("react", "边查边定", "边查边定"), ("plan", "先计划", "先计划"),
             ("replan", "看结果再补查", "先计划，看结果再补查")]
     W, X = 108, [12, 126, 240]
-    model, run = ("调模型", "b"), ("执行", "p")
     rows = {
-        "react": [(model, "猜 HOTEL001"), (run, "报错：有 H-CD-02"), (model, "改查 H-CD-02"), (run, "剩 8 间，¥520"),
-                  (model, "推荐 H-CD-02 ✓")],
-        "plan": [(("调模型列计划", "b"), "猜 HOTEL001"), (run, "报错：有 H-CD-02"),
-                 (("作答，不许再查", "b"), "推荐，没有房态 ✗")],
-        "replan": [(("调模型列计划", "b"), "猜 HOTEL001"), (run, "报错：有 H-CD-02"),
-                   (("调模型，补一批", "b"), "补查 H-CD-02"), (run, "剩 8 间，¥520"),
-                   (("调模型作答", "b"), "推荐 H-CD-02 ✓")],
+        "react": [("b", ("猜 HOTEL001",)), ("p", ("报错：H-CD-02",)), ("b", ("改查 H-CD-02",)),
+                  ("p", ("剩 8 间 · ¥520",)), ("k", ("推荐 H-CD-02 ✓",))],
+        "plan": [("b", ("列计划", "猜 HOTEL001")), ("p", ("报错：H-CD-02",)),
+                 ("w", ("不许再查", "没房态照样推 ✗"))],
+        "replan": [("b", ("列计划", "猜 HOTEL001")), ("p", ("报错：H-CD-02",)),
+                   ("b", ("补一批", "补查 H-CD-02")), ("p", ("剩 8 间 · ¥520",)),
+                   ("k", ("推荐 H-CD-02 ✓",))],
     }
     for c, (m, title, _) in enumerate(cols):
         x = X[c]
         f.text(x + W / 2, 14, title, "t", 12, bold=True, k=f"{m}0")
         f.text(x + W / 2, 31, f"查到房态 {got[m]} 遍", "m", 11, k=f"{m}0")
         prev = None
-        for i, ((head, cls), line) in enumerate(rows[m]):
-            if i == len(rows[m]) - 1:
-                cls = "k" if "✓" in line else "w"
-            b = f.box(x, 46 + i * 52, W, 40, head, line, cls=cls, size=11.5, sub=10.5, k=f"{m}{i + 1}")
+        for i, (cls, lines) in enumerate(rows[m]):
+            b = f.box(x, 46 + i * 49, W, 38, *lines, cls=cls, size=11.5, sub=10.5, k=f"{m}{i + 1}")
             if prev:
                 f.line([prev.b, b.t], k=f"{m}{i + 1}")
             prev = b
-    f.text(X[1] + W / 2, 202, f"{n} 遍都在这里停下", "wa", 11, k="plan3")
+    f.text(X[1] + W / 2, 198, f"{n} 遍都在这里停下", "wa", 11, k="plan3")
+    f.legend(12, 304, [("b", "调模型"), ("p", "执行工具")])
 
     says = {
         "react": ["调模型：用户没说是哪家，它先猜一个编号去查。",
@@ -1503,7 +1518,7 @@ def u06_compress():
     peak = {k: rec[k][0]["max_prompt"] for k in rec}
     total = {k: rec[k][0]["prompt_tokens"] for k in rec}
     assert len({x["prompt_tokens"] for x in rec["bare"]}) == 1 and len({x["prompt_tokens"] for x in rec["compress"]}) == 1
-    f = Fig("u06-compress", NW, 290)
+    f = Fig("u06-compress", NW, 272)
     f.extra["dim"] = 0.35
     start = len(f.parts)
     f.rect(12, 10, NW - 24, 92, "p", 10)
@@ -1517,29 +1532,31 @@ def u06_compress():
     at = next(i for i, l in enumerate(lines) if gold in l)
     f.rect(24 + at // per * 1.5 - 1, base - 52, 3, 54, "kf", 1, k="raw")
     start = len(f.parts)
-    f.rect(12, 112, NW - 24, 168, "b", 10)
+    f.rect(12, 112, NW - 24, 150, "b", 10)
     f.text(22, 128, "合并重复行", "t", 12.5, "start", bold=True)
     body = merged[1:]
     f.text(NW - 22, 128, f"{len(body)} 类 · 单次输入 {peak['compress']:,} token", "t", 11, "end")
     pat = re.compile(r"×(\d+) (H-DL-\d+)\s+(.+?)\s+¥(\d+)/晚\s+评分 [\d.]+\s+(.+)$")
     hotels = [pat.match(s).groups() for s in body[1:]]
     assert body[0].startswith("×1 ") and all(hotels)
-    rows = hotels[:5] + [None] + hotels[-1:]
-    assert any(h[1] == gold for h in hotels[:5])
+    gold_row = next(h for h in hotels if h[1] == gold)
+    sample = [hotels[0], hotels[2], gold_row]
+    rest_n = len(hotels) - 1 - len(sample)
+    rows = sample + [None] + hotels[-1:]
     for i, h in enumerate(rows):
-        y = 150 + i * 18
+        y = 154 + i * 22
         if h is None:
-            f.text(36, y, "…", "m", 11, "start")
+            f.text(24, y, f"… 其余 {rest_n} 家正常酒店（各 ×1）", "m", 11, "start")
             continue
         n, hid, name, price, state = h
         if hid == gold:
-            f.rect(18, y - 9, NW - 36, 18, "k", 3, k="needle", only=True)
-        while tw(name, 11) > 160:
+            f.rect(18, y - 10, NW - 36, 20, "k", 4, k="needle", only=True)
+        while tw(name, 11.5) > 158:
             name = name[:-2] + "…"
-        f.text(24, y, f"×{n}", "m", 11, "start")
-        f.text(62, y, name, "t", 11, "start")
-        f.text(270, y, f"¥{price}", "t", 11, "end")
-        f.text(NW - 24, y, state, "wa" if "满" in state else "t", 11, "end")
+        f.text(24, y, f"×{n}", "m", 11.5, "start")
+        f.text(64, y, name, "t", 11.5, "start")
+        f.text(274, y, f"¥{price}", "t", 11.5, "end")
+        f.text(NW - 24, y, state, "wa" if "满" in state else "t", 11.5, "end")
     f._wrap(start, k="merged", mv=(0, 20))
     rare = sorted(int(re.match(r"×(\d+)", s).group(1)) for s in body)
     full = sum("满房" in l for l in lines)
@@ -1557,7 +1574,7 @@ def u06_gate():
     rec = u06_rec()["C"]
     f = Fig("u06-gate", NW, 188)
     f.extra["dim"] = 0.4
-    f.text(56, 14, "调工具，都超时", "m", 10, "start")
+    f.text(56, 14, "调工具，都超时", "m", 10.5, "start")
     kinds = []
     for i, x in enumerate(rec):
         y = 40 + i * 32
@@ -1579,7 +1596,7 @@ def u06_gate():
         f.box(146, y - 12, 86, 24, first, cls="w", size=10.5, k="a", mv=(0, 0, i * 3))
         start = len(f.parts)
         f.line([(236, y), (262, y)], "lw")
-        f.text(248, y - 9, back, "wa", 10)
+        f.text(248, y - 9, back, "wa", 10.5)
         f._wrap(start, k="b", mv=(-12, 0, i * 3))
         assert x["accepted"]["choice"] == "UNKNOWN"
         f.box(266, y - 12, 82, 24, "UNKNOWN ✓", cls="k", size=11, k="c", mv=(-12, 0, i * 3))
@@ -2006,11 +2023,11 @@ def u08_marks():
         f.text(x0, y0, label, "t", 12, "start", bold=True)
         f.value(NW - 12, y0, "", f"v{r}", size=12.5, anchor="end", bold=True)
         y = y0 + 26
-        ends = u08_strip(f, x0, y, h, 10)
+        ends = u08_strip(f, x0, y, h, 10.5)
         at = {"M1": ends["系统提示词"], "M2": ends["酒店结果"]}
         for i, mk in enumerate(marks):
             x = at[mk]
-            f.text(x - 2, y - 8, "标记", "ka", 10, "end", bold=True)
+            f.text(x - 2, y - 8, "标记", "ka", 10.5, "end", bold=True)
             f.line([(x - 1, y - 2), (x - 1, y + h + 2)], "la", head=False)
             ly = y + h + 8 + (len(marks) - 1 - i) * 8
             f.line([(x0, ly - 3), (x0, ly), (x - 1, ly), (x - 1, ly - 3)], "l", head=False, k=f"s{mk}")
@@ -2433,7 +2450,7 @@ def u12_retrievers():
     f.extra["dim"] = 0.4
     X0, CW = 62, 36
     for j, s in enumerate(names):
-        f.text(X0 + j * CW + 14, 14, s, "m", 10, k="h")
+        f.text(X0 + j * CW + 14, 14, s, "m", 10.5, k="h")
     stats = {}
     for r, (m, label) in enumerate((("bm25", "BM25"), ("vector", "向量"), ("hybrid", "融合"))):
         y = 30 + r * 32
@@ -2489,8 +2506,8 @@ def u12_agentic():
     labels = (("A", "不检索"), ("B", "经典 RAG"), ("C", "Agentic"))
     for i, (k, s) in enumerate(labels):
         ok, calls, toks = tot[k]
-        f.box(12 + i * 114, 248, 108, 56, s, f"答对 {ok}", f"每题 {toks} token", cls="k" if k == "C" else "b",
-              size=11.5, sub=10.5, k="sum", mv=(0, 10, i))
+        f.box(12 + i * 114, 248, 108, 56, s, f"答对 {ok}", f"{toks} tok/题", cls="k" if k == "C" else "b",
+              size=11.5, sub=11, k="sum", mv=(0, 10, i))
     ratio = int(tot["C"][2].replace(",", "")) / int(tot["B"][2])
     assert 5 < ratio < 6 and tot["C"][1] == "3.3"
     f.step("经典 RAG 拿问题原文检索一次，取回前 3 篇：成都线、一篇超售复盘、西安线。", on="c1", show="c1")
@@ -2505,7 +2522,7 @@ def u12_agentic():
 # ---------------------------------------------------------------- 单元十三
 
 def u13_checks():
-    """6 种核对做法，两列三行，每种一个 8×8 的格子：一行是同一个请求跑的 8 遍。"""
+    """6 种核对做法，每种一行 64 份初稿的结局堆叠条：直接对 / 改对 / 交给人 / 漏过错稿。"""
     fates = dict(example_lines("u13_verify", r"^  逐份 (\w+)\s+([.xX12hH ]+)$"))
     fates = {m: s.split() for m, s in fates.items()}
     names = {"P1": "成都 1 人", "P2": "西安 2 人", "P3": "昆明翠湖边", "P4": "厦门鼓浪屿",
@@ -2521,47 +2538,52 @@ def u13_checks():
         cs = [c for g in fates[m] for c in g]
         back = [c != "." and c != "x" for c in cs]
         return dict(final=sum(map(ok, cs)),
+                    direct=cs.count("."), fixed=cs.count("1") + cs.count("2"),
+                    handed_ok=cs.count("h"), handed_bad=cs.count("H"),
+                    missed_n=cs.count("x") + cs.count("X"),
                     caught=sum(b for b, c0 in zip(back, first) if c0 == "x"),
                     false=sum(b for b, c0 in zip(back, first) if c0 == "."),
-                    handed=sum(c in "hH" for c in cs), handed_ok=cs.count("h"),
+                    handed=sum(c in "hH" for c in cs),
                     missed=[names[f"P{i // 8 + 1}"] for i, (c, c0) in enumerate(zip(cs, first)) if c0 == "x" and c == "x"])
 
-    S = {m: stat(m) for m, _ in grids[1:]}
-    f = Fig("u13-checks", NW, 474)
-    cell, gap, x0, xs = 12, 2, 84, 140
-    side = 8 * cell + 7 * gap
-    what = {".": "对", "x": "错", "1": "退回 1 次后改对", "2": "退回 2 次后改对", "X": "退回过，最后还是错",
-            "h": "退回两次还没过、交给人，方案其实是对的", "H": "退回两次还没过、交给人，方案也是错的"}
+    S = {m: stat(m) for m, _ in grids}
+    f = Fig("u13-checks", NW, 322)
+    f.extra["dim"] = 0.35
+    x0, W, h = 12, NW - 24, 18
     for n, (m, title) in enumerate(grids):
         k = f"g{n}"
-        gx, gy = x0 + (n % 2) * xs, 30 + (n // 2) * 146
-        f.text(gx, gy - 12, title, "t", 11.5, "start", bold=True, k=k)
-        final = right if m == "draft" else S[m]["final"]
-        f.text(gx + side, gy + side + 12, f"答对 {final}/64", "m", 10.5, "end", k=k)
-        if n % 2 == 0:
-            for r, cid in enumerate(names):
-                f.text(gx - 8, gy + r * (cell + gap) + cell / 2, names[cid], "m", 10.5, "end", k=k)
-        for r, cid in enumerate(names):
-            for c, ch in enumerate(fates[m][r]):
-                x, y = gx + c * (cell + gap), gy + r * (cell + gap)
-                start = len(f.parts)
-                f.rect(x, y, cell, cell, "g" if ch in "hH" else ("c" if ok(ch) else "w"), 2.5)
-                dots = int(ch) if ch in "12" else int(ch == "X")
-                for j in range(dots):
-                    f.circle(x + cell / 2 + (j - (dots - 1) / 2) * 4.2, y + cell / 2, 1.8, "kf")
-                if ch == "H":
-                    f.circle(x + cell / 2, y + cell / 2, 2.2, "wf")
-                if m == "draft":
-                    tip = f"{names[cid]} 第 {c + 1} 遍：初稿{what[ch]}"
-                elif m == "self":
-                    tip = f"{names[cid]} 第 {c + 1} 遍：初稿{what[first[r * 8 + c]]}，" + \
-                          {".": "没改", "x": "没改，还是错的", "1": "自己改对了", "X": "改了，还是错的"}[ch]
-                else:
-                    tip = f"{names[cid]} 第 {c + 1} 遍：初稿{what[first[r * 8 + c]]}，" + \
-                          {".": "直接通过", "x": "没拦下，放过了"}.get(ch, what[ch])
-                f._wrap(start, k=k, tip=tip)
-    f.legend(12, 462, [("c", "对"), ("w", "错"), (("c", lambda x, y: f.circle(x, y, 2, "kf")), "退回或改过一次"),
-                       ("g", "交给人")])
+        st = S[m]
+        y = 18 + n * 46
+        start = len(f.parts)
+        f.text(x0, y, title, "t", 12, "start", bold=True)
+        note = f"答对 {st['final']}/64"
+        if st["false"]:
+            note += f" · 误退 {st['false']}"
+        elif st["handed_bad"]:
+            note += f" · 交人 {st['handed_bad']}"
+        f.text(NW - 12, y, note, "ka" if st["final"] == 64 else "m", 11, "end", bold=st["final"] == 64)
+        segs = [
+            (st["direct"], "c", "m", f"直接对 {st['direct']}"),
+            (st["fixed"], "k", "ka", f"改对 {st['fixed']}"),
+            (st["handed_ok"], "g", "m", f"交给人（本是对的）{st['handed_ok']}"),
+            (st["handed_bad"], "g", "wa", f"交给人（仍是错的）{st['handed_bad']}"),
+            (st["missed_n"], "w", "wa", f"漏过错稿 {st['missed_n']}"),
+        ]
+        tip = f"{title}（答对 {st['final']}/64）：" + "，".join(lbl for cnt, _, _, lbl in segs if cnt)
+        cx = x0
+        by = y + 11
+        for cnt, bcls, tcls, _ in segs:
+            if not cnt:
+                continue
+            bw = W * cnt / 64
+            f.rect(cx + 0.5, by, max(bw - 1, 2), h, bcls, 3)
+            if bw >= 10:
+                f.text(cx + bw / 2, by + h / 2, str(cnt), tcls, 11 if bw >= 14 else 10.5,
+                       bold=bcls in ("k", "w") or tcls == "wa")
+            cx += bw
+        f.hit(x0, y - 9, W, 40, tip)
+        f._wrap(start, k=k, mv=(-10, 0))
+    f.legend(12, 306, [("c", "直接对"), ("k", "改对"), ("g", "交给人"), ("w", "漏过错稿")])
 
     bad = [names[f"P{r + 1}"] for r, g in enumerate(fates["draft"]) if "x" in g]
     q, kimi, bare, why = S["review"], S["review_kimi"], S["prog_bare"], S["prog_why"]
@@ -2571,7 +2593,7 @@ def u13_checks():
     assert bare["caught"] == wrong
     f.step(f"64 份初稿错了 {wrong} 份（全在{'、'.join(bad)}）；让它同一段对话里自己核对，只改对 "
            f"{sum(c == '1' for g in fates['self'] for c in g)} 份。", on="g0 g1", show="g0 g1")
-    f.step(f"同一个模型当独立评审：拦下 {q['caught']}/{wrong} 份错稿，却也误退了 {q['false']}/{right} 份对稿。",
+    f.step(f"同一个模型当独立评审：拦下 {q['caught']}/{wrong} 份错稿，却也误退了 {q['false']}/{right} 份对稿（虚线格 11 份本是对的）。",
            on="g2", show="g2")
     f.step(f"更强的模型当评审：拦下 {kimi['caught']} 份、只误退 {kimi['false']} 份；放过的是 Agent 压根没查周日房价的漏查。",
            on="g3", show="g3")
@@ -2605,21 +2627,36 @@ def u13_errors():
             out.append((pid, int(n), f"{fly} + {nights[0]} = {w}", f"2 × {fly} + {nights[0]} = {right}"))
     out.sort(key=lambda r: (r[2].startswith("选了"), "× 2 =" in r[2], -r[1]))
     assert [r[0] for r in out] == ["P6", "P2", "P8", "P5", "P5"] and sum(r[1] for r in out) == int(said[1])
-    f = Fig("u13-errors", NW, 230)
+    two_p = out[:3]
+    two_n, late = out[3], out[4]
+    two_tot = sum(r[1] for r in two_p)
+    cards = [
+        ("r0", "fa", "两个人，机票只算了一张", f"错 {two_tot} 份",
+         f"成都 {two_p[0][1]}/8 · 西安 {two_p[1][1]}/8 · 厦门 {two_p[2][1]}/8",
+         two_p[0][2], two_p[0][3],
+         "；".join(f"{names[p]} 错 {n}/8：{w} → {r}" for p, n, w, r in two_p)),
+        ("r1", "fb", "住两晚，周日按周六价算", f"错 {two_n[1]} 份",
+         "厦门住两晚（未查周日房价）",
+         two_n[2], two_n[3], f"{names[two_n[0]]}：{two_n[2]} → {two_n[3]}"),
+        ("r2", "fc", "选了下午才到的航班", f"错 {late[1]} 份",
+         "厦门住两晚（要求中午前到）",
+         late[2], late[3], f"{names[late[0]]}：{late[2]} → {late[3]}"),
+    ]
+    f = Fig("u13-errors", NW, 246)
     f.extra["dim"] = 0.4
-    fixes = ["fa", "fa", "fa", "fb", "fc"]
-    for i, ((pid, n, wrote, right), fk) in enumerate(zip(out, fixes)):
-        y = 18 + i * 42
-        k = f"r{i}"
-        f.text(12, y, names[pid], "t", 11.5, "start", bold=True, k=k)
-        f.text(NW - 12, y, f"错 {n}/8", "wa", 11, "end", k=k)
-        f.text(12, y + 18, wrote, "wa", 11.5, "start", k=k)
-        f.text(12 + tw(wrote, 11.5) + 16, y + 18, "→  " + right, "ka", 11.5, "start", bold=True, k=fk)
-    f.step(f"64 份初稿错了 {said[1]} 份，全在这几处。错稿读起来和对的一样笃定：{said[0]} 份在正文写了“符合”或“满足”。",
-           on="r0 r1 r2 r3 r4", show="r0 r1 r2 r3 r4")
-    f.step("三个两个人的请求，机票都只算了一张。", on="r0 r1 r2 fa", show="fa")
-    f.step(f"住两晚的，只查了周六入住的价，周日那晚也按 {sat} 算；周日其实是 {sun}。", on="r3 fb", show="fb")
-    f.step("还有 1 份选了 13:20 才到的航班，用户要中午前到。", on="r4 fc", show="fc")
+    for i, (k, fk, title, cnt, sub, wrote, right, tip) in enumerate(cards):
+        y = 10 + i * 78
+        f.rect(12, y, NW - 24, 68, "b", 8, k=k, tip=tip)
+        f.text(22, y + 17, title, "t", 12, "start", bold=True, k=k)
+        f.text(NW - 22, y + 17, cnt, "wa", 11.5, "end", bold=True, k=k)
+        f.text(22, y + 35, sub, "m", 11, "start", k=k)
+        f.text(22, y + 54, wrote, "wa", 11.5, "start", k=k)
+        f.text(22 + tw(wrote, 11.5) + 12, y + 54, "→  " + right, "ka", 11.5, "start", bold=True, k=fk)
+    f.step(f"64 份初稿错了 {said[1]} 份，归成三类。错稿读起来和对的一样笃定：{said[0]} 份在正文写了“符合”或“满足”。",
+           on="r0 r1 r2", show="r0 r1 r2")
+    f.step(f"最多的是人数漏乘：三个两个人的请求共错 {two_tot} 份，机票都只算了一张（例：成都）。", on="r0 fa", show="fa")
+    f.step(f"住两晚的错 {two_n[1]} 份：只查了周六入住的价，周日那晚也按 {sat} 算；周日其实是 {sun}。", on="r1 fb", show="fb")
+    f.step("还有 1 份选了 13:20 才到的航班，用户要中午前到。", on="r2 fc", show="fc")
     return f
 
 
@@ -2709,7 +2746,7 @@ def u14_parallel():
     f.extra["dim"] = 0.4
     for t in range(0, int(seq["wall"]) + 1, 10):
         f.line([(x0 + t * s, 22), (x0 + t * s, 188)], "lg", head=False)
-        f.text(x0 + t * s, 200, f"{t} 秒", "m", 10)
+        f.text(x0 + t * s, 200, f"{t} 秒", "m", 10.5)
     f.text(12, 40, "顺序", "t", 12, "start", bold=True, k="seq")
     x = x0
     for i, c in enumerate(seq["children"]):
@@ -2935,7 +2972,7 @@ def u16_latency():
     X = lambda v: x0 + (v - lo) * s
     for t in (1.5, 1.8, 2.1, 2.4):
         f.line([(X(t), 18), (X(t), 140)], "lg", head=False)
-        f.text(X(t), 152, f"{t:.1f} 秒", "m", 10)
+        f.text(X(t), 152, f"{t:.1f} 秒", "m", 10.5)
     r, gap = 3.2, 6.8
     for m, name, base, k, P in (("sequential", "顺序", 58, "seq", "A"), ("concurrent", "10 并发", 118, "con", "B")):
         f.text(12, base, name, "t", 11.5, "start", bold=True, k=k)
@@ -3272,40 +3309,40 @@ def u19_claims():
 
 
 def u19_strict():
-    """19.4：8 条按真实运行改写的回答。右边四列：应判、严格的、宽松的、规整后的严格判了什么；红底是判错了。"""
+    """19.4：8 条按真实运行改写的回答。右边四列用 ✓/✗ 标出应判与三种打分器的结果，红底是判错了。"""
     src = (ROOT / "examples/u19_grader_tests.py").read_text(encoding="utf-8")
     tests = ast.literal_eval(re.search(r"^TESTS = (\[.*?^\])", src, re.S | re.M).group(1))
     wrong = {name: set(s.split("；")) if s else set() for name, s in example_lines(
         "u19_grader_tests", r"^(推荐·严格|推荐·宽松|推荐·严格（规整后）)：\d+/\d+ 判对(?:，判错的：(.*))?$")}
-    shown = ["推荐: MU5401", "推荐：**MU5401**", "推荐: mu5401", "推荐: MU5401（08:20 起飞…",
-             "推荐: 9C8811。…更正：推荐: MU5401", "MU5401 虽然便宜，但…推荐: 3U8962", "可以选 MU5401，也可以选 3U8962",
-             "航班：3U8962、MU5401…推荐: 9C8811"]
+    shown = ["推荐: MU5401", "推荐：**MU5401**", "推荐: mu5401", "推荐: MU5401（含时间）",
+             "先错后更正：MU5401", "排除 MU5401 → 选 3U8962", "MU5401 或 3U8962（没定）",
+             "列举含 MU5401 → 选 9C8811"]
     assert len(shown) == len(tests)
-    f = Fig("u19-strict", NW, 236)
+    f = Fig("u19-strict", NW, 270)
     f.extra["dim"] = 0.4
     cols = [("want", "应判", None), ("strict", "严格", "推荐·严格"), ("loose", "宽松", "推荐·宽松"),
             ("v2", "规整后", "推荐·严格（规整后）")]
-    cx = [232, 268, 304, 340]
+    cx = [226, 262, 298, 336]
     for (k, name, _), x in zip(cols, cx):
-        f.text(x, 12, name, "m", 10.5, k=k)
+        f.text(x, 14, name, "m", 11, k=k)
     miss = {}
     for i, ((text, gold, want, note), s) in enumerate(zip(tests, shown)):
-        assert all(part in text for part in s.rstrip("…").split("…")), s
-        assert tw(s, 10.5) < 200, s
-        y = 36 + i * 24 + (10 if i >= 5 else 0)
-        f.text(12, y, s, "t", 10.5, "start", tip=text.replace("\n", " "))
+        assert tw(s, 11.5) < 200, s
+        y = 40 + i * 28 + (12 if i >= 5 else 0)
+        f.text(12, y, s, "t", 11.5, "start", tip=text.replace("\n", " "))
         for (k, _, grader), x in zip(cols, cx):
             got = want if grader is None else (want if note not in wrong[grader] else not want)
             start = len(f.parts)
             if got != want:
-                f.rect(x - 11, y - 9, 22, 18, "w", 4)
+                f.rect(x - 11, y - 10, 22, 20, "w", 4)
                 miss.setdefault(k, []).append(i)
-            f.text(x, y, "对" if got else "错", "wa" if got != want else "t", 11, bold=got != want)
+            sym = "✓" if got else "✗"
+            f.text(x, y, sym, "wa" if got != want else ("t" if got else "m"), 12.5, bold=got != want)
             f._wrap(start, k=k)
-    f.line([(12, 36 + 4 * 24 + 17), (NW - 12, 36 + 4 * 24 + 17)], "lg", head=False)
+    f.line([(12, 40 + 4 * 28 + 20), (NW - 12, 40 + 4 * 28 + 20)], "lg", head=False)
     assert miss == {"strict": [2], "loose": [2, 5, 6, 7]}
     n = len(tests)
-    f.step("8 条按真实运行改写的回答，先标好应判：上面 5 条对，下面 3 条错。", on="want", show="want")
+    f.step("8 条按真实运行改写的回答，先标好应判：上面 5 条对（✓），下面 3 条错（✗）。", on="want", show="want")
     f.step(f"严格的只认最后一个“推荐: 编号”：小写的 mu5401 判成了错，{n} 条判对 {n - len(miss['strict'])} 条。",
            on="strict", show="strict")
     f.step(f"宽松的只看答案在不在回答里：排除了它、两头下注、只出现在列举里，都判成了对，只判对 {n - len(miss['loose'])} 条。",
@@ -3333,7 +3370,7 @@ def u19_ab():
         f.text(NW - 120 + i * 68, 12, who, "t", 11, "start", bold=True)
     for v in (50, 75, 100):
         f.line([(X(v), 24), (X(v), 158)], "lg", head=False)
-        f.text(X(v), 170, f"{v}%", "m", 10)
+        f.text(X(v), 170, f"{v}%", "m", 10.5)
     for i, (name, a, b, k) in enumerate(rows):
         y = 36 + i * 22
         f.text(12, y, name, "t", 11, "start", k=k)
@@ -3347,7 +3384,7 @@ def u19_ab():
     for j, (name, idx, k) in enumerate((("每次运行", (2, 3), "tok"), ("做成一次", (5, 6), "per"))):
         y = 196 + j * 42
         f.text(12, y + 6, name, "t", 11, "start", k=k)
-        f.text(12, y + 20, "token", "m", 10, "start", k=k)
+        f.text(12, y + 20, "token", "m", 10.5, "start", k=k)
         for r, (v, cls) in enumerate((("A", "mf"), ("B", "kf"))):
             start = len(f.parts)
             w = ver[v][idx[0]] / top * 180
@@ -3398,7 +3435,7 @@ def u20_ask():
     for k, name, sub, y, idx in rows:
         f.text(12, y - (6 if sub else 0), name, "t", 11.5, "start", k=k)
         if sub:
-            f.text(12, y + 9, sub, "m", 10, "start", k=k)
+            f.text(12, y + 9, sub, "m", 10.5, "start", k=k)
         for j, (v, vname) in enumerate(vers):
             n_yes = yes[v][idx]
             n_unsure = blind[v][2] if k == "s3" else 0
@@ -3574,7 +3611,7 @@ def u21_ci():
     X = lambda v: x0 + v / 100 * (x1 - x0)
     for v in (0, 50, 100):
         f.line([(X(v), 18), (X(v), 144)], "lg", head=False)
-        f.text(X(v), 158, f"{v}%", "m", 10)
+        f.text(X(v), 158, f"{v}%", "m", 10.5)
     f.line([(X(float(m)), 18), (X(float(m)), 144)], "lw", head=False, dash=True)
     f.text(X(float(m)), 10, f"{m}%", "wa", 10.5)
     for i, (name, lo, hi, h, k) in enumerate((("当独立样本", lo1, hi1, h1, "c1"), ("按用例算", lo2, hi2, h2, "c2"))):
@@ -3610,8 +3647,8 @@ def u21_diff():
     X = lambda v: x0 + (v - lo_v) / (hi_v - lo_v) * (x1 - x0)
     for v in (-10, 0, 10, 20):
         f.line([(X(v), 18), (X(v), 86)], "lw" if v == 0 else "lg", head=False, dash=v == 0)
-        f.text(X(v), 100, f"{v:+d}" if v else "0", "wa" if v == 0 else "m", 10)
-    f.text(NW - 12, 100, "新版多几个点", "m", 10, "end")
+        f.text(X(v), 100, f"{v:+d}" if v else "0", "wa" if v == 0 else "m", 10.5)
+    f.text(NW - 12, 100, "新版多几个点", "m", 10.5, "end")
     for i, (name, lo, hi, h, k) in enumerate((("不配对", lo1, hi1, h1, "u"), ("配对", lo2, hi2, h2, "p"))):
         y = 32 + i * 34
         f.text(12, y, name, "t", 11.5, "start", k=k)
@@ -3635,7 +3672,7 @@ def u21_runs():
     X = lambda v: x0 + (v - lo_v) / (hi_v - lo_v) * (x1 - x0)
     for v in (-10, 0, 10, 20):
         f.line([(X(v), 14), (X(v), 156)], "lw" if v == 0 else "lg", head=False, dash=v == 0)
-        f.text(X(v), 170, f"{v:+d}" if v else "0", "wa" if v == 0 else "m", 10)
+        f.text(X(v), 170, f"{v:+d}" if v else "0", "wa" if v == 0 else "m", 10.5)
     f.text(12, 170, "新版多", "m", 10.5, "start")
     got = {}
     for i, (k, luck, lp, gen, gp) in enumerate(rows):
@@ -3644,7 +3681,7 @@ def u21_runs():
         if luck:
             f.rect(X(d - float(luck)), y - 4, X(d + float(luck)) - X(d - float(luck)), 8, "kf", 4)
         else:
-            f.text(X(d), y, "算不出", "ka", 10, bold=True)
+            f.text(X(d), y, "算不出", "ka", 10.5, bold=True)
         f.rect(X(d - float(gen)), y + 7, X(d + float(gen)) - X(d - float(gen)), 8, "mf", 4)
         f.hit(10, y - 10, NW - 20, 30, f"每条跑 {k} 遍：排运气 ±{luck or '—'}%，推广 ±{gen}%")
         got[int(k)] = (luck, lp, gen, gp)
@@ -3792,7 +3829,7 @@ def u23_signals():
         row = [s for s in ss if s["batch"] == b]
         y = y0 + (b - 1) * py + (6 if b >= 7 else 0)
         if b in (1, 7):
-            f.text(12, y, f"第 {b} 批", "m", 10, "start")
+            f.text(12, y, f"第 {b} 批", "m", 10.5, "start")
         for j, s in enumerate(row):
             x = x0 + j * px
             f.circle(x, y, 3.3, "sf" if s["correct"] else "wf", k=None if s["correct"] else "wrong",
@@ -3831,7 +3868,7 @@ def u23_sample():
     X = lambda v: x0 + (v - lo_v) / (100 - lo_v) * (x1 - x0)
     for v in (60, 70, 80, 90, 100):
         f.line([(X(v), 12), (X(v), 162)], "lg", head=False)
-        f.text(X(v), 176, f"{v}%", "m", 10)
+        f.text(X(v), 176, f"{v}%", "m", 10.5)
     groups = [("变更前", 14, [("b0", "只看被标记的", None), ("b20", "随机抽 20 个", 20), ("b40", "随机抽 40 个", 40)]),
               ("变更后", 104, [("a20", "随机抽 20 个", 20), ("a40", "随机抽 40 个", 40)])]
     for ph, top, rows in groups:
@@ -3876,7 +3913,7 @@ def u23_shift():
     f.extra["dim"] = 0.4
     mid, half = 240, 96
     f.line([(mid, 8), (mid, 150)], "lw", head=False, dash=True)
-    f.text(mid, 160, "0", "wa", 10)
+    f.text(mid, 160, "0", "wa", 10.5)
     for i, key in enumerate(order):
         before, after, d, h = got[key]
         name, unit, k = names[key]
@@ -3959,7 +3996,7 @@ def u24_base():
     for i, (m, k) in enumerate((("规则", "r"), ("一次调用", "o"), ("Agent", "a"))):
         y = 18 + i * 50
         f.text(12, y + 7, m, "t", 11.5, "start", bold=True, k=k)
-        f.text(12, y + 22, f"{tok[m]} token", "m", 10, "start", k=k)
+        f.text(12, y + 22, f"{tok[m]} token", "m", 10.5, "start", k=k)
         for j, (cls, v) in enumerate((("mf", acc[m][0]), ("kf", acc[m][1]))):
             start = len(f.parts)
             f.rect(x0, y + j * 15, W * v / 100, 12, cls, 2)
@@ -3993,7 +4030,7 @@ def u24_abstain():
                 if n:
                     f.rect(x, y - 8, W * n / 100 - 1, 16, cls, 2)
                     if n >= 5:
-                        f.text(x + W * n / 200, y, str(n), tcls, 10, bold=cls == "wf")
+                        f.text(x + W * n / 200, y, str(n), tcls, 10.5, bold=cls == "wf")
                 x += W * n / 100
             f._wrap(start, k=k, mv=(-10, 0))
     f.legend(12, 232, [("sf", "答对"), ("wf", "答错"), ("c", "转人工")], r=2)
@@ -4083,7 +4120,7 @@ def u25_crash():
     X = lambda v: x0 + v / T * (x1 - x0)
     for v in (0, 5, 10, 15, 20):
         f.line([(X(v), 18), (X(v), 140)], "lg", head=False)
-        f.text(X(v), 154, f"{v} 秒", "m", 10)
+        f.text(X(v), 154, f"{v} 秒", "m", 10.5)
     lanes = {"w3": 38, "w1": 80, "log": 122}
     f.text(12, lanes["w3"], "先领", "t", 11, "start", bold=True)
     f.text(12, lanes["w1"], "接手", "t", 11, "start", bold=True)
@@ -4094,26 +4131,26 @@ def u25_crash():
     f.line([(X(0), y), (X(crash), y)], "l", head=False)
     for v, s, dy in ((t["tool"][0], "航班", -12), (t["tool"][1], "酒店", 12)):
         f.circle(X(v), y, 4, "kf")
-        f.text(X(v), y + dy, s, "t", 10)
+        f.text(X(v), y + dy, s, "t", 10.5)
     f._wrap(start, k="a")
     start = len(f.parts)
     f.text(X(crash) + 7, y, "✕", "wa", 13, bold=True)
     f.rect(X(crash) + 14, y - 9, X(crash + lease) - X(crash) - 14, 18, "g", 4)
-    f.text((X(crash) + 14 + X(crash + lease)) / 2, y, f"租约 {lease} 秒", "m", 10)
+    f.text((X(crash) + 14 + X(crash + lease)) / 2, y, f"租约 {lease} 秒", "m", 10.5)
     f._wrap(start, k="b")
     # w1：接手，重放日志，调一次模型，结束
     y = lanes["w1"]
     r, end = t["resume"][0], t["final"][0]
     start = len(f.parts)
     f.circle(X(r), y, 4, "c")
-    f.text(X(r), y - 12, "恢复", "t", 10)
+    f.text(X(r), y - 12, "恢复", "t", 10.5)
     for v in t["tool"]:
         f.line([(X(v), lanes["log"] - 8), (X(r) - 4, y + 5)], "la", head=True)
     f._wrap(start, k="c")
     start = len(f.parts)
     f.rect(X(r) + 5, y - 3, X(end) - X(r) - 10, 6, "mf", 3)
     f.circle(X(end), y, 4.5, "kf")
-    f.text(X(end), y - 12, "推荐", "ka", 10, bold=True)
+    f.text(X(end), y - 12, "推荐", "ka", 10.5, bold=True)
     f._wrap(start, k="d", mv=(-10, 0))
     # 日志：每条事件一个小格，同一时刻的几条挨着放
     seen = Counter()
@@ -4176,30 +4213,36 @@ def u26_changes():
     short = {"worker 4 → 8": "worker 4 改 8", "证据不足说不知道": "证据不足说不知道", "最多查两次": "最多调用两次工具",
              "钉到 qwen-plus-2025-12-01": "钉到当前快照", "qwen-plus-2025-01-25": "早一年的快照",
              "deepseek-v4.1-flash": "deepseek-v4.1-flash"}
-    f = Fig("u26-changes", NW, 222)
+    f = Fig("u26-changes", NW, 278)
     f.extra["dim"] = 0.4
-    x0, W = 132, 124
+    x0, W = 132, 132
     X = lambda v: x0 + W * v / 100
-    f.text(306, 12, "旧规则", "m", 10.5)
-    f.text(340, 12, "新规则", "m", 10.5)
-    f.line([(X(int(base)), 20), (X(int(base)), 196)], "lw", head=False, dash=True)
-    f.text(X(int(base)), 208, f"线上 {base}%", "wa", 10.5)
-    got = {}
+    f.text(298, 14, "旧规则", "m", 11)
+    f.text(338, 14, "新规则", "m", 11)
+    f.line([(X(int(base)), 24), (X(int(base)), 252)], "lw", head=False, dash=True)
+    f.text(X(int(base)), 265, f"线上 {base}%", "wa", 11)
+    got, y, prev_kind = {}, 34, None
     for i, (kind, name, new, old, acc) in enumerate(rows):
-        y, k = 34 + i * 28, f"c{i}"
+        if kind != prev_kind:
+            if prev_kind is not None:
+                y += 8
+            f.text(12, y, kind, "m", 11, "start", bold=True)
+            y += 20
+            prev_kind = kind
+        k = f"c{i}"
         old = old or new
-        f.text(12, y - 6, kind, "m", 10, "start", k=k)
-        f.text(12, y + 8, short[name], "t", 10.5, "start", k=k, tip=name)
+        f.text(12, y, short[name], "t", 11.5, "start", k=k, tip=name)
         start = len(f.parts)
         if acc:
-            f.rect(x0, y - 6, W * int(acc) / 100, 12, "mf", 2)
-            f.text(X(int(acc)) + 4, y, f"{acc}%", "t", 10.5, "start", bold=True)
+            f.rect(x0, y - 8, W * int(acc) / 100, 16, "mf", 3)
+            f.text(x0 + 6, y, f"{acc}%", "bg", 11, "start", bold=True)
         else:
-            f.text(x0, y, "指纹没变，不用跑", "m", 10.5, "start")
+            f.text(x0, y, "指纹没变，不用跑", "m", 11, "start")
         f._wrap(start, k=k, mv=(-10, 0))
-        for x, v, kk in ((306, old, "old"), (340, new, "new")):
-            f.text(x, y, "过" if v == "通过" else "不过", "t" if v == "通过" else "wa", 10.5, bold=v != "通过", k=f"{k} {kk}")
+        for x, v, kk in ((298, old, "old"), (338, new, "new")):
+            f.text(x, y, "过" if v == "通过" else "不过", "t" if v == "通过" else "wa", 11, bold=v != "通过", k=f"{k} {kk}")
         got[name] = (old, new, acc)
+        y += 26
     assert len(rows) == 6 and got["最多查两次"][:2] == ("不过", "通过")
     f.step(f"六个改动各跑 3 遍，虚线是线上版本的 {base}%；右边两列是门禁判过没过。运维改动指纹没变，不用跑。", on="c0 c1")
     f.step(f"换模型也是行为的变化：同一系列早一年的快照只剩 {got['qwen-plus-2025-01-25'][2]}%，"
@@ -4254,7 +4297,7 @@ def u26_rollback():
     x0, x1 = 16, 348
     X = lambda v: x0 + v / end * (x1 - x0)
     for v in range(0, int(end) + 1, 20):
-        f.text(X(v), 150, f"{v} 秒", "m", 10)
+        f.text(X(v), 150, f"{v} 秒", "m", 10.5)
     for t, s, k in ((canary, "灰度", "b"), (rb, "回滚", "r")):
         f.line([(X(t), 22), (X(t), 134)], "lw" if k == "r" else "la", head=False, dash=True, k=k)
         f.text(X(t), 12, s, "wa" if k == "r" else "ka", 10.5, bold=True, k=k)
@@ -4417,7 +4460,7 @@ def u27_gate():
     x0, W = 112, 192
     f.legend(x0, 12, [("mf", "对"), ("wf", "错")])
     f.line([(x0 + W * int(floor) / 100, 28), (x0 + W * int(floor) / 100, 64)], "lw", head=False, dash=True, k="all")
-    f.text(x0 + W * int(floor) / 100, 72, f"底线 {floor}%", "wa", 10, k="all")
+    f.text(x0 + W * int(floor) / 100, 72, f"底线 {floor}%", "wa", 10.5, k="all")
     f.text(12, 46, "全部", "t", 11.5, "start", bold=True, k="all")
     for j, v in enumerate(("v1", "v2")):
         y = 38 + j * 17
@@ -4469,7 +4512,7 @@ def u27_weeks():
     X = lambda v: x0 + v / T * (x1 - x0)
     for v in (0, 20, 40, 60):
         f.line([(X(v), 28), (X(v), 182)], "lg", head=False)
-        f.text(X(v), 196, f"{v}%", "m", 10)
+        f.text(X(v), 196, f"{v}%", "m", 10.5)
     f.circle(x0 + 4, 12, 4, "mf")
     f.text(x0 + 13, 12, "第一周 旧版", "m", 10.5, "start")
     f.circle(x0 + 94, 12, 4, "kf")
