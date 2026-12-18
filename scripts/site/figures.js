@@ -134,8 +134,10 @@
       for (const x of rows) {
         const ww = x.wrong * r * scale, aw = x.abst * scale, top = cost(x) === best[x.panel];
         x.w.setAttribute("width", ww.toFixed(1));
+        x.w.style.display = ww > 0 ? "" : "none";
         x.a.setAttribute("x", (s.x0 + ww).toFixed(1));
         x.a.setAttribute("width", aw.toFixed(1));
+        x.a.style.display = aw > 0 ? "" : "none";
         x.v.setAttribute("x", (s.x0 + ww + aw + 6).toFixed(1));
         x.v.textContent = fmt(cost(x));
         x.v.setAttribute("class", top ? "ka" : "m");
@@ -283,8 +285,10 @@
       q("lbl").textContent = `${n} 轮 · ${noisy ? "刷屏" : "精简"} · 缓存${cached ? "开" : "关"}`;
       q("cost").textContent = `¥${cost.toFixed(4)}`;
       q("nums").textContent = `累计输入 ${totIn.toLocaleString("en-US")} · 输出 ${totOut.toLocaleString("en-US")}（输入占 ${Math.round(totIn / (totIn + totOut) * 100)}%）`;
-      const ratio = n > 1 ? (totIn / (n * base)).toFixed(1) : "1.0";
-      caption(`跑 ${n} 轮（每轮工具返回 ${tool.toLocaleString("en-US")} token）：累计输入 ${totIn.toLocaleString("en-US")} token（是首轮底数的 ${ratio} 倍），`
+      const noHist = n * base;
+      const ratio = n > 1 ? (totIn / noHist).toFixed(1) : "1.0";
+      caption(`跑 ${n} 轮（每轮工具返回 ${tool.toLocaleString("en-US")} token）：若不叠历史 ${n} 轮只需 ${noHist.toLocaleString("en-US")} token，`
+        + `每轮重发历史后累计输入涨到 ${totIn.toLocaleString("en-US")}（${ratio} 倍），`
         + (cached && hitIn ? `80% 前缀命中缓存后估算 ¥${cost.toFixed(4)}。` : `未命中缓存估算 ¥${cost.toFixed(4)}。`));
     }
     turns.input.addEventListener("input", draw);
@@ -312,9 +316,13 @@
       q("pow-bar").setAttribute("width", (powK / 100 * s.w).toFixed(1));
       q("atk-val").textContent = `${atK.toFixed(1)}%`;
       q("pow-val").textContent = `${powK.toFixed(1)}%`;
-      q("atk-lbl").textContent = `pass@${k}（至少对一次）`;
-      q("pow-lbl").textContent = `pass^${k}（${k} 次全对）`;
-      caption(`单道题成功率 ${Math.round(p * 100)}% 时，试 ${k} 次至少对一次是 ${atK.toFixed(1)}%，但 ${k} 次全对降到 ${powK.toFixed(1)}%（相差 ${(atK - powK).toFixed(1)} 个百分点）。`);
+      const pPct = Math.round(p * 100);
+      const pDec = (p).toFixed(2).replace(/0$/, ""), qDec = (1 - p).toFixed(2).replace(/0$/, "");
+      q("atk-lbl").textContent = `pass@${k} = 1−${qDec}^${k}（至少对一次）`;
+      q("pow-lbl").textContent = `pass^${k} = ${pDec}^${k}（${k} 次全对）`;
+      const ttl = q("title");
+      if (ttl) ttl.textContent = `互动直觉（独立于上表）：单题 ${pPct}%，试 ${k} 次`;
+      caption(`单道题成功率 ${pPct}% 时，试 ${k} 次至少对一次是 ${atK.toFixed(1)}%，但 ${k} 次全对降到 ${powK.toFixed(1)}%（相差 ${(atK - powK).toFixed(1)} 个百分点）。`);
     }
     cp.input.addEventListener("input", draw);
     ck.input.addEventListener("input", draw);
@@ -345,10 +353,14 @@
       }
       q("gen-bar").setAttribute("width", (clamp(gen) / s.max * s.w).toFixed(1));
       q("gen-val").textContent = `±${gen.toFixed(1)}%`;
-      q("split").textContent = "单个版本的答对率区间";
+      q("split").textContent = `当前选中：${N} 题 × ${R} 遍（总计 ${N * R} 次调用）`;
+      for (const rEl of svg.querySelectorAll("[data-split]")) {
+        const hit = rEl.dataset.split === `${N}x${R}`;
+        rEl.setAttribute("class", hit ? "k" : "p");
+      }
       caption(luck != null
-        ? "总调用次数相同，题目越多，估计新题表现的区间越窄。"
-        : "每题只跑一遍，无法从重复运行中估计同一题的波动。");
+        ? `${N} 题×${R} 遍：运行波动 ±${luck.toFixed(1)}%，换一批题 ±${gen.toFixed(1)}%。总调用相同，题越多，“换一批题”区间越窄。`
+        : `${N} 题×1 遍：换一批题区间最窄（±${gen.toFixed(1)}%），但每题只跑一遍，算不出同一题的运行波动。`);
     }
     sp.input.addEventListener("input", draw);
     draw();

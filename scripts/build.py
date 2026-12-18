@@ -94,9 +94,12 @@ class Unit:
     name: str = ""            # 「单元三」后面的完整标题
     short: str = ""           # 冒号前的部分，用在导航和翻页
     part: str | None = None
-    sections: list = field(default_factory=list)   # 导航里的二级标题 [(id, html)]
+    thesis: str = ""          # 单元开篇第一段核心句（给路线图抽屉用）
+    sections: list = field(default_factory=list)   # 导航里的二级标题 [(id, no, html)]
+    sec_meta: list = field(default_factory=list)   # [(id, key, no, html, mins)]
     cost: dict = field(default_factory=dict)       # 导航里每一节的 id -> [字数, 图的步数]
     body: str = ""
+    chars: int = 0            # 单元可见正文估字数（不含折叠块和末尾收起区）
 
 
 class Book:
@@ -395,8 +398,17 @@ def load():
         h1 = re.search(r"^# 单元\S+ (.+)$", md, re.M)
         assert h1, f"{f.name} 的一级标题要写成「# 单元X 标题」"
         name = plain(h1.group(1).strip())
+        body_lines = md[h1.end():].lstrip("\n").split("\n")
+        thesis_buf = []
+        for ln in body_lines:
+            if not ln.strip() or BLOCK_START.match(ln):
+                if thesis_buf:
+                    break
+                continue
+            thesis_buf.append(ln)
+        thesis = join_lines(thesis_buf) if thesis_buf else ""
         units.append(Unit(f.name, f"u{f.name[:2]}", md, num=int(f.name[:2]), name=name,
-                          short=name.split("：")[0], part=part_of.get(f.name)))
+                          short=name.split("：")[0], part=part_of.get(f.name), thesis=thesis))
     return units, intro
 
 
@@ -411,8 +423,20 @@ def render_units(units, intro, book):
         r = Renderer(book, u.uid, u.num)
         body = r.render(u.md)
         u.sections, u.cost = r.sections, r.cost
+        if u.num:
+            # 统计单元可见主干字数（正文开头到「小结」前 + 「小结」，不含折叠的「深入一层」和收起的末尾块）
+            main_md = re.split(r"^## (?:做项目时|面试常问|自测|延伸阅读)\b", u.md, maxsplit=1, flags=re.M)[0]
+            main_md = re.sub(r"^###+ 深入一层（可跳过）.*?(?=^## |^### |\Z)", "", main_md, flags=re.M | re.S)
+            main_md = re.sub(r"\]\([^)]*\)", "]", main_md)
+            raw_chars = len(re.sub(r"[\s|*`#>:\-]", "", main_md))
+            u.chars = max(100, round(raw_chars / 100) * 100)
+            total_min = sum(minutes(*u.cost[hid]) for hid, _, _ in u.sections)
+            part_span = f'<span>{esc(u.part)}</span>' if u.part else ""
+            meta = f'<div class="unit-meta">{part_span}<span>约 {u.chars:,} 字</span><span>约 {total_min} 分钟</span></div>'
+            body = body.replace("</h1>", f"</h1>\n{meta}", 1)
         prev, nxt = units[k - 1] if k else None, units[k + 1] if k + 1 < len(units) else None
-        page = lambda v, cls: (f'<a class="{cls}" href="#{v.uid}" title="{esc(v.name)}">'
+        key_hint = {"prev": "（[）", "next": "（]）"}
+        page = lambda v, cls: (f'<a class="{cls}" href="#{v.uid}" title="{esc(v.name)}{key_hint[cls]}">'
                                f'{f"<span class=n>{v.num}</span>" if v.num else ""}{esc(v.short)}</a>')
         pager = (page(prev, "prev") if prev else "") + (page(nxt, "next") if nxt else "")
         label = f"{u.num} {u.short}" if u.num else u.short
@@ -425,26 +449,282 @@ def minutes(chars, steps):
     return max(1, round(chars / CPM + steps * STEP / 60))
 
 
-def render_nav(units):
-    """单元和小节的右边是估计的阅读时间；app.js 把读过的小节换成勾，单元只算还没读的。"""
-    out, last = [], None
+# 目标阅读路线：(id, 按钮短名, 单元列表或 None 表示全书, 提示文案)
+TRACKS = [
+    ("all", "全部", None, "全书 30 个单元，按顺序读完"),
+    ("build", "搭建", [f"u{i:02d}" for i in range(1, 17)], "第一、二部分（01–16）：从调 API 到搭好工程机制"),
+    ("eval", "评测上线", ["u02", "u04", "u16"] + [f"u{i:02d}" for i in range(17, 28)],
+     "02、04、16 + 第三、四部分：专注评测体系与发布上线"),
+    ("interview", "面试", [f"u{i:02d}" for i in range(1, 8)] + ["u17", "u28", "u29", "u30"],
+     "第一部分 + 单元 17 + 第五部分：面向技术面试"),
+]
+
+
+def assign_sec_meta(units):
+    """为每个单元的小节分配稳定的进度键（优先小节号）与估读分钟数，导航和路线图共用。"""
+    seen = set()
     for u in units:
+        extra, meta = 0, []
+        for hid, no, text in u.sections:
+            m = minutes(*u.cost[hid])
+            if u.num:
+                key = no or f"{u.uid}:s{extra}"
+                if not no:
+                    extra += 1
+                assert key not in seen, f"重复的小节键：{key}"
+                seen.add(key)
+            else:
+                key = ""
+            meta.append((hid, key, no, text, m))
+        u.sec_meta = meta
+
+
+def render_nav(units):
+    """左侧目录只展示编号、标题和极简已读勾选状态；时长保留在 data-min 供进度统计与停留判定，不堆在目录右侧。"""
+    out, last = [], None
+    for idx, u in enumerate(units):
         if u.part != last:
             last = u.part
             if u.part:
                 out.append(f'<div class="group">{esc(u.part)}</div>')
-        num = u.num or ""
-        mins = {hid: minutes(*u.cost[hid]) for hid, _, _ in u.sections}
-        total = f'<span class="t">{sum(mins.values())} 分钟</span>' if u.num and mins else ""
+        num = str(u.num) if u.num else '<svg class="i" aria-hidden="true"><use href="#i-book"/></svg>'
+        mark = '<span class="t"></span>' if u.num and u.sec_meta else ""
         out.append(f'<a class="u" href="#{u.uid}" data-unit="{u.uid}" title="{esc(u.name)}">'
-                   f'<span class="n">{num}</span><span>{esc(u.short)}</span>{total}</a>')
-        if u.sections:
-            links = "".join(f'<li><a href="#{hid}" data-min="{mins[hid]}">'
-                            f'{f"<span class=n>{no}</span>" if no else ""}<span>{text}</span>'
-                            f'{f"<span class=t>{mins[hid]} 分钟</span>" if u.num else ""}</a></li>'
-                            for hid, no, text in u.sections)
-            out.append(f'<ol class="secs" data-unit="{u.uid}">{links}</ol>')
+                   f'<span class="n">{num}</span><span>{esc(u.short)}</span>{mark}</a>')
+        if u.sec_meta:
+            items = [
+                f'<li><a href="#{hid}" data-min="{m}"'
+                f'{f" data-key=\"{esc(key)}\"" if key else ""}>'
+                f'{f"<span class=n>{no}</span>" if no else ""}<span>{text}</span>'
+                f'{"<span class=t></span>" if u.num else ""}</a></li>'
+                for hid, key, no, text, m in u.sec_meta
+            ]
+            out.append(f'<ol class="secs" data-unit="{u.uid}">{"".join(items)}</ol>')
+        if idx == 0:
+            out.append('<a class="u" href="#roadmap" data-unit="roadmap" title="全书学习路线图">'
+                       '<span class="n"><svg class="i" aria-hidden="true"><use href="#i-map"/></svg></span>'
+                       '<span>路线图</span></a>')
     return "".join(out)
+
+
+def render_tracks(units):
+    """侧栏目标路线筛选按钮。"""
+    valid = {u.uid for u in units if u.num}
+    btns = []
+    for i, (tid, label, uids, tip) in enumerate(TRACKS):
+        if uids is not None:
+            bad = [u for u in uids if u not in valid]
+            assert not bad, f"路线 {tid} 引用了不存在的单元：{bad}"
+        on = ' class="on"' if i == 0 else ""
+        pressed = "true" if i == 0 else "false"
+        uattr = f' data-units="{",".join(uids)}"' if uids is not None else ""
+        btns.append(f'<button type="button" data-track="{esc(tid)}"{uattr}{on} '
+                    f'aria-pressed="{pressed}" title="{esc(tip)}">{esc(label)}</button>')
+    return "".join(btns)
+
+
+def render_roadmap(units, book):
+    """生成交互式 30 单元学习路线图画布（#roadmap）与详情抽屉元数据。"""
+    by_uid = {u.uid: u for u in units if u.num}
+    RM_W, RM_H = 1236, 828
+    W, H = 160, 48
+    PAD_X, PAD_TOP, PAD_BOT, GAP_X, GAP_Y = 12, 32, 12, 10, 10
+
+    # 独立里程碑节点：(uid, x, y, w)
+    standalone = [
+        ("u01", 520, 18, W),
+        ("u02", 396, 98, W),
+        ("u03", 644, 98, W),
+        ("u04", 520, 178, W),
+        ("u17", 830, 286, 176),
+    ]
+    # 分组容器：(gid, label, x, y, cols, uids) —— 严整对齐左右主轴网格
+    groups = [
+        ("g1", "架构与护栏", 20, 264, 3, ["u05", "u06", "u07"]),
+        ("g2", "接口与能力", 20, 398, 1, ["u08", "u09", "u10"]),
+        ("g3", "信息与质量", 226, 398, 2, ["u11", "u12", "u13", "u14"]),
+        ("g4", "安全与运行", 226, 584, 2, ["u15", "u16"]),
+        ("g5", "离线评测", 620, 398, 1, ["u18", "u19", "u20"]),
+        ("g6", "统计与线上", 826, 398, 1, ["u21", "u22", "u23"]),
+        ("g8", "面试专题", 1032, 398, 1, ["u28", "u29", "u30"]),
+        ("g7", "从立项到上线", 316, 718, 4, ["u24", "u25", "u26", "u27"]),
+    ]
+
+    boxes, nodes_html, groups_html = {}, [], []
+
+    hubs = {"u01", "u04", "u17"}
+
+    def node_btn(uid, x, y, w, gid=""):
+        u = by_uid[uid]
+        num = f"{u.num:02d}"
+        gattr = f' data-group="{gid}"' if gid else ""
+        cls = "rm-node hub" if uid in hubs else "rm-node"
+        return (f'<button type="button" class="{cls}" data-unit="{uid}"{gattr} '
+                f'data-cx="{x + w / 2:.1f}" data-cy="{y + H / 2:.1f}" '
+                f'style="left:{x}px;top:{y}px;width:{w}px;height:{H}px" title="{esc(u.name)}（双击阅读）">'
+                f'<span class="rm-num">{num}</span>'
+                f'<span class="rm-title">{esc(u.short)}</span>'
+                f'<span class="rm-ck" aria-hidden="true"><svg class="i"><use href="#i-check"/></svg></span>'
+                f'<span class="rm-bar" aria-hidden="true"><i></i></span></button>')
+
+    placed = set()
+    for uid, x, y, w in standalone:
+        boxes[uid] = (x, y, w, H)
+        nodes_html.append(node_btn(uid, x, y, w))
+        placed.add(uid)
+
+    for gid, label, gx, gy, cols, uids in groups:
+        cw = 172 if gid == "g1" else W
+        rows = (len(uids) + cols - 1) // cols
+        gw = PAD_X * 2 + cols * cw + (cols - 1) * GAP_X
+        gh = PAD_TOP + rows * H + (rows - 1) * GAP_Y + PAD_BOT
+        boxes[gid] = (gx, gy, gw, gh)
+        span = f"{by_uid[uids[0]].num:02d}–{by_uid[uids[-1]].num:02d}"
+        groups_html.append(
+            f'<div class="rm-group" data-group="{gid}" data-units="{",".join(uids)}" '
+            f'style="left:{gx}px;top:{gy}px;width:{gw}px;height:{gh}px">'
+            f'<span class="rm-glabel">{esc(label)}</span>'
+            f'<span class="rm-gspan">{span}</span></div>'
+        )
+        for idx, uid in enumerate(uids):
+            r, c = divmod(idx, cols)
+            nx = gx + PAD_X + c * (cw + GAP_X)
+            ny = gy + PAD_TOP + r * (H + GAP_Y)
+            nodes_html.append(node_btn(uid, nx, ny, cw, gid))
+            placed.add(uid)
+
+    assert placed == set(by_uid.keys()), f"路线图缺少或多余单元：{placed ^ set(by_uid.keys())}"
+
+    def pt(key, side, fx=0.5, fy=0.5):
+        x, y, w, h = boxes[key]
+        if side == "t":
+            return x + w * fx, y
+        if side == "b":
+            return x + w * fx, y + h
+        if side == "l":
+            return x, y + h * fy
+        return x + w, y + h * fy
+
+    def bezier(a, b, mode="v"):
+        (x1, y1), (x2, y2) = a, b
+        if mode == "h":
+            dx = max(24.0, abs(x2 - x1) * 0.5)
+            return f"M{x1:.1f},{y1:.1f} C{x1 + dx:.1f},{y1:.1f} {x2 - dx:.1f},{y2:.1f} {x2:.1f},{y2:.1f}"
+        if mode == "bl":
+            # 从上方组底边柔和转弯汇入右侧组左边
+            return f"M{x1:.1f},{y1:.1f} C{x1:.1f},{y2:.1f} {x1 + (x2 - x1) * 0.45:.1f},{y2:.1f} {x2:.1f},{y2:.1f}"
+        dy = max(24.0, abs(y2 - y1) * 0.5)
+        return f"M{x1:.1f},{y1:.1f} C{x1:.1f},{y1 + dy:.1f} {x2:.1f},{y2 - dy:.1f} {x2:.1f},{y2:.1f}"
+
+    # 16 条零交叉平滑贝塞尔连线：(src, src_side, src_f, dst, dst_side, dst_f, mode, dash, tracks)
+    edge_defs = [
+        ("u01", "b", 0.5, "u02", "t", 0.5, "v", False, "all build interview"),
+        ("u01", "b", 0.5, "u03", "t", 0.5, "v", False, "all build interview"),
+        ("u02", "b", 0.5, "u04", "t", 0.5, "v", False, "all build eval interview"),
+        ("u03", "b", 0.5, "u04", "t", 0.5, "v", False, "all build interview"),
+        ("u04", "b", 0.5, "g1", "t", 0.5, "v", False, "all build interview"),
+        ("u04", "b", 0.5, "u17", "t", 0.5, "v", False, "all eval"),
+        ("g1", "r", 0.5, "u17", "l", 0.5, "h", True, "all interview"),
+        ("g1", "b", 0.28, "g2", "t", 0.5, "v", False, "all build"),
+        ("g1", "b", 0.72, "g3", "t", 0.5, "v", False, "all build"),
+        ("g2", "b", 0.5, "g4", "l", 0.5, "bl", False, "all build"),
+        ("g3", "b", 0.5, "g4", "t", 0.5, "v", False, "all build"),
+        ("u17", "b", 0.5, "g5", "t", 0.5, "v", False, "all eval"),
+        ("g5", "r", 0.5, "g6", "l", 0.5, "h", False, "all eval"),
+        ("u17", "b", 0.5, "g8", "t", 0.5, "v", False, "all interview"),
+        ("g4", "b", 0.5, "g7", "t", 0.25, "v", False, "all eval"),
+        ("g6", "b", 0.5, "g7", "t", 0.75, "v", False, "all eval"),
+    ]
+    paths_html = []
+    for src, ss, sf, dst, ds, df, mode, dash, tracks in edge_defs:
+        a = pt(src, ss, sf if ss in "tb" else 0.5, sf if ss in "lr" else 0.5)
+        b = pt(dst, ds, df if ds in "tb" else 0.5, df if ds in "lr" else 0.5)
+        # 终点留 2px 给箭头
+        bx, by = b
+        if ds == "t":
+            by -= 2
+        elif ds == "l":
+            bx -= 2
+        d = bezier(a, (bx, by), mode=mode)
+        dcls = "rm-edge dash" if dash else "rm-edge"
+        paths_html.append(
+            f'<path class="{dcls}" d="{d}" data-from="{src}" data-to="{dst}" '
+            f'data-tracks="{tracks}" marker-end="url(#rm-arr)"/>'
+        )
+
+    # 抽屉里的单元级前置/后续跳转关系
+    adj = {
+        "u01": ["u02", "u03"], "u02": ["u04", "u17"], "u03": ["u04"], "u04": ["u05", "u17"],
+        "u05": ["u06"], "u06": ["u07"], "u07": ["u08", "u11", "u17"],
+        "u08": ["u09"], "u09": ["u10"], "u10": ["u15"],
+        "u11": ["u12"], "u12": ["u13"], "u13": ["u14"], "u14": ["u15"],
+        "u15": ["u16"], "u16": ["u24"],
+        "u17": ["u18", "u28"], "u18": ["u19"], "u19": ["u20"], "u20": ["u21"],
+        "u21": ["u22"], "u22": ["u23"], "u23": ["u24"],
+        "u24": ["u25"], "u25": ["u26"], "u26": ["u27"], "u27": [],
+        "u28": ["u29"], "u29": ["u30"], "u30": [],
+    }
+    rev = {uid: [] for uid in by_uid}
+    for s, ds in adj.items():
+        for d in ds:
+            rev[d].append(s)
+
+    rm_data = {}
+    for uid, u in by_uid.items():
+        rm_data[uid] = {
+            "num": u.num,
+            "short": u.short,
+            "name": u.name,
+            "part": u.part or "",
+            "chars": u.chars,
+            "thesis": book.inline(u.thesis),
+            "secs": [[hid, key, no or "", text, m] for hid, key, no, text, m in u.sec_meta],
+            "prev": rev[uid],
+            "next": adj[uid],
+        }
+    data_json = json.dumps(rm_data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+
+    edges_svg = (
+        f'<svg class="rm-edges" viewBox="0 0 {RM_W} {RM_H}" width="{RM_W}" height="{RM_H}" aria-hidden="true">'
+        f'<defs>'
+        f'<marker id="rm-arr" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">'
+        f'<path d="M1,1.5 L8.5,5 L1,8.5 z" class="rm-ah"/></marker>'
+        f'<marker id="rm-arr-on" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">'
+        f'<path d="M1,1.5 L8.5,5 L1,8.5 z" class="rm-ah-on"/></marker>'
+        f'</defs>'
+        + "".join(paths_html)
+        + "</svg>"
+    )
+    track_pills = render_tracks(units)
+    return (
+        f'<article class="unit roadmap-view" id="roadmap" data-unit="roadmap" data-label="路线图">'
+        f'<h1 class="vh">学习路线图</h1>'
+        f'<div class="rm-shell">'
+        f'<div class="rm-stage" data-w="{RM_W}" data-h="{RM_H}">'
+        f'<div class="rm-board" style="width:{RM_W}px;height:{RM_H}px">'
+        f'{edges_svg}{"".join(groups_html)}{"".join(nodes_html)}</div>'
+        f'<div class="rm-tracks" role="group" aria-label="阅读路线">{track_pills}</div>'
+        f'<div class="rm-tools">'
+        f'<button type="button" class="rm-next" title="定位到下一个未读单元">'
+        f'<span class="rm-ring">'
+        f'<svg viewBox="0 0 36 36" aria-hidden="true"><circle class="rm-rt" cx="18" cy="18" r="14"/>'
+        f'<circle class="rm-rf" cx="18" cy="18" r="14"/></svg>'
+        f'<span class="rm-rtxt">0/30</span></span>'
+        f'<span class="rm-nlbl">从 01 开始</span></button>'
+        f'<span class="rm-sep" aria-hidden="true"></span>'
+        f'<button type="button" class="icon rm-zi" aria-label="放大" title="放大">'
+        f'<svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>'
+        f'<button type="button" class="icon rm-zo" aria-label="缩小" title="缩小">'
+        f'<svg class="i" aria-hidden="true"><use href="#i-minus"/></svg></button>'
+        f'<button type="button" class="icon rm-fit" aria-label="适应画布" title="适应画布">'
+        f'<svg class="i" aria-hidden="true"><use href="#i-fit"/></svg></button>'
+        f'</div>'
+        f'</div>'
+        f'<aside class="rm-drawer" hidden aria-label="单元详情"></aside>'
+        f'</div>'
+        f'<script type="application/json" id="rm-data">{data_json}</script>'
+        f'</article>'
+    )
 
 
 def fill(template, **parts):
@@ -460,6 +740,8 @@ def main():
     units, intro = load()
     book = Book(units, answers)
     main_html = render_units(units, intro, book)
+    assign_sec_meta(units)
+    main_html = main_html + "\n" + render_roadmap(units, book)
     if book.missing:
         sys.exit("这些自测题没有答案（answers.json 的键要和题目原文一样）：\n- " + "\n- ".join(book.missing))
     uncited = sorted({p.stem for p in (ROOT / "examples").glob("u[0-9][0-9]_*.py")} - book.cited)
@@ -467,8 +749,8 @@ def main():
         sys.exit("这些例子在正文里一次都没提到：" + "、".join(uncited))
     page = fill((SITE / "page.html").read_text(encoding="utf-8"),
                 css=(SITE / "style.css").read_text(encoding="utf-8") + diagrams.site_css(),
-                js="\n".join((SITE / name).read_text(encoding="utf-8") for name in ("app.js", "figures.js")),
-                nav=render_nav(units), main=main_html)
+                js="\n".join((SITE / name).read_text(encoding="utf-8") for name in ("app.js", "figures.js", "roadmap.js")),
+                tracks=render_tracks(units), nav=render_nav(units), main=main_html)
     page = book.resolve_xrefs(page)
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text(page, encoding="utf-8")

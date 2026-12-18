@@ -27,6 +27,13 @@ try {
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></symbol>
+  <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 15V4m0 0-4 4m4-4 4 4M5 19h14"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v16H6.5A2.5 2.5 0 0 0 4 21.5V5.5z"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H19"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M12 7.5v3.5m0 0-6 4.5m6-4.5 6 4.5"/></symbol>
 </svg>
 <a class="skip" href="#main">跳到正文</a>
 <header class="bar">
@@ -38,13 +45,16 @@ try {
       <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.65 7.65 0 0 1 8 3.86c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/>
     </svg>
   </a>
+  <span class="bar-prog" aria-hidden="true"></span>
 </header>
 <div class="wrap">
   <nav aria-label="目录">
     <div class="brand"><a href="#guide"><span class="mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M22.4 11.2A8 8 0 1 0 24 16"/><path d="M22.4 5.6v5.6h-5.6"/></svg></span>learn-agent</a><button type="button" class="icon theme" aria-label="深浅色" title="深浅色"><svg class="i i-moon" aria-hidden="true"><use href="#i-moon"/></svg><svg class="i i-sun" aria-hidden="true"><use href="#i-sun"/></svg></button></div>
     <div class="search"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="q" type="search" placeholder="搜索" aria-label="搜索" title="搜索（/）" autocomplete="off"><button type="button" class="clear" aria-label="清空" title="清空" hidden><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+    <div class="tracks" role="group" aria-label="阅读路线">{{tracks}}</div>
     <div class="results" hidden></div>
     <div class="toc">{{nav}}</div>
+    <div class="prog"><span class="prog-bar" aria-hidden="true"></span><span class="prog-txt" aria-live="polite"></span><button type="button" class="icon prog-exp" aria-label="导出" title="导出"><svg class="i" aria-hidden="true"><use href="#i-export"/></svg></button><button type="button" class="icon prog-imp" aria-label="导入" title="导入"><svg class="i" aria-hidden="true"><use href="#i-import"/></svg></button><input type="file" class="prog-file" accept=".json,application/json" hidden></div>
   </nav>
   <div class="scrim"></div>
   <main id="main">{{main}}</main>

@@ -49,7 +49,7 @@ Claude Code 给模型一个待办清单工具：每次调用把整张清单写�
 
 子 Agent 的做法：主 Agent 调用一个工具，程序另起一个**全新的循环**，从空白的消息开始做这个子任务；做完只把结论交回主 Agent，中间过程随它一起丢掉。对主 Agent 来说，子 Agent 就是一个工具：参数是任务说明，返回值是结论。
 
-![主 Agent 调 plan_trip 另起一个子 Agent，子 Agent 的 messages 里堆满工具结果，最后只把一行推荐交回主 Agent](img/u07-subagent.svg)
+![主 Agent 另起一个子 Agent 处理查航班任务，子 Agent 的 messages 里堆满工具结果，最后只把一行推荐交回主 Agent](img/u07-subagent.svg)
 
 子 Agent 读进来的大段工具结果只留在右边，做完就丢。
 

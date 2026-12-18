@@ -6,7 +6,9 @@
   const body = document.body;
   const units = $$("article.unit");
   const toc = $(".toc"), results = $(".results"), q = $("#q"), clearBtn = $(".search .clear"), menuBtn = $(".menu");
-  const barTitle = $(".bar-title");
+  const tracksEl = $(".tracks"), progEl = $(".prog"), progBar = $(".prog-bar"), progTxt = $(".prog-txt");
+  const progExp = $(".prog-exp"), progImp = $(".prog-imp"), progFile = $(".prog-file");
+  const barTitle = $(".bar-title"), barProg = $(".bar-prog");
   const SPY = 96;                      // 标题滚到离顶部这么近，就算读到了这一节
   let current = null, spyId = null, pin = null;
 
@@ -46,11 +48,13 @@
       art.classList.add("on");
       current = art;
       const uid = art.dataset.unit, label = art.dataset.label;
+      body.classList.toggle("on-roadmap", uid === "roadmap");
       $$(".toc .u").forEach((a) => a.classList.toggle("on", a.dataset.unit === uid));
       $$(".toc .secs").forEach((o) => o.classList.toggle("on", o.dataset.unit === uid));
       stay = null;
       document.title = uid === "guide" ? "learn-agent" : `${label} · learn-agent`;
       barTitle.textContent = uid === "guide" ? "learn-agent" : label;
+      applyTrack();
       revealInNav();
       document.dispatchEvent(new CustomEvent("unit:show", { detail: art }));
     }
@@ -115,12 +119,195 @@
     $$(".secs.on a").forEach((a) => a.classList.toggle("on", a.getAttribute("href") === href));
   }
 
-  /* 读过的小节：在一节里待够估计时间的四分之一（10～60 秒），再往下滚过它的结尾，就记下来。
-     目录里读过的小节换成勾，单元旁边的分钟数只算还没读的；全读过的单元也换成勾。跳转过去的不算。 */
-  const secLink = new Map($$(".toc .secs a[data-min]").map((a) => [decode(a.getAttribute("href").slice(1)), a]));
+  /* 读过的小节：在一节里待够估计时间的四分之一（10～60 秒，切后台暂停），再往下滚过它的结尾，就记下来。
+     用稳定的 data-key（小节号）存进 localStorage，改标题不丢进度；旧版完整锚点键会自动迁移。 */
+  const secLinks = $$(".toc .secs a[data-min]");
+  const secLink = new Map(), idToKey = new Map(), validKeys = new Set();
+  for (const a of secLinks) {
+    const id = decode(a.getAttribute("href").slice(1));
+    const key = a.dataset.key || id;
+    secLink.set(id, a);
+    idToKey.set(id, key);
+    if (a.dataset.key) validKeys.add(key);
+  }
+  const unitLinks = new Map($$(".toc .u").map((a) => [a.dataset.unit, a]));
+  const allUnitIds = [...unitLinks.keys()].filter((uid) => /^u\d+$/.test(uid));
   const CHECK = '<svg class="i" aria-label="读过"><use href="#i-check"/></svg>';
-  let read, stay = null;
-  try { read = new Set(JSON.parse(localStorage.getItem("read") || "[]")); } catch (e) { read = new Set(); }
+  const icon = (id) => `<svg class="i" aria-hidden="true"><use href="#i-${id}"/></svg>`;
+
+  function migrateKey(raw) {
+    if (typeof raw !== "string") return null;
+    if (validKeys.has(raw)) return raw;
+    if (idToKey.has(raw)) return idToKey.get(raw);
+    const m = raw.match(/^u\d+-(\d{1,2})-(\d{1,2})-/);
+    if (m) {
+      const no = `${m[1]}.${m[2]}`;
+      if (validKeys.has(no)) return no;
+    }
+    return null;
+  }
+
+  let read = new Set(), stay = null;
+  try {
+    const raw = JSON.parse(localStorage.getItem("read") || "[]");
+    let migrated = false;
+    for (const item of Array.isArray(raw) ? raw : []) {
+      const k = migrateKey(item);
+      if (k) {
+        read.add(k);
+        if (k !== item) migrated = true;
+      } else if (typeof item === "string") {
+        read.add(item);
+      }
+    }
+    if (migrated) localStorage.setItem("read", JSON.stringify([...read]));
+  } catch (e) { read = new Set(); }
+
+  /* 目标路线筛选：同步侧栏目录、路线图与底部翻页 */
+  const trackBtns = tracksEl ? $$("button[data-track]", tracksEl) : [];
+  const trackUnits = new Map(trackBtns.map((b) => [b.dataset.track, b.dataset.units ? b.dataset.units.split(",") : null]));
+  const trackNames = new Map(trackBtns.map((b) => [b.dataset.track, b.textContent.trim()]));
+  let activeTrack = "all";
+  try {
+    const saved = localStorage.getItem("track");
+    if (saved && trackUnits.has(saved)) activeTrack = saved;
+  } catch (e) {}
+  root.dataset.track = activeTrack;
+
+  const inTrack = (uid) => {
+    const list = trackUnits.get(activeTrack);
+    return !list || uid === "guide" || uid === "roadmap" || list.includes(uid);
+  };
+
+  function emitState() {
+    document.dispatchEvent(new CustomEvent("read:change", {
+      detail: { read: [...read], track: activeTrack, units: trackUnits.get(activeTrack) || allUnitIds },
+    }));
+  }
+
+  function pagerLink(uid, cls) {
+    const a = unitLinks.get(uid);
+    if (!a) return "";
+    const n = $(".n", a), name = a.children[1];
+    const num = n && /^\d+$/.test(n.textContent.trim()) ? `<span class="n">${escHtml(n.textContent.trim())}</span>` : "";
+    const hint = cls === "prev" ? "（[）" : "（]）";
+    return `<a class="${cls}" href="#${escHtml(uid)}" title="${escHtml(a.title)}${hint}">${num}${escHtml(name ? name.textContent : uid)}</a>`;
+  }
+
+  function updatePager(art) {
+    if (!art) return;
+    const pager = $(".pager", art);
+    if (!pager) return;
+    if (pager.dataset.all == null) pager.dataset.all = pager.innerHTML;
+    const uid = art.dataset.unit, list = trackUnits.get(activeTrack);
+    if (!list || !inTrack(uid)) {
+      pager.innerHTML = pager.dataset.all;
+      return;
+    }
+    const seq = ["guide", ...list];
+    const idx = seq.indexOf(uid);
+    const prev = idx > 0 ? pagerLink(seq[idx - 1], "prev") : "";
+    const next = idx >= 0 && idx + 1 < seq.length ? pagerLink(seq[idx + 1], "next") : "";
+    pager.innerHTML = prev + next;
+  }
+
+  let progFlashTimer = null, progNotice = "";
+  const fmtMin = (m) => (m >= 120 ? `${(m / 60).toFixed(1)} 小时` : `${m} 分钟`);
+
+  function paintProg() {
+    if (!progEl) return;
+    const list = trackUnits.get(activeTrack) || allUnitIds;
+    let totalMin = 0, leftMin = 0, doneUnits = 0;
+    for (const uid of list) {
+      const links = $$(`.secs[data-unit="${uid}"] a[data-min]`);
+      let uLeft = 0;
+      for (const a of links) {
+        const m = +a.dataset.min;
+        totalMin += m;
+        if (!read.has(a.dataset.key || decode(a.getAttribute("href").slice(1)))) uLeft += m;
+      }
+      leftMin += uLeft;
+      if (links.length && !uLeft) doneUnits++;
+    }
+    const pct = totalMin ? Math.round(((totalMin - leftMin) / totalMin) * 100) : 0;
+    progBar.style.setProperty("--pct", pct + "%");
+    progEl.classList.toggle("done", !leftMin && list.length > 0);
+    if (progNotice) { progTxt.textContent = progNotice; return; }
+    const pre = activeTrack !== "all" ? `${trackNames.get(activeTrack) || ""} · ` : "";
+    const bodyTxt = !leftMin && list.length
+      ? `${list.length}/${list.length} · 已读完`
+      : leftMin === totalMin
+        ? `${doneUnits}/${list.length} · ${fmtMin(totalMin)}`
+        : `${doneUnits}/${list.length} · 剩 ${fmtMin(leftMin)}`;
+    progTxt.textContent = pre + bodyTxt;
+  }
+
+  function flashProg(msg) {
+    clearTimeout(progFlashTimer);
+    progNotice = msg;
+    paintProg();
+    progFlashTimer = setTimeout(() => { progNotice = ""; paintProg(); }, 2200);
+  }
+
+  function applyTrack() {
+    root.dataset.track = activeTrack;
+    for (const b of trackBtns) {
+      const on = b.dataset.track === activeTrack;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", String(on));
+    }
+    const filtered = activeTrack !== "all";
+    for (const [uid, u] of unitLinks) {
+      const isUnit = /^u\d+$/.test(uid);
+      const keep = inTrack(uid);
+      u.classList.toggle("out-track", filtered && isUnit && !keep);
+      u.classList.toggle("in-track", filtered && isUnit && keep);
+    }
+    let group = null, hasIn = false;
+    for (const el of toc.children) {
+      if (el.classList.contains("group")) {
+        if (group) group.classList.toggle("out-track", filtered && !hasIn);
+        group = el;
+        hasIn = false;
+      } else if (el.classList.contains("u") && !el.classList.contains("out-track")) {
+        hasIn = true;
+      }
+    }
+    if (group) group.classList.toggle("out-track", filtered && !hasIn);
+    updatePager(current);
+    paintProg();
+    emitState();
+  }
+
+  function setTrack(tid, sync = true) {
+    if (!trackUnits.has(tid)) return;
+    activeTrack = tid;
+    try { localStorage.setItem("track", tid); } catch (e) {}
+    applyTrack();
+    rail();
+    revealInNav();
+    if (sync) document.dispatchEvent(new CustomEvent("track:change", { detail: tid }));
+  }
+
+  for (const b of trackBtns) b.addEventListener("click", () => setTrack(b.dataset.track, true));
+  document.addEventListener("track:set", (e) => setTrack(e.detail, false));
+  document.addEventListener("book:go", (e) => { if (typeof e.detail === "string") go(e.detail); });
+  document.addEventListener("read:sync", emitState);
+  document.addEventListener("read:toggle", (e) => {
+    const key = e.detail;
+    if (typeof key !== "string" || !validKeys.has(key)) return;
+    if (read.has(key)) read.delete(key); else read.add(key);
+    saveRead();
+  });
+  document.addEventListener("read:unit-toggle", (e) => {
+    const uid = e.detail;
+    const keys = $$(`.secs[data-unit="${uid}"] a[data-min]`)
+      .map((a) => a.dataset.key || decode(a.getAttribute("href").slice(1)));
+    if (!keys.length) return;
+    const allDone = keys.every((k) => read.has(k));
+    keys.forEach((k) => (allDone ? read.delete(k) : read.add(k)));
+    saveRead();
+  });
 
   function saveRead() {
     try { localStorage.setItem("read", JSON.stringify([...read])); } catch (e) {}
@@ -129,39 +316,55 @@
 
   function paintRead() {
     secLink.forEach((a, id) => {
-      const done = read.has(id), t = $(".t", a);
+      const key = idToKey.get(id);
+      const done = read.has(key), t = $(".t", a);
       a.classList.toggle("read", done);
-      if (t) { t.innerHTML = done ? CHECK : `${a.dataset.min} 分钟`; t.title = done ? "标为未读" : "标为已读"; }
+      if (t) {
+        if (!t.firstElementChild) t.innerHTML = CHECK;
+        t.title = done ? "标为未读" : "标为已读";
+      }
     });
-    $$(".toc .u").forEach((u) => {
+    unitLinks.forEach((u, uid) => {
       const t = $(".t", u);
       if (!t) return;
-      const left = $$(`.secs[data-unit="${u.dataset.unit}"] a`)
-        .filter((a) => !read.has(decode(a.getAttribute("href").slice(1))))
-        .reduce((s, a) => s + +a.dataset.min, 0);
-      u.classList.toggle("read", !left);
-      t.innerHTML = left ? `${left} 分钟` : CHECK;
-      t.title = left ? "整单元标为已读" : "整单元标为未读";
+      const links = $$(`.secs[data-unit="${uid}"] a[data-min]`);
+      const done = links.length > 0 && links.every((a) => read.has(a.dataset.key || decode(a.getAttribute("href").slice(1))));
+      u.classList.toggle("read", done);
+      if (!t.firstElementChild) t.innerHTML = CHECK;
+      t.title = done ? "整单元标为未读" : "整单元标为已读";
     });
+    paintProg();
+    emitState();
   }
+
+  const stayMs = () => (stay ? stay.acc + (stay.since != null ? Date.now() - stay.since : 0) : 0);
+  document.addEventListener("visibilitychange", () => {
+    if (!stay) return;
+    if (document.hidden) {
+      if (stay.since != null) { stay.acc += Date.now() - stay.since; stay.since = null; }
+    } else if (stay.since == null) {
+      stay.since = Date.now();
+    }
+  });
 
   function track(h2s, h2, atEnd) {
     const k = h2s.indexOf(h2), now = Date.now();
     const a = stay && secLink.get(stay.id);
-    const ready = a && !pin && !read.has(stay.id)
-      && now - stay.since >= Math.min(60, Math.max(10, a.dataset.min * 15)) * 1000;
+    const key = stay && stay.id && idToKey.get(stay.id);
+    const ready = a && key && !pin && !read.has(key)
+      && stayMs() >= Math.min(60, Math.max(10, a.dataset.min * 15)) * 1000;
     const isLastSec = stay && stay.id && !h2s.slice(stay.k + 1).some((h) => secLink.has(h.id));
     const pastTail = !isLastSec || atEnd || (h2 && h2.textContent.trim() === "自测");
     if (stay && stay.k === k) {
-      if (ready && atEnd) { read.add(stay.id); saveRead(); }
+      if (ready && atEnd) { read.add(key); saveRead(); }
       return;
     }
     if (ready && k > stay.k && pastTail) {
-      read.add(stay.id);
+      read.add(key);
       saveRead();
     }
     if (ready && k > stay.k && !pastTail) return;
-    stay = { k, id: h2 ? h2.id : null, since: now };
+    stay = { k, id: h2 ? h2.id : null, acc: 0, since: document.hidden ? null : now };
   }
   toc.addEventListener("click", (e) => {
     const t = e.target.closest(".t");
@@ -171,20 +374,75 @@
     e.preventDefault();
     e.stopPropagation();
     if (link.classList.contains("u")) {
-      const ids = $$(`.secs[data-unit="${link.dataset.unit}"] a[data-min]`).map((a) => decode(a.getAttribute("href").slice(1)));
-      const allDone = ids.every((id) => read.has(id));
-      ids.forEach((id) => (allDone ? read.delete(id) : read.add(id)));
+      const keys = $$(`.secs[data-unit="${link.dataset.unit}"] a[data-min]`)
+        .map((a) => a.dataset.key || decode(a.getAttribute("href").slice(1)));
+      const allDone = keys.every((k) => read.has(k));
+      keys.forEach((k) => (allDone ? read.delete(k) : read.add(k)));
       saveRead();
     } else if (link.hasAttribute("data-min")) {
-      const id = decode(link.getAttribute("href").slice(1));
-      if (read.has(id)) read.delete(id); else read.add(id);
+      const key = link.dataset.key || decode(link.getAttribute("href").slice(1));
+      if (read.has(key)) read.delete(key); else read.add(key);
       saveRead();
     }
   });
+
+  /* 导出 / 导入阅读进度 */
+  function pulseOk(btn, ico) {
+    btn.innerHTML = icon("check");
+    btn.classList.add("ok");
+    setTimeout(() => { btn.innerHTML = icon(ico); btn.classList.remove("ok"); }, 1500);
+  }
+  if (progExp) {
+    progExp.addEventListener("click", () => {
+      const data = JSON.stringify({ v: 2, track: activeTrack, read: [...read].sort() }, null, 2);
+      const blob = new Blob([data], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "learn-agent-progress.json";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      pulseOk(progExp, "export");
+      flashProg("已导出");
+    });
+  }
+  if (progImp && progFile) {
+    progImp.addEventListener("click", () => { progFile.value = ""; progFile.click(); });
+    progFile.addEventListener("change", async () => {
+      const file = progFile.files && progFile.files[0];
+      if (!file) return;
+      try {
+        const d = JSON.parse(await file.text());
+        if (!d || !Array.isArray(d.read)) throw new Error("bad");
+        const keys = [...new Set(d.read.map(migrateKey).filter(Boolean))];
+        read = new Set(keys);
+        if (typeof d.track === "string" && trackUnits.has(d.track)) {
+          activeTrack = d.track;
+          try { localStorage.setItem("track", activeTrack); } catch (e) {}
+          document.dispatchEvent(new CustomEvent("track:change", { detail: activeTrack }));
+        }
+        saveRead();
+        applyTrack();
+        pulseOk(progImp, "import");
+        flashProg(`已导入 ${keys.length} 节`);
+      } catch (e) {
+        flashProg("格式无效");
+      }
+    });
+  }
   paintRead();
+  applyTrack();
 
   /* 小节目录左边那根线：标记滑到正在读的小节，线从上往下填到读到的位置（当前小节读了几成，就填它那一行的几成） */
   function rail() {
+    if (barProg) {
+      const uid = current && current.dataset.unit;
+      if (!uid || uid === "guide" || uid === "roadmap") barProg.style.setProperty("--rp", "0%");
+      else {
+        const max = Math.max(1, root.scrollHeight - innerHeight);
+        barProg.style.setProperty("--rp", Math.max(0, Math.min(100, (scrollY / max) * 100)).toFixed(1) + "%");
+      }
+    }
     const list = $(".secs.on");
     if (!list || !current || toc.hidden) return;
     const links = $$("a", list);
@@ -250,6 +508,7 @@
   function buildIndex() {
     index = [];
     for (const art of units) {
+      if (art.classList.contains("roadmap-view")) continue;
       let sec = null;
       for (const el of art.querySelectorAll("h1,h2,h3,p,li,th,td,pre,blockquote,summary,.ans,figure.dg")) {
         if (el.matches("ol.quiz>li")) continue;
@@ -311,6 +570,7 @@
     searched = q.value;
     const terms = searched.toLowerCase().split(/\s+/).filter(Boolean);
     clearBtn.hidden = !q.value;
+    if (tracksEl) tracksEl.hidden = !!terms.length;
     toc.hidden = !!terms.length;
     results.hidden = !terms.length;
     sel = -1;
@@ -355,15 +615,20 @@
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && body.classList.contains("nav-open")) { closeNav(); return; }
-    if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
-    e.preventDefault();
-    if (mobile.matches) setNav(true);
-    q.focus();
-    q.select();
+    if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)
+        || document.activeElement.isContentEditable) return;
+    if (e.key === "/" ) {
+      e.preventDefault();
+      if (mobile.matches) setNav(true);
+      q.focus();
+      q.select();
+    } else if ((e.key === "[" || e.key === "]") && current) {
+      const link = $(e.key === "[" ? ".pager .prev" : ".pager .next", current);
+      if (link) { e.preventDefault(); link.click(); }
+    }
   });
 
   /* 代码块的复制按钮 */
-  const icon = (id) => `<svg class="i" aria-hidden="true"><use href="#i-${id}"/></svg>`;
   const copyTimers = new WeakMap();
   for (const box of $$(".code")) {
     const b = document.createElement("button");
