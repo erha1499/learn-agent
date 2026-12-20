@@ -686,8 +686,8 @@ def u02_sampling():
     first = [v[0] for _, _, v in rows[:3]]
     assert all(len(set(v)) == 1 for _, _, v in rows[:3]) and first[0] != first[2]
     c = Counter(rows[3][2])
-    f.extra["say"] = (f"不传 seed 时从 temperature=0 调到 1.5，10 遍还是同一个答案（只从{first[0]}换成了{first[2]}）；"
-                      "在 T=0.7 下每次换种子，结果变成" + "，".join(f"{a} {n} 遍" for a, n in c.most_common()) + "。")
+    f.extra["say"] = (f"比较 T=0.7 的两行。不传 seed 时，10 遍都答{first[1]}。每次换 seed 时，"
+                      + "，".join(f"{a} {n} 遍" for a, n in c.most_common()) + "。")
     return f
 
 
@@ -940,7 +940,8 @@ def u03_call():
         f.text(lx, 71, lbl, "m", 10.5, anc, k=key)
 
     f.rect(12, 90, NW - 24, 186, "p", 10)
-    f.text(22, 106, "每轮发给模型的请求（tools + messages）", "t", 11.5, "start", bold=True)
+    f.text(22, 106, "两轮对话记录", "t", 11.5, "start", bold=True)
+    f.text(NW - 22, 106, "第二轮发到航班表为止", "m", 10.5, "end", k="c4")
     chips = [("tools", f"{len(TOOLS)} 个工具的定义（单独参数）", "g"), ("system", "出行规划助手，今天 12-14", "b"),
              ("user", "周六飞成都，中午前到，最便宜", "b"), ("assistant", f"tool_calls：{name}", "k"),
              ("tool", f"航班表，{len(rows)} 班", "p"), ("assistant", f"推荐: {pick}", "k")]
@@ -1177,7 +1178,7 @@ def u04_run():
     f.text(298, 71, "查", "m", 10.5, k="flq flr")
 
     f.rect(12, 88, NW - 24, 280, "p", 10)
-    f.text(22, 104, "每轮请求（tools + messages）", "t", 11.5, "start", bold=True)
+    f.text(22, 104, "三轮对话记录（含最终回复）", "t", 11.5, "start", bold=True)
     f.text(NW - 20, 104, "累计输入 token", "m", 10.5, "end", k="sum")
     chips = [("tools", f"{len(TOOLS)} 个工具定义（单独参数）", "g"), ("system", "出行规划助手……", "b"),
              ("user", "去厦门，周六下雨就改周日", "b"),
@@ -1772,7 +1773,7 @@ def u07_subagent():
     L, R, W, s = 12, 222, 126, 10.5
     f.rect(216, 26, 138, 278, "g", 8, k="sub drop")
     f.box(L, 34, W, 26, "system", size=s)
-    f.box(L, 64, W, 26, "user：查周六去厦门", size=s)
+    f.box(L, 64, W, 26, "user：查周末去厦门", size=s)
     call = f.box(L, 94, W, 26, "派子 Agent：查厦门", size=s, k="call")
     back = f.box(L, 124, W, 26, "tool：推荐 MF8504", cls="k", size=s, k="back")
     f.text(L + W / 2, 166, "……", "m", 12, k="back")
@@ -1923,7 +1924,7 @@ def u07_peak():
     assert 800 < cp1 - cp2 < 1200 and 1.8 < ct2 / ct1 < 2.2 and 40000 < np1 < 50000 and 1000 < np2 < 2000
     assert 1.4 < nt2 / nt1 < 1.6 and wrong_cnt["clean", "subagent"] == wrong_cnt["noisy", "subagent"] == 0
     f.extra["say"] = ("统一比例尺下，结果很短时派子 Agent 合计 token 翻倍；结果刷屏时主 Agent 峰值从四万多降到一千多。"
-                      f"两组里派子 Agent 都 12/12 全对，自己查各错了 {wrong_cnt['noisy', 'single']} 题。悬停圆点看细数。")
+                      f"两组里派子 Agent 都 12/12 全对，自己查各错了 {wrong_cnt['noisy', 'single']} 题。点按圆点看详情。")
     return f
 
 
@@ -2341,17 +2342,22 @@ def u09_tools():
     spec.loader.exec_module(cat)
     rec = json.loads((ROOT / "examples/output/u09_many_tools.json").read_text(encoding="utf-8"))
     names = ["查航班", "查酒店", "查高铁", "查天气", "鼓浪屿预约", "发邮件", "开发票", "打车多久"]
-    notes = {4: "全给：误选搜景点", 5: "全给选日历 · 先搜1次未调", 6: "全给翻订单 · 先搜没搜到", 7: "先搜：误选打车估价"}
+    notes = {4: "全给：误选搜景点", 5: "全给选日历 · 先搜1次未调", 6: "全给翻订单 · 搜到未调", 7: "未搜到用时，选了估价"}
     assert len(cat.QUESTIONS) == len(names) and "邮箱" in cat.QUESTIONS[5][0] and "发票" in cat.QUESTIONS[6][0]
     printed = {m: (ok, tok) for m, ok, tok in example_lines(
         "u09_many_tools", r"^([AB])\. .*?选对 (\d+/\d+)，.*每题累计输入 ([\d,]+) token")}
+    ranks = Counter(example_lines("u09_many_tools", r"^    候选复核：(\w+) 排名 (\S+)$"))
+    assert ranks["pay__request_invoice", "1"] == ranks["map__route_time", "未入选"] == 3
+    assert example_lines("u09_many_tools", r"^补充打车时长后，首项为 (\w+)$") == [("map__route_time",)] * 3
+    assert all(x["picked"] is None for x in rec["search"] if x["q"] == 6)
+    assert all(x["picked"] == "taxi__estimate" for x in rec["search"] if x["q"] == 7)
     f = Fig("u09-tools", NW, 322)
     f.extra["dim"] = 0.4
     cols = {"all": 88, "search": 144}
     f.text(12, 13, "40 个工具 · 8 题各跑 3 遍", "m", 10.5, "start")
     f.text(cols["all"] + 13, 31, "全部给", "m", 10.5, k="a")
     f.text(cols["search"] + 13, 31, "先搜索", "m", 10.5, k="b")
-    f.text(192, 31, "选错原因", "m", 10.5, "start", k="wa wb")
+    f.text(192, 31, "未选对时发生了什么", "m", 10.5, "start", k="wa wb")
     wrong = {"all": Counter(), "search": Counter()}
     for i, s in enumerate(names):
         y = 51 + i * 20
@@ -2374,7 +2380,7 @@ def u09_tools():
         assert f"{right}/{len(rec[mode])}" == printed["A" if mode == "all" else "B"][0]
         f.text(cols[mode] + 13, 214, f"{right}/{len(rec[mode])}", "t", 11.5, bold=True, k=key)
     f.text(12, 214, "选对", "m", 11, "start", k="a b")
-    f.legend(192, 214, [("dot", "c", "选对"), ("dot", "wf", "选错")], size=10.5, gap=12)
+    f.legend(192, 214, [("dot", "c", "选对"), ("dot", "wf", "未选对")], size=10.5, gap=12)
     assert wrong["all"] == {5: 3, 6: 3, 4: 2} and wrong["search"] == {5: 1, 6: 3, 7: 3}, wrong
     tok = {m: int(printed[m][1].replace(",", "")) for m in "AB"}
     calls = {m: {x["llm_calls"] for x in rec[mode]} for m, mode in (("A", "all"), ("B", "search"))}
@@ -2391,7 +2397,7 @@ def u09_tools():
            on="lab a", show="lab a wa")
     f.step("错的都在相近的工具上：发邮件 3 遍选了日历，开发票 3 遍先去翻订单列表。", on="wa")
     f.step(f"先搜索：搜到 5 个再加载，选对 {printed['B'][0]}，差不多。", on="lab b", show="b wb")
-    f.step("搜的词决定看得到哪些：模型搜“开具机票电子发票”，3 遍都没找到开发票；问打车多久，3 遍都选了打车估价。",
+    f.step("开票工具 3 遍都排在第一，模型却没调用。打车用时工具 3 遍都没进前 5，模型选了打车估价。",
            on="wb")
     f.step(f"差别在 token：全部给每题输入 {tok['A']:,}；先搜索多调一次模型，两次加起来 {tok['B']:,}（省 {save_pct}%）。",
            on="tok", show="tok")
@@ -2766,7 +2772,7 @@ def u12_agentic():
     f.box(202, 206, 146, 24, "大理线 ✓", cls="k", size=11, k="a2", mv=(-10, 0))
 
     f.line([(12, 246), (NW - 12, 246)], "lg", head=False)
-    f.text(12, 261, "全部 9 题 × 2 遍总账（其余 8 题两者全对）", "m", 10.5, "start", k="sum")
+    f.text(12, 261, "全部 9 题 × 2 遍（其余 8 题两种 RAG 都答对）", "m", 10.5, "start", k="sum")
     labels = (("A", "不检索"), ("B", "经典 RAG"), ("C", "Agentic"))
     for i, (k, s) in enumerate(labels):
         ok, calls, toks = tot[k]
@@ -3353,7 +3359,7 @@ def u16_latency():
         assert top <= 28
         mx = X(float(p50[P]))
         f.line([(mx, base - top - 6), (mx, base + top + 6)], "la", head=False)
-        f.text(mx + 4, base - top - 6, f"中位 {p50[P]} 秒", "ka", 10.5, "start", bold=True)
+        f.text(mx + 4, base - top - 6, f"p50 {p50[P]} 秒", "ka", 10.5, "start", bold=True)
     f.line([(12, 194), (NW - 12, 194)], "lg", head=False)
     sc = (NW - 16 - x0 - 60) / float(seq_total)
     f.text(12, 208, "跑完 30 次总耗时", "m", 10.5, "start")
@@ -3362,8 +3368,7 @@ def u16_latency():
         f.rect(x0, y - 9, float(v) * sc, 18, "k" if hi_bar else "b", 3)
         lbl = f"{v} 秒（约快 {speedup} 倍）" if hi_bar else f"{v} 秒"
         f.text(x0 + float(v) * sc + 6, y, lbl, "ka" if hi_bar else "t", 11, "start", bold=True)
-    f.extra["say"] = (f"顺序 30 次中位 {p50['A']} 秒、总耗时 {seq_total} 秒；10 并发单次略慢（中位 {p50['B']} 秒），"
-                      f"总耗时降到 {wall} 秒（约快 {speedup} 倍）。并发提吞吐、抬单次延迟，60 次全成功。")
+    f.extra["say"] = "两组各 30 次都成功了。上图只算单次调用，不含排队时间。下图从整批开始算到最后一次完成。"
     return f
 
 
@@ -4074,7 +4079,7 @@ def u21_paired():
     gain = sum(cnt[c]["B"] - cnt[c]["A"] for c in ids)
     top = max(ids, key=lambda c: cnt[c]["B"] - cnt[c]["A"])
     f.extra["say"] = (f"20 条用例按难度分组（灰=原版 {tot['A']:.1f}%，橙=新版 {tot['B']:.1f}%）：{len(ids) - len(diff)} 条重合，"
-                      f"净多答对 {gain} 次（{city[top]}从 {cnt[top]['A']} 变 {cnt[top]['B']}），但误导组一升一降抵消，整体未变。悬停每列看详情。")
+                      f"净多答对 {gain} 次（{city[top]}从 {cnt[top]['A']} 变 {cnt[top]['B']}）。误导组有升有降，组内答对率没变。点按各列看详情。")
     return f
 
 
@@ -4663,24 +4668,27 @@ def u24_cost(r=3):
     got = example_lines("u24_abstain", r"^  (正常|天气服务宕机)\s+(A|U|A\+门|U\+门)\s+答对 (\d+)%\s+答错 (\d+)%\s+不知道 (\d+)%")
     name = {"A": "硬答", "U": "可不答", "A+门": "硬答加门", "U+门": "可不答加门"}
     panels = ["正常", "天气服务宕机"]
-    rows = [dict(id=f"{panels.index(p)}-{v}", panel=panels.index(p), name=name[v], wrong=int(w), abst=int(a))
+    # 保留全部原始代价。天气服务宕机时，两种不加门的方案都给过无依据的推荐。
+    rows = [dict(id=f"{panels.index(p)}-{v}", panel=panels.index(p), name=name[v], wrong=int(w), abst=int(a),
+                 eligible=p == "正常" or v.endswith("+门"))
             for p, v, _, w, a in got]
     assert len(rows) == 8
     f = Fig("u24-cost", NW, 308)
     x0, x1, h = 104, 314, 16
     cost = lambda row: row["wrong"] * r + row["abst"]
     scale = (x1 - x0) / max(map(cost, rows))
-    best = {p: min(cost(x) for x in rows if x["panel"] == p) for p in range(2)}
+    best = {p: min(cost(x) for x in rows if x["panel"] == p and x["eligible"]) for p in range(2)}
     label = "答错 = {r} × 转人工"
     f.text(12, 13, label.format(r=f"{r:g}"), "ka", 12, "start", bold=True, data={"seg": "r"})
-    f.text(NW - 12, 13, "每 100 会话 · 越短越划算", "m", 10.5, "end")
+    f.text(NW - 12, 13, "每 100 次 · 加粗为可选方案中代价最低", "m", 10.5, "end")
     for p, title in enumerate(panels):
         if p:
             f.line([(12, 148), (NW - 12, 148)], "lg", head=False, dash=True)
+            f.text(NW - 12, 164, "查不到天气时，仅加门的方案符合要求", "m", 10.5, "end")
         f.text(12, 40 + p * 124, title, "t", 11.5, "start", bold=True)
     for i, row in enumerate(rows):
         y = 54 + row["panel"] * 124 + (i % 4) * 22
-        top = cost(row) == best[row["panel"]]
+        top = row["eligible"] and cost(row) == best[row["panel"]]
         f.text(12, y + h / 2, row["name"], "t" if top else "m", 11, "start", bold=top,
                data={"row": row["id"], "seg": "n"})
         ww, aw = row["wrong"] * r * scale, row["abst"] * scale
@@ -4696,7 +4704,7 @@ def u24_cost(r=3):
     f.legend(12, ly, [("bar", "w", "答错（×倍率）"), ("bar", "b", "转人工（×1）")], size=10.5, gap=14)
     f.extra["slider"] = {"min": 0.5, "max": 10, "step": 0.5, "value": r, "x0": x0, "x1": x1,
                          "label": label, "aria": "答错是转人工的几倍", "panels": panels,
-                         "rows": [[x["id"], x["panel"], x["name"], x["wrong"], x["abst"]] for x in rows]}
+                         "rows": [[x["id"], x["panel"], x["name"], x["wrong"], x["abst"], x["eligible"]] for x in rows]}
     return f
 
 

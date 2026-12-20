@@ -113,11 +113,11 @@
   document.addEventListener("unit:show", (e) => initUnit(e.detail));
   initUnit(document.querySelector("article.unit.on") || document);
 
-  /* 拖动一个参数：每一行按“答错数 × r + 转人工数”重画，每组最短的那一行标出来 */
+  /* 每行显示原始代价，只在满足证据要求的方案中标出最低值。 */
   function slider(svg, bar, caption, s) {
     const part = (id, seg) => svg.querySelector(`[data-row="${id}"][data-seg="${seg}"]`);
-    const rows = s.rows.map(([id, panel, name, wrong, abst]) =>
-      ({ panel, name, wrong, abst, n: part(id, "n"), w: part(id, "w"), a: part(id, "a"), v: part(id, "v") }));
+    const rows = s.rows.map(([id, panel, name, wrong, abst, eligible]) =>
+      ({ panel, name, wrong, abst, eligible, n: part(id, "n"), w: part(id, "w"), a: part(id, "a"), v: part(id, "v") }));
     const label = svg.querySelector('[data-seg="r"]');
     const fmt = (x) => String(Math.round(x * 10) / 10);
     const ctrl = ctrlRange(s.ctrl || "答错代价", s.min, s.max, s.step, s.value, (v) => `${fmt(v)}×`);
@@ -129,10 +129,11 @@
       ctrl.out.textContent = `${fmt(r)}×`;
       const cost = (x) => x.wrong * r + x.abst;
       const scale = (s.x1 - s.x0) / Math.max(...rows.map(cost));
-      const best = s.panels.map((_, p) => Math.min(...rows.filter((x) => x.panel === p).map(cost)));
+      const best = s.panels.map((_, p) => Math.min(...rows.filter((x) => x.panel === p && x.eligible).map(cost)));
+      const isBest = (x) => x.eligible && cost(x) === best[x.panel];
       label.textContent = s.label.replace("{r}", fmt(r));
       for (const x of rows) {
-        const ww = x.wrong * r * scale, aw = x.abst * scale, top = cost(x) === best[x.panel];
+        const ww = x.wrong * r * scale, aw = x.abst * scale, top = isBest(x);
         x.w.setAttribute("width", ww.toFixed(1));
         x.w.style.display = ww > 0 ? "" : "none";
         x.a.setAttribute("x", (s.x0 + ww).toFixed(1));
@@ -145,7 +146,7 @@
         for (const label of [x.n, x.v]) label.style.fontWeight = top ? "700" : "400";
       }
       caption(s.panels.map((p, k) => {
-        const winners = rows.filter((x) => x.panel === k && cost(x) === best[k]).map((x) => x.name);
+        const winners = rows.filter((x) => x.panel === k && isBest(x)).map((x) => x.name);
         return `${p}时，${winners.join("和")}${winners.length > 1 ? "并列" : ""}代价最低（${fmt(best[k])}）。`;
       }).join(""));
     }

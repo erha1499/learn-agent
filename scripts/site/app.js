@@ -41,7 +41,7 @@
     return (id && document.getElementById(id)) || units[0];
   }
 
-  function show(el) {
+  function show(el, position) {
     const art = el.closest("article.unit") || units[0];
     if (art !== current) {
       if (current) current.classList.remove("on");
@@ -58,17 +58,31 @@
       revealInNav();
       document.dispatchEvent(new CustomEvent("unit:show", { detail: art }));
     }
-    for (let d = el.closest("details"); d; d = d.parentElement.closest("details")) d.open = true;
-    if (el === art || el.tagName === "H1" || el.classList.contains("part-intro")) scrollTo(0, 0);
+    // 搜索可以命中收起的答案或资料。先按完整高度排版，再定位到命中的那一行。
+    const details = el.closest("details");
+    if (details) art.classList.add("locating");
+    for (let d = details; d; d = d.parentElement.closest("details")) d.open = true;
+    const restoring = position && position.unit === art.dataset.unit && position.width === innerWidth;
+    if (restoring) scrollTo(0, position.y);
+    else if (el === art || el.tagName === "H1" || el.classList.contains("part-intro")) scrollTo(0, 0);
     else el.scrollIntoView();
-    pin = /^H[23]$/.test(el.tagName) && el.id ? { el, y: scrollY } : null;
+    if (details) art.classList.remove("locating");
+    pin = el.matches("h2[id],h3[id],details.fold[id]") ? { el, y: scrollY } : null;
     spyId = null;
     spy();
     rail();
   }
 
+  // 同一节可能有好几屏。浏览器后退时优先回到离开的那一行，换了屏宽再按小节定位。
+  function rememberPosition() {
+    if (current) history.replaceState({unit: current.dataset.unit, width: innerWidth, y: scrollY}, "");
+  }
+  addEventListener("scrollend", rememberPosition);
   function go(hash, el) {
-    if (decode(location.hash) !== decode(hash)) history.pushState(null, "", hash);
+    if (el || decode(location.hash) !== decode(hash)) {
+      rememberPosition();
+      history.pushState(null, "", hash);
+    }
     show(el || target(hash));
     closeNav();
   }
@@ -92,13 +106,13 @@
       flash(hit.el);
     }
   });
-  addEventListener("popstate", () => { show(target(location.hash)); closeNav(); });
+  addEventListener("popstate", (e) => { show(target(location.hash), e.state); closeNav(); });
 
   /* 读到哪一节：高亮导航，地址栏跟着改，刷新后回到原处。
      跳到页尾的短小节时它滚不到顶部，所以跳转的目标先钉住，用户自己滚了再按位置算。 */
   function spy() {
     if (!current) return;
-    const heads = [...current.querySelectorAll("h2[id],h3[id]")];
+    const heads = [...current.querySelectorAll("h2[id],h3[id],details.fold[open][id]")];
     let k = -1;
     if (pin && Math.abs(scrollY - pin.y) < 4) k = heads.indexOf(pin.el);
     else {
@@ -114,7 +128,7 @@
     const id = head ? head.id : current.dataset.unit;
     if (id === spyId) return;
     spyId = id;
-    history.replaceState(null, "", "#" + id);
+    history.replaceState({unit: current.dataset.unit, width: innerWidth, y: scrollY}, "", "#" + id);
     const href = h2 ? "#" + h2.id : "";
     $$(".secs.on a").forEach((a) => a.classList.toggle("on", a.getAttribute("href") === href));
   }
@@ -513,6 +527,7 @@
       for (const el of art.querySelectorAll("h1,h2,h3,p,li,th,td,pre,blockquote,summary,.ans,figure.dg")) {
         if (el.matches("ol.quiz>li")) continue;
         if (/^H[123]$/.test(el.tagName)) sec = el;
+        else if (el.matches("details.fold[id]>summary")) sec = el.parentElement;
         if (el.matches("figure.dg")) {
           const svg = $("svg", el);
           const label = (svg && svg.getAttribute("aria-label")) || "";
@@ -582,7 +597,8 @@
       const a = document.createElement("a");
       a.className = "hit";
       a.href = "#" + (it.sec && it.sec.tagName !== "H1" ? it.sec.id : it.art.dataset.unit);
-      const where = it.art.dataset.label + (it.sec && it.sec.tagName !== "H1" && !it.head ? " · " + it.sec.textContent : "");
+      const section = it.sec?.matches("details") ? it.sec.querySelector("summary") : it.sec;
+      const where = it.art.dataset.label + (section && section.tagName !== "H1" && !it.head ? " · " + section.textContent : "");
       a.innerHTML = `<div class="where">${escHtml(where)}</div><div class="snip">${snippet(it.text, terms)}</div>`;
       hitTarget.set(a, { el: it.el, step: it.step });
       return a;

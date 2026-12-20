@@ -29,3 +29,4 @@
 10 | 引用：Claude 文档《Skill authoring best practices》，SKILL.md 正文控制在 500 行以内 | 500
 14 | 引用：Anthropic《Safely scaling multi-agent teams with Claude Fable 5.2》，2026 年 11 月，千个 Agent 复现费马大定理的形式化证明用时 | 28.7
 09 | 引用：Anthropic《Introducing advanced tool use on the Claude Developer Platform》，2025 年 11 月，5 个服务器 58 个工具约 5.5 万 token | 5.5
+29 | 引用：复用 1.3 节 qwen-plus 实验单价（2026-11），见 examples/u01_agent_cost.py，每百万输入 token 未命中和命中隐式缓存 | 0.8 0.16

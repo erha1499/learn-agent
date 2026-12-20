@@ -12,7 +12,7 @@
 - 单元号和 N.M 小节号包进 <span class="no">，宽屏时挂在正文左边距；表格里全是数字的列右对齐；
 - 导航按导读里的「### 第X部分」分组：每个部分下面表格里链到的单元归这个部分；
   部分标题和表格之间的说明（写给谁、先要会什么），在网页里挪到这个部分第一个单元的开头，导读里不再重复。
-- 实验末尾单独一行的「代码：`examples/uNN_*.py`」渲染成指向仓库源码的一行小字；
+- 实验末尾单独一行的「代码：`examples/uNN_*.py`」按小节归入文末折叠的示例源码；
   正文提到的例子不存在、或者有例子在正文里一次都没提到，就报错。例子的原始输出不上网页，正文自己讲清结果。
 """
 import html
@@ -181,6 +181,7 @@ class Renderer:
     def __init__(self, book, uid, num=0):
         self.book, self.uid, self.num = book, uid, num
         self.sections = []
+        self.sources = {}         # 同一份源码可能在多节出现，保留每个关联小节
         self.cost, self.cur = {}, [0, 0]   # 开场计入第一节，小结计入最后一节
         self.out = []
         self.deep = None          # 当前折叠块所在的标题级别
@@ -209,6 +210,8 @@ class Renderer:
                 self.para()
             self.tally(self.lines[start:self.i])
         self.close_deep()
+        if self.sources:
+            sys.exit(f"{self.uid} 的示例源码之后需要有「延伸阅读」")
         return "\n".join(self.out)
 
     def tally(self, lines):
@@ -247,8 +250,18 @@ class Renderer:
         if level == 2 and title in ("做项目时", "面试常问", "延伸阅读"):
             hid = self.book.new_id(f"{self.uid}-{slug(title)}")
             cls = "deep fold key" if title in ("做项目时", "面试常问") else "deep fold ref"
+            with_code = title == "延伸阅读" and bool(self.sources)
+            label = "示例源码与延伸阅读" if with_code else title
             self.out.append(f'<details class="{cls}" id="{hid}"><summary>'
-                            f'<span>{self.book.inline(title)}</span></summary><div>')
+                            f'<span>{self.book.inline(label)}</span></summary><div>')
+            if with_code:
+                self.out.append("<h4>示例源码</h4>")
+                for path, sections in self.sources.items():
+                    links = " ".join(f'<a href="#{sid}">{no} {name}</a>' for sid, no, name in sections)
+                    self.out.append(f'<p class="src"><a href="{REPO}{path}" target="_blank" '
+                                    f'rel="noopener">{esc(path)}</a> {links}</p>')
+                self.sources.clear()
+                self.out.append("<h4>延伸阅读</h4>")
             self.deep = level
             self.cur = None
             return
@@ -351,10 +364,9 @@ class Renderer:
                 sys.exit(f"正文提到的 examples/{stem}.py 不存在")
             self.book.cited.add(stem)
         src = SOURCE.match(text)
-        if src:                                   # 实验末尾的「代码：…」：一行小字，链到仓库里的源码
-            links = "".join(f'<a href="{REPO}{path}" target="_blank" rel="noopener">{esc(path)}</a>'
-                            for path in re.findall(r"`([^`]+)`", src.group(1)))
-            self.out.append(f'<p class="src"><span class="vh">代码：</span>{links}</p>')
+        if src:
+            for path in re.findall(r"`([^`]+)`", src.group(1)):
+                self.sources.setdefault(path, []).append(self.sections[-1])
         else:
             # 速查题末尾的频率和单元链接放在答案之后，保留原有交叉引用。
             note = re.search(r" （(?:\d+%|单元)[^）]*）$", text) if self.num == 30 else None

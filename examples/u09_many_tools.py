@@ -10,6 +10,7 @@
     python examples/u09_many_tools.py --replay
 """
 import json
+from copy import deepcopy
 
 from _llm import replay_or_run
 from mini_agent import run_agent
@@ -28,9 +29,9 @@ def bigrams(s):
     return {s[i:i + 2] for i in range(len(s) - 1)}
 
 
-def search(query, k=5):
+def search(query, k=5, catalog=CATALOG):
     q = bigrams(query)
-    scored = sorted(CATALOG, key=lambda t: -len(q & bigrams(t["function"]["name"].replace("__", " ") + t["function"]["description"])))
+    scored = sorted(catalog, key=lambda t: -len(q & bigrams(t["function"]["name"].replace("__", " ") + t["function"]["description"])))
     return [t["function"]["name"] for t in scored[:k]]
 
 
@@ -71,5 +72,20 @@ for mode, label in (("all", "A. 40 个工具全给"), ("search", "B. 先搜索�
     for x in runs:
         if x["picked"] not in QUESTIONS[x["q"]][1]:
             print(f"    选错：{QUESTIONS[x['q']][0]!r} → {x['picked']}（搜索词 {x['searches']}）")
+            # 记录保留了搜索词。用相同的目录和排序还原候选，分清没搜到和搜到却没调。
+            for query in x["searches"]:
+                candidates = search(query)
+                for tool in sorted(QUESTIONS[x["q"]][1]):
+                    rank = candidates.index(tool) + 1 if tool in candidates else "未入选"
+                    print(f"    候选复核：{tool} 排名 {rank}")
 print("\nB 组的搜索词（取每题第 1 遍）：", [x["searches"] for x in r["search"][::3]])
+
+# 单独复核检索，不改变原目录和模型选用工具的记录。
+revised = deepcopy(CATALOG)
+route = next(t["function"] for t in revised if t["function"]["name"] == "map__route_time")
+route["description"] += "，如打车时长"
+for x in r["search"]:
+    if route["name"] in QUESTIONS[x["q"]][1]:
+        for query in x["searches"]:
+            print(f"补充打车时长后，首项为 {search(query, catalog=revised)[0]}")
 print(f"\n模型 {r['_meta']['model']}，{r['_meta']['date']} 实测")
