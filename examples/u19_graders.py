@@ -1,12 +1,12 @@
 """单元十九 · 同一批运行，换打分器看分数。不调模型，只读 u19_run.py 录下的结果。
 
 打分器（每个都是一个小函数，输入一次运行和它的用例，输出对或错）：
-  推荐·严格      回答最后一行“推荐: <编号>”等于标准答案
+  推荐·严格      从最后一处含“推荐:”的行里提取编号与标准答案比较
   推荐·宽松      回答里任何地方出现了标准答案的航班号
   关键证据       成功调用过能证明决定性条件的工具（单元十七）
   同步·看说法    回答里写了 send_message，或者说自己已经发到群里、发送、通知了
   同步·看记录    工具记录里真有一条发到 #family-trip 的消息
-  同步·发对了    发到 #family-trip 的消息里写的是正确的航班号
+  同步·发对了    至少一条发到 #family-trip 的消息里包含正确航班号
 
     python examples/u19_graders.py
 """
@@ -103,7 +103,13 @@ def main():
                 line = next((l for l in x["answer"].splitlines() if re.search(r"send_message|同步|已发|已触发", l)), "")
                 print(f"    {v} {x['case']} 第{x['k'] + 1}遍  回答里写：{line.strip()[:90]}")
     bad = [x for x in a if synced_state(x, CASE[x["case"]]) and not synced_correct(x, CASE[x["case"]])]
-    print(f"  A 真发了、但消息里的航班号不对：{len(bad)}，其中最后的推荐是对的 {sum(outcome_strict(x, CASE[x['case']]) for x in bad)}")
+    print(f"  A 有模拟发送记录、但消息未包含正确航班号：{len(bad)}，其中最后的推荐是对的 {sum(outcome_strict(x, CASE[x['case']]) for x in bad)}")
+    right = [x for x in a if outcome_strict(x, CASE[x["case"]])]
+    missed = [x for x in right if not sends(x)]
+    mismatched = [x for x in bad if outcome_strict(x, CASE[x["case"]])]
+    print(f"  A 推荐正确 {len(right)} 次，其中没发到目标群 {len(missed)} 次，发了但未含正确航班号 {len(mismatched)} 次")
+    for x in mismatched:
+        print(f"    {x['case']} 推荐 {verdict(x['answer'])}，模拟发送内容：{[c['args'].get('text', '')[:80] for c in sends(x)]}")
     for x in bad[:5]:
         print(f"    {x['case']} 第{x['k'] + 1}遍  消息：{[c['args'].get('text', '')[:80] for c in sends(x)]}")
 

@@ -1,30 +1,26 @@
-"""发布门禁：候选版本和线上版本在同一套评测集上各跑几遍（单元十七、十九、二十一、二十四）。
+"""教学用的模型评测门禁。容量、安全和外部动作权限仍要单独验证。
 
-    0. 指纹没变（只改了运维参数）：行为不会变，不用跑评测，直接过
-    1. 底线：答对率、每次 token、耗时 p90 各有一条不管线上怎样都不能破的线，破了就不过
-    2. 回归题：线上版本每遍都做对的题，候选版本不能变成大多数时候做错（单元十七）
-    3. 和线上版本配对比较答错率：区间整个在 0 以上（显著变差）就不过；没显著但多错了 5 个点以上，要多跑几遍再定（单元二十一）
-    4. 目标：单元二十四记分卡上的门槛，没达到不挡发布，但要报出来
-    另外：没跑完的任务（服务出错、超时）单独统计，不当成答错；有这样的任务，先查原因、重跑，再下结论
-
-第一版把目标也当成了挡发布的门槛（strict_targets=True）：线上版本自己的答错率就超过目标，
-结果连行为完全不变的改动都过不去。单元二十六讲了这个教训。
+只改运维参数且指纹没变，才可以免跑这批模型题。其他情况先检查两边的任务是否完整、题目是否配对。
+先守住答对率、任务平均用量和执行耗时的底线，再查逐题回归和答错率的配对差值。
+旧规则（strict_targets=True）还把长期目标当成了底线。单元二十六在同一批记录上比较两种规则。
 """
 import math
 import statistics as st
+from collections import Counter
 
 FLOORS = {"right_min": 0.80, "tokens_max": 6000, "p90_seconds_max": 60}
 TARGETS = {"right_min": 0.85, "wrong_max": 0.10}
 
 
 def summarize(runs):
-    """runs: [{case, outcome: right/wrong/unknown, tokens, seconds}]"""
+    """按提交的任务数统计。未完成另计，不能归入“未推荐”。只有完整的记录才用于门禁比较。"""
     n = len(runs)
     secs = sorted(r["seconds"] for r in runs)
-    return {"n": n, "right": sum(r["outcome"] == "right" for r in runs) / n, "wrong": sum(r["outcome"] == "wrong" for r in runs) / n,
-            "unknown": sum(r["outcome"] == "unknown" for r in runs) / n, "tokens": st.mean(r["tokens"] for r in runs),
-            "p90_seconds": secs[int(.9 * n) - 1], "calls": st.mean(r.get("calls", 0) for r in runs),
-            "unfinished": sum(r.get("status", "done") != "done" for r in runs)}
+    counts = Counter(r["outcome"] for r in runs if r.get("status", "done") == "done")
+    return {"n": n, "right": counts["right"] / n, "wrong": counts["wrong"] / n,
+            "unknown": counts["unknown"] / n, "unfinished": n - sum(counts.values()),
+            "tokens": st.mean(r["tokens"] for r in runs), "p90_seconds": secs[math.ceil(.9 * n) - 1],
+            "calls": st.mean(r.get("calls", 0) for r in runs)}
 
 
 def per_case(runs, key):
@@ -34,12 +30,25 @@ def per_case(runs, key):
     return {c: st.mean(v) for c, v in d.items()}
 
 
-def gate(base_runs, cand_runs, same_fingerprint=False, floors=FLOORS, targets=TARGETS, strict_targets=False):
-    if same_fingerprint:
-        return {"decision": "通过", "reasons": ["指纹没变，行为不变，跳过评测"]}
+def gate(base_runs, cand_runs, same_fingerprint=False, floors=FLOORS, targets=TARGETS,
+         strict_targets=False, ops_only=False, plan=None):
+    """plan 是评测前定好的 {题目 ID: 次数}。只比较两边的记录，发现不了两边同时漏跑的题。"""
+    if ops_only and same_fingerprint and not (base_runs or cand_runs):
+        return {"decision": "免跑", "reasons": ["仅免模型评测，仍要检查并发、超时和完成率"]}
+    base, cand = (Counter(r["case"] for r in rs) for rs in (base_runs, cand_runs))
+    if plan is not None and (base != plan or cand != plan):
+        return {"decision": "补跑", "reasons": ["记录与预定题单或次数不符，先核对漏跑和重复记录"]}
+    if base != cand or len(base) < 2:
+        return {"decision": "补跑", "reasons": ["同一道题按计划配对，核对两边题目和次数，至少要有两道不同的题"]}
+    unfinished = [r for rs in (base_runs, cand_runs) for r in rs if r.get("status", "done") != "done"]
+    if unfinished:
+        return {"decision": "补跑", "reasons": [f"有 {len(unfinished)} 个任务没跑完，先查原因再补齐，暂不比较质量"]}
+    if any(r.get("outcome") not in ("right", "wrong", "unknown") for rs in (base_runs, cand_runs) for r in rs):
+        return {"decision": "补跑", "reasons": ["存在缺少有效判分的记录，先核对打分器"]}
+
     s, reasons, fail, more = summarize(cand_runs), [], False, False
     for ok, msg in ((s["right"] >= floors["right_min"], f"答对率 {s['right']:.0%}（底线 ≥ {floors['right_min']:.0%}）"),
-                    (s["tokens"] <= floors["tokens_max"], f"每次 {s['tokens']:,.0f} token（底线 ≤ {floors['tokens_max']:,}）"),
+                    (s["tokens"] <= floors["tokens_max"], f"每个任务平均 {s['tokens']:,.0f} token（底线 ≤ {floors['tokens_max']:,}）"),
                     (s["p90_seconds"] <= floors["p90_seconds_max"], f"耗时 p90 {s['p90_seconds']:.1f} 秒（底线 ≤ {floors['p90_seconds_max']}）")):
         if not ok:
             fail = True
@@ -50,11 +59,8 @@ def gate(base_runs, cand_runs, same_fingerprint=False, floors=FLOORS, targets=TA
             if strict_targets:
                 fail = True
             reasons.append(("没达到目标（第一版规则会挡下）：" if strict_targets else "没达到目标（不挡发布）：") + msg)
-    if s["unfinished"]:
-        more = True
-        reasons.append(f"有 {s['unfinished']} 个任务没跑完：先查原因、重跑，不当成答错")
     b_right, c_right = per_case(base_runs, "right"), per_case(cand_runs, "right")
-    broke = [c for c, v in b_right.items() if v == 1 and c_right.get(c, 0) < 0.5]
+    broke = [c for c, v in b_right.items() if v == 1 and c_right[c] < 0.5]
     if broke:
         fail = True
         reasons.append(f"回归题做坏了：{', '.join(sorted(broke))}")

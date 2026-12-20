@@ -1,4 +1,4 @@
-"""存储：一个 SQLite 文件，三张表。
+"""存储：一个 SQLite 文件。
 
     configs  每个指纹对应的完整配置，事后能查到“这个版本到底是什么”
     deploys  线上当前用哪个指纹（一个指针）；deploy_log 记下每次切换，发布和回滚都只是改这个指针
@@ -22,6 +22,10 @@ CREATE TABLE IF NOT EXISTS jobs (
 CREATE TABLE IF NOT EXISTS events (
   job_id TEXT, seq INTEGER, ts REAL, type TEXT, payload TEXT, PRIMARY KEY (job_id, seq));
 """
+
+
+class Superseded(Exception):
+    """任务已被重新领取或已结束，旧执行者应丢弃迟到的结果。"""
 
 
 class Store:
@@ -70,10 +74,10 @@ class Store:
         return jid
 
     def claim(self, worker, lease_s):
-        """领一个任务：排队中的，或者租约过期的（领它的 worker 已经死了）。同一个会话已有任务在跑就跳过。"""
-        now = time.time()
+        """领一个任务：排队中的，或者租约过期的（原 worker 也可能只是慢）。同一个会话已有任务在跑就跳过。"""
         with self.db() as db:
             db.execute("BEGIN IMMEDIATE")
+            now = time.time()
             row = db.execute(
                 "SELECT * FROM jobs WHERE (status = 'queued' OR (status = 'running' AND lease_until < ?)) "
                 "AND session_id NOT IN (SELECT session_id FROM jobs WHERE status = 'running' AND lease_until >= ?) "
@@ -83,35 +87,49 @@ class Store:
                 return None
             db.execute("UPDATE jobs SET status = 'running', attempts = attempts + 1, lease_until = ?, worker = ?, "
                        "started = COALESCE(started, ?) WHERE job_id = ?", (now + lease_s, worker, now, row["job_id"]))
+            claimed = db.execute("SELECT * FROM jobs WHERE job_id = ?", (row["job_id"],)).fetchone()
             db.execute("COMMIT")
-            return dict(row, attempts=row["attempts"] + 1, worker=worker)
+            return dict(claimed)
 
-    def renew(self, job_id, lease_s):
-        with self.db() as db:
-            db.execute("UPDATE jobs SET lease_until = ? WHERE job_id = ?", (time.time() + lease_s, job_id))
-
-    def append(self, job_id, type_, payload):
+    @contextmanager
+    def owned(self, job):
+        """租约过期允许重新领取。只要已经换手，就连同一 worker 上一次的结果也不能再写。
+        检查和写入放在同一个写事务中，避免检查完、写入前又换手。只保护这份数据库。
+        """
         with self.db() as db:
             db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT 1 FROM jobs WHERE job_id = ? AND attempts = ? AND status = 'running'",
+                             (job["job_id"], job["attempts"])).fetchone()
+            if not row:
+                raise Superseded()
+            yield db
+            db.execute("COMMIT")
+
+    def renew(self, job, lease_s):
+        with self.owned(job) as db:
+            db.execute("UPDATE jobs SET lease_until = ? WHERE job_id = ?", (time.time() + lease_s, job["job_id"]))
+
+    def append(self, job, type_, payload):
+        with self.owned(job) as db:
+            job_id = job["job_id"]
             seq = db.execute("SELECT COALESCE(MAX(seq), -1) + 1 FROM events WHERE job_id = ?", (job_id,)).fetchone()[0]
             db.execute("INSERT INTO events VALUES (?, ?, ?, ?, ?)",
                        (job_id, seq, time.time(), type_, json.dumps(payload, ensure_ascii=False)))
-            db.execute("COMMIT")
 
     def events(self, job_id):
         with self.db() as db:
             rows = db.execute("SELECT * FROM events WHERE job_id = ? ORDER BY seq", (job_id,)).fetchall()
         return [dict(r, payload=json.loads(r["payload"])) for r in rows]
 
-    def finish(self, job_id, result):
-        with self.db() as db:
+    def finish(self, job, result):
+        with self.owned(job) as db:
             db.execute("UPDATE jobs SET status = 'done', finished = ?, result = ? WHERE job_id = ?",
-                       (time.time(), json.dumps(result, ensure_ascii=False), job_id))
+                       (time.time(), json.dumps(result, ensure_ascii=False), job["job_id"]))
 
-    def fail(self, job_id, error):
-        with self.db() as db:
+    def fail(self, job, error):
+        with self.owned(job) as db:
             db.execute("UPDATE jobs SET status = 'failed', finished = ?, error = ? WHERE job_id = ?",
-                       (time.time(), error, job_id))
+                       (time.time(), error, job["job_id"]))
 
     def jobs(self):
         with self.db() as db:

@@ -8,7 +8,7 @@
   2. 一篇里 agent、智能体、MCP、ReAct、Function Call、工具调用、Harness、LangGraph、A2A、Skill 这些词出现两次以上，算 Agent 面经；
   3. 把问法相近的题归成一道“标准题”（规则在 RULES 里，每条都抽原话核对过），数 Agent 面经里有几篇问到；
      有些规则容易撞上后端八股（Redis、分布式锁、短链设计），要求同一句里还出现 Agent、模型、工具这类词；
-  4. 按发帖或面试月份分上半年（1～6 月）和下半年（7～11 月），比每道题的占比。
+  4. 按发帖或面试月份分成两组（1 至 6 月和 7 至 11 月），比每道题的占比。
 
     python examples/u30_survey.py 汇总文档.md     # 从汇总文档重新统计
     python examples/u30_survey.py --replay       # 读录下的结果
@@ -89,7 +89,7 @@ RULES = [
     ("设计@ctx", "场景设计题：让你设计一个某某 Agent", r"设计一个.{0,10}(agent|智能体|系统|助手|客服)|让你(设计|做|开发|实现).{0,15}(agent|智能体|系统|助手)|从零.{0,6}(设计|搭)|场景(设计)?题", None),
 ]
 
-# 二十七单元的小节：标准题按分组归到哪一节
+# 单元三十里各类话题的统计分组
 SECTION = {"工具": "工具和协议", "上下文": "上下文和记忆", "记忆": "上下文和记忆", "概念": "循环和架构", "循环": "循环和架构",
            "框架": "循环和架构", "意图": "循环和架构", "RAG": "RAG", "评测": "评测", "多Agent": "多 Agent 和验证",
            "可靠性": "调用、安全和生产", "安全": "调用、安全和生产", "工程": "调用、安全和生产", "Prompt": "调用、安全和生产",
@@ -170,10 +170,10 @@ else:
     sys.exit("用法：python examples/u30_survey.py 汇总文档.md，或者加 --replay 读录下的结果")
 
 pct = lambda x: f"{x * 100:.1f}%"  # noqa: E731
-print(f"面经 {r['posts']} 篇，其中 Agent 面经 {r['agent_posts']} 篇（有日期的：上半年 {r['dated']['H1']} 篇，下半年 {r['dated']['H2']} 篇）\n")
+print(f"面经 {r['posts']} 篇，其中 Agent 面经 {r['agent_posts']} 篇（有日期的：1 至 6 月 {r['dated']['H1']} 篇，7 至 11 月 {r['dated']['H2']} 篇）\n")
 print("--- 小节：问到这一节任意一道题的 Agent 面经")
 for s in r["sections"]:
     print(f"{s['posts']:>5} 篇 {pct(s['share']):>6}  {s['section']}")
-print("\n--- 标准题：有几篇问到；上半年、下半年各占多少")
+print("\n--- 标准题：有几篇涉及这个话题，两个时段各占多少")
 for x in r["rows"]:
-    print(f"{x['posts']:>5} 篇 {pct(x['share']):>6}   上半年 {pct(x['H1']):>6} 下半年 {pct(x['H2']):>6}  [{x['section']}] {x['question']}")
+    print(f"{x['posts']:>5} 篇 {pct(x['share']):>6}   1 至 6 月 {pct(x['H1']):>6} 7 至 11 月 {pct(x['H2']):>6}  [{x['section']}] {x['question']}")

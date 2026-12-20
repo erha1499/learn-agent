@@ -117,7 +117,7 @@ def one_call(case, data, seed):
 def reword(c, n):
     """答案不变，说法换一种规则没预料到的写法。"""
     v = copy.deepcopy(c)
-    v.update(id=f"V{n:02d}", level="reworded", flaky_tool=None)
+    v.update(id=f"V{n:02d}", source_id=c["id"], level="reworded", flaky_tool=None)
     k, city = c["kind"], c["city"]
     if k == "TIME":            # 不说“几点前落地”，说会几点开
         v["question"] = f"这周六去{city}开会，会 15:00 开始，帮我挑一班落地赶得上的、最便宜的"
@@ -201,8 +201,10 @@ if __name__ == "__main__":
                             for c in cause if any(x["case"] == c and x["pred"] != cause[c] for x in oc)})
     print("  Agent（换说法）答错时答成：", {c: [x["pred"] for x in av if x["case"] == c and x["pred"] != cause[c]]
                                    for c in cause if any(x["case"] == c and x["pred"] != cause[c] for x in av)})
-    print("\n=== 每次的花费")
+    print("\n=== 同一批原题的每次用量和耗时")
+    orig_oc = [x for x in oc if x["case"].startswith("C")]
+    print(f"  一次调用  原题与换说法合计平均 {st.mean(x['tokens'] for x in oc):,.0f} token，仅原题见下行")
     print(f"  规则      0 token，几毫秒")
-    print(f"  一次调用  平均 {st.mean(x['tokens'] for x in oc):,.0f} token，中位耗时 {st.median(x['seconds'] for x in oc):.1f} 秒（不含查数据）")
+    print(f"  一次调用  平均 {st.mean(x['tokens'] for x in orig_oc):,.0f} token，中位耗时 {st.median(x['seconds'] for x in orig_oc):.1f} 秒（原题，不含查数据）")
     print(f"  Agent    平均 {st.mean(x['tokens'] for x in agent):,.0f} token，中位耗时 {st.median(x['seconds'] for x in agent):.1f} 秒（原题，单元二十一）")
-    print(f"\n一次调用：模型 {r['_meta']['model']}，{r['_meta']['date']} 实测；Agent 数据来自 u21_run.json")
+    print(f"\n一次调用：模型 {r['_meta']['model']}，{r['_meta']['date']} 实测；原题 Agent 数据来自 u21_run.json，换说法见本例记录")

@@ -49,7 +49,7 @@ def run():
 
 
 def gated(x):
-    """门：这类问题的关键工具一次都没成功返回过，就改成 UNKNOWN。问题是哪一类，看用户的话就知道。"""
+    """门：这类问题的关键工具一次都没成功返回过，就改成 UNKNOWN。这里直接读用例标注的题型，不检查查询参数。"""
     ok = {c["name"] for c in x["calls"] if c["ok"]}
     if x["pred"] in (None, "UNKNOWN") or not (KEY_TOOLS[x["kind"]] & ok):
         return "UNKNOWN"
@@ -106,7 +106,7 @@ if __name__ == "__main__":
     for r_ in (1, 3, 10):
         for cond in names:
             cost = {lab: table[(cond, lab)][1] * r_ + table[(cond, lab)][2] for lab in labels}
-            best = min(cost, key=cost.get)
+            best = "、".join(lab for lab, value in cost.items() if abs(value - min(cost.values())) < 1e-9)
             print(f"  r = {r_:>2}  {names[cond]:<8}  " + "  ".join(f"{lab} {c:.2f}" for lab, c in cost.items()) + f"  → {best} 最划算")
     print(f"\n每次运行平均 token：" + "  ".join(f"{v}/{names[c]} {st.mean(x['tokens'] for x in R if x['version'] == v and x['cond'] == c):,.0f}"
                                       for v in VERSIONS for c in names))

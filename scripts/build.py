@@ -7,7 +7,7 @@
 支持正文用到的 Markdown 子集：标题、段落、粗体、行内代码、链接、反斜杠转义、无序 / 有序列表、表格、代码块、引用，
 以及单独一行的图 ![说明](img/xx.svg)（图由 scripts/diagrams.py 生成，网页里能分步看，见 figures.js）。
 - 「深入一层（可跳过）：标题」渲染成默认收起的折叠块，范围到下一个同级或更高级的标题为止；
-- 「自测」里的每道题配上 answers.json 里的答案（键是题目原文），缺答案时一次列出所有缺的题再报错；
+- 「自测」里的每道题配上 answers.json 里的答案（键是题目原文），检查缺答、空答和删题后遗留的答案；
 - 指向 NN-*.md 的链接变成页内跳转；「见 N.M」「N.M 节」链到那一节，找不到就报错；
 - 单元号和 N.M 小节号包进 <span class="no">，宽屏时挂在正文左边距；表格里全是数字的列右对齐；
 - 导航按导读里的「### 第X部分」分组：每个部分下面表格里链到的单元归这个部分；
@@ -29,7 +29,7 @@ import diagrams
 ROOT = Path(__file__).resolve().parent.parent
 CONTENT, SITE, OUT = ROOT / "content", ROOT / "scripts" / "site", ROOT / "docs" / "index.html"
 NAV_SKIP = ("小结", "做项目时", "面试常问", "自测", "延伸阅读", "导读")   # 这些二级标题不进导航
-CPM, STEP = 300, 15       # 估阅读时间：每分钟读多少字，图的每一步看多少秒
+CPM, FIGURE_SECONDS = 300, 30  # 粗估顺读时间，每张全图留半分钟，不计可选的逐步播放
 
 BLOCK_START = re.compile(r"^(#{1,4} |```|\||>|!\[|\s*(-|\d+\.) )")
 FIGURE = re.compile(r"^!\[([^\]]*)\]\((img/[\w.-]+\.svg)\)\s*$")
@@ -97,7 +97,7 @@ class Unit:
     thesis: str = ""          # 单元开篇第一段核心句（给路线图抽屉用）
     sections: list = field(default_factory=list)   # 导航里的二级标题 [(id, no, html)]
     sec_meta: list = field(default_factory=list)   # [(id, key, no, html, mins)]
-    cost: dict = field(default_factory=dict)       # 导航里每一节的 id -> [字数, 图的步数]
+    cost: dict = field(default_factory=dict)       # 导航里每一节的 id -> [可见正文字数, 图数]
     body: str = ""
     chars: int = 0            # 单元可见正文估字数（不含折叠块和末尾收起区）
 
@@ -110,6 +110,7 @@ class Book:
         self.by_num = {u.num: u.uid for u in units if u.num}
         self.answers = answers
         self.cited = set()        # 正文提到过的 uNN_*.py
+        self.questions = set()    # 正文实际使用的自测题
         self.missing = []         # 没有答案的自测题
         self.ids = set()
         self.secnum = {}          # "21.6" -> 那一节的 id
@@ -180,7 +181,7 @@ class Renderer:
     def __init__(self, book, uid, num=0):
         self.book, self.uid, self.num = book, uid, num
         self.sections = []
-        self.cost, self.cur, self.steps = {}, None, 0   # 每节的分量、正在数的那一节、刚画的图有几步
+        self.cost, self.cur = {}, [0, 0]   # 开场计入第一节，小结计入最后一节
         self.out = []
         self.deep = None          # 当前折叠块所在的标题级别
         self.quiz = False
@@ -212,13 +213,13 @@ class Renderer:
 
     def tally(self, lines):
         """把一块正文的分量记到它所在的小节，导航里按它估阅读时间。「深入一层」可以跳过，不算。"""
-        if self.cur is None or self.deep is not None:
+        if self.cur is None or self.deep is not None or not lines or SOURCE.match(lines[0]):
             return
-        if lines and FIGURE.match(lines[0]):
-            self.cost[self.cur][1] += self.steps
+        if FIGURE.match(lines[0]):
+            self.cur[1] += 1
             return
         text = re.sub(r"\]\([^)]*\)", "]", "\n".join(lines))
-        self.cost[self.cur][0] += len(re.sub(r"[\s|*`#>:\-]", "", text))
+        self.cur[0] += len(re.sub(r"[\s|*`#>:\-]", "", text))
 
     def take_while(self, cond):
         start = self.i
@@ -269,9 +270,11 @@ class Renderer:
         body = f'<span class="no">{no}</span> {text}' if no else text
         self.out.append(f'<h{level} id="{hid}">{body}</h{level}>')
         if level == 2 and not title.startswith(NAV_SKIP):
+            if self.sections or self.cur is None:
+                self.cur = [0, 0]
             self.sections.append((hid, no, text))
-            self.cur, self.cost[hid] = hid, [0, 0]
-        elif level <= 2:
+            self.cost[hid] = self.cur
+        elif level == 2 and title != "小结":
             self.cur = None
 
     def code(self):
@@ -304,10 +307,6 @@ class Renderer:
         self.i += 1
         fig = diagrams.make(Path(src).stem)
         spec = fig.spec()
-        self.steps = max([len(p["steps"]) for p in fig.paths] + [
-            len(spec.get("pick", [])),
-            3 if any(k in spec for k in ("switches", "costlab", "passklab", "budgetlab", "slider", "sample", "clock")) else 0,
-        ])
         path = CONTENT / src
         if not path.exists() or path.read_text(encoding="utf-8") != fig.svg():
             sys.exit(f"{src} 不存在或和 diagrams.py 对不上，先跑 python scripts/diagrams.py")
@@ -335,8 +334,9 @@ class Renderer:
             self.out.append(f"<{tag}>" + "".join(f"<li>{self.book.inline(x)}</li>" for x in items) + f"</{tag}>")
 
     def question(self, q):
+        self.book.questions.add(q)
         a = self.book.answers.get(q)
-        if a is None:
+        if not a or not a.strip():
             self.book.missing.append(q)
         return (f'<li><details class="qz"><summary><span>{self.book.inline(q)}</span></summary>'
                 f'<div class="ans">{a or ""}</div></details></li>')
@@ -424,14 +424,10 @@ def render_units(units, intro, book):
         body = r.render(u.md)
         u.sections, u.cost = r.sections, r.cost
         if u.num:
-            # 统计单元可见主干字数（正文开头到「小结」前 + 「小结」，不含折叠的「深入一层」和收起的末尾块）
-            main_md = re.split(r"^## (?:做项目时|面试常问|自测|延伸阅读)\b", u.md, maxsplit=1, flags=re.M)[0]
-            main_md = re.sub(r"^###+ 深入一层（可跳过）.*?(?=^## |^### |\Z)", "", main_md, flags=re.M | re.S)
-            main_md = re.sub(r"\]\([^)]*\)", "]", main_md)
-            raw_chars = len(re.sub(r"[\s|*`#>:\-]", "", main_md))
+            raw_chars = sum(chars for chars, _ in u.cost.values())
             u.chars = max(100, round(raw_chars / 100) * 100)
             total_min = sum(minutes(*u.cost[hid]) for hid, _, _ in u.sections)
-            part_span = f'<span>{esc(u.part)}</span>' if u.part else ""
+            part_span = f'<span>{esc(u.part)}</span>' if u.part and not head else ""
             meta = f'<div class="unit-meta">{part_span}<span>约 {u.chars:,} 字</span><span>约 {total_min} 分钟</span></div>'
             body = body.replace("</h1>", f"</h1>\n{meta}", 1)
         prev, nxt = units[k - 1] if k else None, units[k + 1] if k + 1 < len(units) else None
@@ -445,8 +441,8 @@ def render_units(units, intro, book):
     return "\n".join(articles)
 
 
-def minutes(chars, steps):
-    return max(1, round(chars / CPM + steps * STEP / 60))
+def minutes(chars, figures):
+    return max(1, round(chars / CPM + figures * FIGURE_SECONDS / 60))
 
 
 # 目标阅读路线：(id, 按钮短名, 单元列表或 None 表示全书, 提示文案)
@@ -744,6 +740,9 @@ def main():
     main_html = main_html + "\n" + render_roadmap(units, book)
     if book.missing:
         sys.exit("这些自测题没有答案（answers.json 的键要和题目原文一样）：\n- " + "\n- ".join(book.missing))
+    stale = sorted(answers.keys() - book.questions)
+    if stale:
+        sys.exit("answers.json 里有正文未使用的答案：\n- " + "\n- ".join(stale))
     uncited = sorted({p.stem for p in (ROOT / "examples").glob("u[0-9][0-9]_*.py")} - book.cited)
     if uncited:
         sys.exit("这些例子在正文里一次都没提到：" + "、".join(uncited))

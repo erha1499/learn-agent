@@ -4,10 +4,10 @@
   运维：worker 4 → 8                 只改运维参数，指纹不变，不用跑
   提示词：证据不足说不知道            单元二十四的 U 版本
   提示词：最多查两次            “为了更快”加的一句
-  模型：钉到 qwen-plus-2025-12-01     别名 qwen-plus 现在指向的快照（实测同一请求两者 token 数完全相同）
+  模型：钉到 qwen-plus-2025-12-01     同一请求碰巧用量一致，不能据此推断别名实际指向
   模型：qwen-plus-2025-01-25          同一系列早一年的快照
   模型：deepseek-v4.1-flash           另一家的模型，默认开着思考
-线上版本和每个候选，都在迷你评测集的 20 条用例上各跑 3 遍。门禁的规则在 skeleton/gate.py。
+线上版本和五个改变行为配置的候选，都在迷你评测集的 20 条用例上各跑 3 遍。门禁的规则在 skeleton/gate.py。
 最后用线上版本和“最多查两次”的数据，估算灰度时要多少个会话才看得出变差。
 
     python examples/u26_gate.py            # 真调模型（360 次 Agent 运行）
@@ -93,13 +93,15 @@ if __name__ == "__main__":
           f"每次 {b['tokens']:,.0f} token，耗时 p90 {b['p90_seconds']:.1f} 秒，调工具 {b['calls']:.1f} 次\n")
     cfg0 = behavior_config()
     ops_same = config_id(cfg0) == base["config_id"]
-    print(f"=== 运维：worker {ops_config()['workers']} → 8：指纹 {config_id(cfg0)}，{'和线上相同' if ops_same else '变了'} → {gate([], [], same_fingerprint=ops_same)['decision']}，不用跑\n")
+    ops = gate([], [], same_fingerprint=ops_same, ops_only=True)
+    print(f"=== 运维：worker {ops_config()['workers']} → 8：指纹 {config_id(cfg0)}，{'和线上相同' if ops_same else '变了'} → {ops['decision']}，仅指模型评测\n")
+    plan = {cid: RUNS for cid in BY_ID}
     for name, c in r.items():
         if name in ("baseline", "_meta"):
             continue
-        g = gate(base["runs"], c["runs"])
-        g0 = gate(base["runs"], c["runs"], strict_targets=True)
-        s = g["summary"]
+        g = gate(base["runs"], c["runs"], plan=plan)
+        g0 = gate(base["runs"], c["runs"], strict_targets=True, plan=plan)
+        s = summarize(c["runs"])
         print(f"=== {name}：指纹 {c['config_id']} → {g['decision']}（第一版规则：{g0['decision']}）")
         bad = [x for x in c["runs"] if x["status"] != "done"]
         print(f"    答对 {s['right']:.0%}  答错 {s['wrong']:.0%}  不知道 {s['unknown']:.0%}  每次 {s['tokens']:,.0f} token  "
@@ -107,11 +109,18 @@ if __name__ == "__main__":
               (f"（{', '.join(sorted({x['case'] for x in bad}))}）" if bad else ""))
         for reason in g["reasons"]:
             print(f"    - {reason}")
+    fast = r["提示词：最多查两次"]["runs"]
+    print(f"  最多查两次的提示下，实际超过两次的任务 {sum(x['calls'] > 2 for x in fast)}/{len(fast)}")
+    # 在副本上做缺题对照。两边少掉同一题的三次运行，剩下的记录仍可配对。
+    omit = next(iter(plan))
+    reduced = [[row for row in runs if row["case"] != omit] for runs in (base["runs"], fast)]
+    check = gate(*reduced, plan=plan)
+    assert check["decision"] == "补跑"
+    print(f"  两版同时去掉 {omit}，各剩 {len(reduced[0])} 条。对照原定题单 → {check['decision']}")
     print("\n=== 灰度要多少个会话才看得出变差（每组，80% 把握，双侧 5%）")
     p0 = b["wrong"]
     for d in (0.05, 0.10, 0.20):
         print(f"  答错率从 {p0:.0%} 变成 {p0 + d:.0%}：每组约 {n_two_props(p0, p0 + d)} 个会话")
-    fast = r["提示词：最多查两次"]["runs"]
     a, f = [x["calls"] for x in base["runs"]], [x["calls"] for x in fast]
     sd = math.sqrt((st.variance(a) + st.variance(f)) / 2)
     delta = st.mean(a) - st.mean(f)

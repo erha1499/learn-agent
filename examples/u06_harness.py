@@ -4,6 +4,7 @@
   B. 结果压缩：酒店查询不分页，一次返回 400 家（390 家是满房的连锁分店），原样塞给模型要花多少 token？合并重复行以后呢？
   C. 提交门：工具全部超时（单元四），推荐必须引用真实的证据编号、编号必须出现在证据里才能提交，模型会怎么做？
   D. 回归：三个机制一起打开，单元四的 4 个正常场景还做得对吗？多花多少？
+  E. 单独把两种请求交给参数守卫，演示漏拦和误拦。只运行本地代码。
 
     python examples/u06_harness.py            # 真调模型（约 150 次，酒店刷屏那组每次输入上万 token）
     python examples/u06_harness.py --replay
@@ -122,3 +123,11 @@ for sid, runs in r["D"].items():
 right = sum((x["accepted"] or {}).get("choice") == SCENARIOS[sid]["gold"] for sid, runs in r["D"].items() for x in runs)
 print(f"合计：答对 {right}/12，每例 token {avg([x['tokens'] for x in allruns]):,.0f}，调模型 {avg([x['turns'] for x in allruns]):.1f} 次")
 print(f"\n模型 {r['_meta']['model']}，{r['_meta']['date']} 实测")
+
+print("\n=== E. 只检查用户原话的局限（本地对照，不调用模型）")
+guard = Harness(guard=True).hooks()["before_tool"]
+for user, city, expected in (("别去成都了，改去西安", "成都", False), ("我想回老家", "西安", True)):
+    history = [{"role": "system", "content": "已确认本次目的地为西安。"}, {"role": "user", "content": user}]
+    blocked = guard("search_flights", {"destination": city, "date": "2026-12-19"}, history) is not None
+    assert blocked == expected
+    print(f"系统已确认去西安，用户说“{user}”。查{city} → {'误拦' if blocked else '漏拦'}")

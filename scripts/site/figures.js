@@ -142,9 +142,12 @@
         x.v.textContent = fmt(cost(x));
         x.v.setAttribute("class", top ? "ka" : "m");
         x.n.setAttribute("class", top ? "t" : "m");
+        for (const label of [x.n, x.v]) label.style.fontWeight = top ? "700" : "400";
       }
-      caption(s.panels.map((p, k) => `${p}时最划算：` +
-        rows.filter((x) => x.panel === k && cost(x) === best[k]).map((x) => x.name).join("、")).join("；"));
+      caption(s.panels.map((p, k) => {
+        const winners = rows.filter((x) => x.panel === k && cost(x) === best[k]).map((x) => x.name);
+        return `${p}时，${winners.join("和")}${winners.length > 1 ? "并列" : ""}代价最低（${fmt(best[k])}）。`;
+      }).join(""));
     }
     ctrl.input.addEventListener("input", draw);
     draw();
@@ -246,18 +249,18 @@
     return { wrap, input, out };
   }
 
-  /* Lab 1：多轮输入雪球与缓存计算器（单元一 u01-agent-cost） */
+  /* 单元一：每轮重发历史，只有前一轮已经输入过的部分参与缓存估算。 */
   function costlab(svg, bar, caption, s) {
     const q = (seg) => svg.querySelector(`[data-seg="${seg}"]`);
     const lab = el("div", "dg-lab");
     const turns = ctrlRange("轮数", 1, 12, 1, s.turns, (v) => `${v} 轮`);
     let noisy = true, cached = false;
-    const bTool = button("刷屏返回");
-    const bCache = button("命中缓存");
+    const bTool = button("长列表");
+    const bCache = button("复用前缀");
     bTool.classList.add("dg-tog");
     bCache.classList.add("dg-tog");
-    bTool.title = "切换工具返回长度（刷屏 / 精简）";
-    bCache.title = "切换是否命中前缀缓存";
+    bTool.title = "切换工具返回长度（长列表 / 精简）";
+    bCache.title = "假设重复输入的 80% 命中缓存";
     lab.append(turns.wrap, bTool, bCache);
     bar.append(lab);
 
@@ -271,10 +274,12 @@
       const base = s.base, out = s.out, tool = noisy ? s.noisy : s.clean;
       const totIn = n * base + (n * (n - 1) / 2) * (tool + out);
       const totOut = n * out;
-      const hitIn = cached && n > 1 ? Math.round((totIn - base) * 0.8) : 0;
+      const lastIn = base + (n - 1) * (tool + out);
+      const repeated = totIn - lastIn;
+      const hitIn = cached ? Math.round(repeated * 0.8) : 0;
       const cost = ((totIn - hitIn) * 0.8 + hitIn * 0.16 + totOut * 2.0) / 1e6;
-      const maxIn = 12 * base + 66 * (s.noisy + out);
-      const scale = s.w / maxIn;
+      const maxTotal = 12 * (base + out) + 66 * (s.noisy + out);
+      const scale = (s.w - 2) / maxTotal;
       const wIn = Math.max(4, totIn * scale);
       const wHit = hitIn * scale;
       const wOut = Math.max(2, totOut * scale);
@@ -282,14 +287,12 @@
       q("hit").setAttribute("width", wHit.toFixed(1));
       q("out").setAttribute("x", (s.x0 + wIn + 2).toFixed(1));
       q("out").setAttribute("width", wOut.toFixed(1));
-      q("lbl").textContent = `${n} 轮 · ${noisy ? "刷屏" : "精简"} · 缓存${cached ? "开" : "关"}`;
+      q("lbl").textContent = `${n} 轮 · ${noisy ? "长列表" : "精简"} · 缓存${cached ? "开" : "关"}`;
       q("cost").textContent = `¥${cost.toFixed(4)}`;
       q("nums").textContent = `累计输入 ${totIn.toLocaleString("en-US")} · 输出 ${totOut.toLocaleString("en-US")}（输入占 ${Math.round(totIn / (totIn + totOut) * 100)}%）`;
-      const noHist = n * base;
-      const ratio = n > 1 ? (totIn / noHist).toFixed(1) : "1.0";
-      caption(`跑 ${n} 轮（每轮工具返回 ${tool.toLocaleString("en-US")} token）：若不叠历史 ${n} 轮只需 ${noHist.toLocaleString("en-US")} token，`
-        + `每轮重发历史后累计输入涨到 ${totIn.toLocaleString("en-US")}（${ratio} 倍），`
-        + (cached && hitIn ? `80% 前缀命中缓存后估算 ¥${cost.toFixed(4)}。` : `未命中缓存估算 ¥${cost.toFixed(4)}。`));
+      caption(n === 1 ? "第一轮还没有上轮结果，改变列表长度或打开缓存都不影响这次估价。"
+        : `第 ${n} 轮要带上前 ${n - 1} 轮的结果。累计有 ${repeated.toLocaleString("en-US")} 个输入 token 是重复发送的。`
+          + (cached ? `假设其中 80% 命中缓存，约 ${hitIn.toLocaleString("en-US")} 个按折扣计费。` : "这里都按原价计费。"));
     }
     turns.input.addEventListener("input", draw);
     bTool.addEventListener("click", () => { noisy = !noisy; draw(); });
@@ -321,15 +324,15 @@
       q("atk-lbl").textContent = `pass@${k} = 1−${qDec}^${k}（至少对一次）`;
       q("pow-lbl").textContent = `pass^${k} = ${pDec}^${k}（${k} 次全对）`;
       const ttl = q("title");
-      if (ttl) ttl.textContent = `互动直觉（独立于上表）：单题 ${pPct}%，试 ${k} 次`;
-      caption(`单道题成功率 ${pPct}% 时，试 ${k} 次至少对一次是 ${atK.toFixed(1)}%，但 ${k} 次全对降到 ${powK.toFixed(1)}%（相差 ${(atK - powK).toFixed(1)} 个百分点）。`);
+      if (ttl) ttl.textContent = `假设单题成功率 ${pPct}%，独立尝试 ${k} 次`;
+      caption(`单题独立尝试 ${k} 次，至少答对一次的概率为 ${atK.toFixed(1)}%，每次都对的概率为 ${powK.toFixed(1)}%。`);
     }
     cp.input.addEventListener("input", draw);
     ck.input.addEventListener("input", draw);
     draw();
   }
 
-  /* Lab 6：固定调用预算下“加用例 vs 多跑几遍”误差条滑块（单元二十一 u21-runs） */
+  /* Lab 6：固定运行次数下“加用例 vs 多跑几遍”误差条滑块（单元二十一 u21-budget） */
   function budgetlab(svg, bar, caption, s) {
     const q = (seg) => svg.querySelector(`[data-seg="${seg}"]`);
     const lab = el("div", "dg-lab");
@@ -346,21 +349,21 @@
       const lBar = q("luck-bar"), lVal = q("luck-val");
       if (luck != null) {
         lBar.setAttribute("width", (clamp(luck) / s.max * s.w).toFixed(1));
-        lVal.textContent = `±${luck.toFixed(1)}%`;
+        lVal.textContent = luck.toFixed(1);
       } else {
         lBar.setAttribute("width", "0");
-        lVal.textContent = "跑 1 遍算不出";
+        lVal.textContent = "无法单独估计";
       }
       q("gen-bar").setAttribute("width", (clamp(gen) / s.max * s.w).toFixed(1));
-      q("gen-val").textContent = `±${gen.toFixed(1)}%`;
-      q("split").textContent = `当前选中：${N} 题 × ${R} 遍（总计 ${N * R} 次调用）`;
+      q("gen-val").textContent = gen.toFixed(1);
+      q("split").textContent = `${N} 题 × ${R} 遍，共 ${N * R} 次运行`;
       for (const rEl of svg.querySelectorAll("[data-split]")) {
         const hit = rEl.dataset.split === `${N}x${R}`;
         rEl.setAttribute("class", hit ? "k" : "p");
       }
       caption(luck != null
-        ? `${N} 题×${R} 遍：运行波动 ±${luck.toFixed(1)}%，换一批题 ±${gen.toFixed(1)}%。总调用相同，题越多，“换一批题”区间越窄。`
-        : `${N} 题×1 遍：换一批题区间最窄（±${gen.toFixed(1)}%），但每题只跑一遍，算不出同一题的运行波动。`);
+        ? `每题跑 ${R} 遍。固定这 ${N} 题，区间半宽为 ${luck.toFixed(1)} 个百分点。换一批同类题，半宽为 ${gen.toFixed(1)} 个百分点。`
+        : `每题只跑一遍，换题时的半宽估计为 ${gen.toFixed(1)} 个百分点。这一批结果本身无法分辨同一题重复运行会怎样波动。`);
     }
     sp.input.addEventListener("input", draw);
     draw();
@@ -605,8 +608,10 @@
       play.title = on ? "暂停" : "按时间回放";
     };
     setPlay(false);
-    bar.append(play);
-    let elapsed = 0, last = 0, running = false;
+    const overview = button("全图");
+    overview.hidden = true;
+    bar.append(play, overview);
+    let elapsed = 0, last = 0, running = false, pending = null;
 
     function draw(t) {
       for (const [e, at] of timed) e.classList.toggle("off", at > t);
@@ -624,22 +629,30 @@
       last = now;
       const t = Math.min(elapsed, c.end);
       draw(t);
-      if (t >= c.end) { halt(); caption(c.done); return; }
+      if (t >= c.end) return reset();
       if (!visible(fig)) return halt();
-      requestAnimationFrame(frame);
+      pending = requestAnimationFrame(frame);
     }
-    function halt() { running = false; setPlay(false); }
+    function halt() { cancelAnimationFrame(pending); running = false; setPlay(false); }
+    function reset() {
+      halt();
+      elapsed = c.end;
+      for (const [e] of timed) e.classList.remove("off");
+      head.style.display = "none";
+      overview.hidden = true;
+      caption(c.done);
+    }
     function begin() {
       if (elapsed >= c.end) elapsed = 0;
       running = true;
+      overview.hidden = false;
       last = performance.now();
       setPlay(true);
-      requestAnimationFrame(frame);
+      pending = requestAnimationFrame(frame);
     }
     play.addEventListener("click", () => (running ? halt() : begin()));
-    elapsed = c.end;   // 一开始停在放完的样子；点播放从头放
-    if (!still.matches) draw(c.end);
-    caption(c.done);
+    overview.addEventListener("click", () => { reset(); play.focus({ preventScroll: true }); });
+    reset();
   }
 
   /* 现场抽样：每次从录下的用例里有放回地抽 n 条、每条跑一遍，分数落成一个点 */
@@ -650,7 +663,7 @@
     const one = button("抽 1 次"), many = button("抽 100 次"), clear = button("清空");
     bar.append(one, many, clear);
     const X = (v) => s.x0 + (v - s.lo) / (s.hi - s.lo) * (s.x1 - s.x0);
-    let rounds = 0, busy = false;
+    let rounds = 0, pending = null;
     const inside = s.rows.map(() => 0);
 
     function round() {
@@ -674,17 +687,18 @@
     }
     one.addEventListener("click", () => { round(); report(); });
     many.addEventListener("click", () => {
-      if (busy) return;
-      busy = true;
+      if (pending !== null) return;
       let left = 100;
       const batch = () => {
         for (let k = 0; k < 4 && left > 0; k++, left--) round();
         report();
-        if (left > 0) requestAnimationFrame(batch); else busy = false;
+        pending = left > 0 ? requestAnimationFrame(batch) : null;
       };
       batch();
     });
     clear.addEventListener("click", () => {
+      cancelAnimationFrame(pending);
+      pending = null;
       layer.replaceChildren();
       rounds = 0;
       inside.fill(0);

@@ -1,8 +1,8 @@
 """从事件日志生成一条轨迹。命名用 OpenTelemetry 的生成式 AI 语义约定（截至 2026 年 11 月仍是 Development 状态）：
 一次运行是 invoke_agent，每次模型调用是 chat，每次工具执行是 execute_tool。
 
-默认不带提示词、回复和工具结果的正文，只记长度：规范里这类属性要使用方主动打开，因为里面可能有个人信息。
-正文留在有权限控制的事件日志里，需要时按任务 ID 去查。
+默认不带提示词、回复和工具结果的正文，会话 ID、航班号等仍在轨迹中。
+原始事件的访问控制要由部署环境落实。
 """
 
 
@@ -19,7 +19,9 @@ def spans(job, events, model, provider="dashscope", capture_content=False):
             a = {"gen_ai.operation.name": "chat", "gen_ai.request.model": model,
                  "gen_ai.usage.input_tokens": p["usage"].get("prompt_tokens", 0),
                  "gen_ai.usage.output_tokens": p["usage"].get("completion_tokens", 0)}
-            if capture_content:
+            if p.get("finish_reason"):
+                a["app.finish_reason"] = p["finish_reason"]
+            if capture_content and "message" in p:
                 a["gen_ai.output.messages"] = p["message"]
             root["children"].append({"name": f"chat {model}", "end": t, "seconds": p.get("latency"), "attributes": a})
         elif e["type"] == "tool":

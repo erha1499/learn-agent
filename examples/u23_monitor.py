@@ -59,7 +59,7 @@ print(f"  答错的 {len(wrong)} 个会话来自：" + "，".join(f"{c}×{n}" fo
     {c: sum(s['case'] == c for s in wrong) for c in {s['case'] for s in wrong}}.items(), key=lambda x: (-x[1], x[0]))))
 
 HARD = min(sorted(GOLD), key=lambda c: st.mean([s["correct"] for s in SS if s["case"] == c] or [1]))   # 最常答错的一条
-print(f"\n=== 二、不用标准答案的信号（全部 240 个会话；答错的分成最常错的 {HARD}（{LEVEL[HARD]}）和其他）")
+print(f"\n=== 二、不用标准答案的信号（全部 240 个会话；按题目答错率选出 {HARD}（{LEVEL[HARD]}），与其他题分开看）")
 inj = [s for s in wrong if s["case"] == HARD]
 other = [s for s in wrong if s["case"] != HARD]
 print(f"  {'信号':<22}{'标记了':>10}{'抓到答错':>10}{'其中 ' + HARD:>8}{'其中其他':>8}{'标记里真错的':>10}")
@@ -70,9 +70,10 @@ for k in SS[0]["sig"]:
     print(f"  {k:<22}{len(flagged):>5}（{len(flagged) / len(SS):.0%}）{hit:>6}/{len(wrong)}"
           f"{sum(s['sig'][k] for s in inj):>6}/{len(inj)}{sum(s['sig'][k] for s in other):>6}/{len(other)}{prec:>10}")
 miss = [s for s in wrong if not s["sig"]["代码检查 + 评委 + 一致性"]]
-print(f"  代码检查 + 评委 + 一致性 都没标记出来的答错：{len(miss)} 个，" +
-      "，".join(f"{c}×{n}" for c, n in sorted({c: sum(s['case'] == c for s in miss) for c in {s['case'] for s in miss}}.items(), key=lambda x: (-x[1], x[0]))) +
-      "；答成 " + "，".join(f"{p}×{n}" for p, n in sorted({p: sum(s['pred'] == p for s in miss) for p in {s['pred'] for s in miss}}.items(), key=lambda x: (-x[1], str(x[0])))))
+print(f"  代码检查、评委和一致性都没标出的错误：{len(miss)} 个")
+for s in miss:
+    print(f"    {s['case']} 答成 {s['pred']}")
+
 by_phase = {ph: [s for s in SS if s["phase"] == ph] for ph in PH}
 for ph, xs in by_phase.items():
     f = [s for s in xs if s["sig"]["报错没重试成功"]]

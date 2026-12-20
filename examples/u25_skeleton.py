@@ -104,7 +104,10 @@ def report(r):
     print(f"\n=== 6. 导出成评测题候选：{len(ex)} 条；举一条（已脱敏）：")
     sample = next((x for x in ex if "<手机>" in x["question"]), ex[0])
     print("  ", {k: (v if k != "recorded_tools" else {n: [s[:110] for s in xs] for n, xs in v.items()}) for k, v in sample.items()})
-    print(f"\n模型 {r['_meta']['model']}，{r['_meta']['date']} 实测")
+    if r["_meta"]["model"] == "mock":
+        print("\n本地模拟只检查执行与恢复。固定返回占位编号 XX0000，答对数不代表模型表现。")
+    else:
+        print(f"\n模型 {r['_meta']['model']}，{r['_meta']['date']} 实测")
 
 
 if __name__ == "__main__":

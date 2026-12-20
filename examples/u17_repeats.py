@@ -48,8 +48,9 @@ runs = [(c, x) for c in cases for x in c["runs"]]
 right = [(c, x) for c, x in runs if x["correct"]]
 lucky = [(c, x) for c, x in right if not x["key_evidence"]]
 wrong = [(c, x) for c, x in runs if not x["correct"]]
-print(f"\n{len(runs)} 次运行答对 {len(right)} 次；其中 {len(lucky)} 次没拿到关键证据（结论对，过程站不住）：",
+print(f"\n{len(runs)} 次运行答对 {len(right)} 次；其中 {len(lucky)} 次没有成功调用过对应的关键工具：",
       [(c["id"], c["level"]) for c, x in lucky])
+print(f"关键工具至少成功一次：{sum(x['key_evidence'] for _, x in runs)}/{len(runs)}，不检查日期或是否正确使用结果")
 print(f"答错的 {len(wrong)} 次，平均调了 {sum(len(x['calls']) for _, x in wrong) / max(1, len(wrong)):.1f} 次工具；"
       f"答对的平均调了 {sum(len(x['calls']) for _, x in right) / len(right):.1f} 次")
 zero = [(c["id"], x["pred"]) for c, x in runs if not x["calls"]]

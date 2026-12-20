@@ -4,7 +4,7 @@
 已经排除九寨沟、酒店刚换过、定下来以后发到哪个群），中间夹着 8 段很长的工具输出（航班、酒店、景点、餐厅列表……）。
 最后用户说：“我要去开会了，写一段交接给我老婆，她接着订。”
   预算：最后一轮的输入里，系统提示词、用户的话、工具输出各占多少 token（用 max_tokens=1 单独量每一部分）。
-  四种上下文策略，各跑 3 遍（每次换 seed），检查交接里写对了几个事实（打印时按录下的原文重新判定，改了规则 --replay 即可）：
+  四种上下文策略，各跑 3 遍（每次换 seed），检查交接匹配了几项关键词规则（打印时按录下的原文重新判定，改了规则 --replay 即可）：
     A. 完整历史：什么都不删
     B. 截断：只留最近 6 条消息
     C. 朴素摘要：最近 6 条之前的部分，让模型“总结一下以上对话”，用摘要代替原文
@@ -36,7 +36,7 @@ def noise(kind, n):
     return "\n".join(f"{kind}_{i} = {i * 7 % 1000}" for i in range(n))
 
 
-FACTS = {  # 名字: (检查用的正则, 说明)；交接里写法很多，正则放宽，只认意思
+FACTS = {  # 名字: (检查用的正则, 说明)；交接里写法很多，正则只做粗筛，匹配不保证事实正确
     "目的地和日期": (r"(?s)^(?=.*成都)(?=.*(12[-月./ ]?19|19 ?日|周六))", "成都，12-19 周六出发"),
     "同行的人": (r"爸妈|父母|三个人|三人|3 ?人|我们仨", "我和爸妈三个人"),
     "约束": (r"(不|别|避免|避开|规避|禁止|排除)[^。]{0,12}(爬山|登山)|(爬山|登山)[^。\n]{0,10}(不行|不能|不可|禁止|排除)", "爸爸不能爬山"),
@@ -118,16 +118,16 @@ total = sum(b.values())
 print(f"=== 最后一轮输入的构成（共约 {total:,} token）")
 for k, label in (("system", "系统提示词"), ("user", "用户说的话（含最后的要求）"), ("assistant_and_tools", "助手回复和工具输出")):
     print(f"  {label:<16}{b[k]:>7,} token  {b[k] / total:.0%}")
-print("\n=== 交接里写对的事实（共 6 个：" + "、".join(FACTS) + "）")
+print("\n=== 交接匹配的关键词规则（共 6 项：" + "、".join(FACTS) + "）")
 labels = {"A": "A. 完整历史", "B": "B. 只留最近 6 条", "C": "C. 朴素摘要", "D": "D. 结构化摘要"}
 avg = lambda xs: sum(xs) / len(xs)  # noqa: E731
 for k in "ABCD":
     runs = r[k]
     got = [sum(recall(x["answer"]).values()) for x in runs]
     missing = sorted({f for x in runs for f, ok in recall(x["answer"]).items() if not ok})
-    print(f"{labels[k]:<14}每遍写对 {got}，最后一次调用输入 {avg([x['final_prompt'] for x in runs]):,.0f} token，"
+    print(f"{labels[k]:<14}每遍匹配 {got}，最后一次调用输入 {avg([x['final_prompt'] for x in runs]):,.0f} token，"
           f"压缩多花 {avg([x['extra'] for x in runs]):,.0f} token，漏掉过 {missing}")
     if k in "CD":
-        print(f"    摘要本身保住的事实：{[sum(recall(x['summary']).values()) for x in runs]}，"
-              f"摘要漏掉过 {sorted({f for x in runs for f, ok in recall(x['summary']).items() if not ok})}")
+        print(f"    仅看早期对话的摘要，匹配项数：{[sum(recall(x['summary']).values()) for x in runs]}，"
+              f"摘要未匹配（部分信息在近期原文） {sorted({f for x in runs for f, ok in recall(x['summary']).items() if not ok})}")
 print(f"\n模型 {r['_meta']['model']}，{r['_meta']['date']} 实测")

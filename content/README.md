@@ -2,53 +2,52 @@
 
 ## 导读
 
-先看出行助手怎样在预算内安排一次天津之行。
+去天津住一晚，下午到花 990 元，上午到花 1080 元。用户说“机票加酒店不超过 1000 元，最好上午到”。出行助手该选哪一班？
 
 ![一句话交给 Agent：模型决定先查航班，查酒店超时后又查了一次，算完预算给出结论；同一句话问 3 遍，第 3 遍为了上午到破了预算](img/guide-run.svg)
 
-第一次，酒店查询超时了。助手重查后找到一套符合预算的方案。同样的请求问了三遍，第三遍却为了上午到超出了预算。
+**选下午到的。** “不超过”是硬条件，“最好”是偏好。第三遍，助手查到了价格，却把这两件事排反了。
 
-这就是一个 **Agent**。模型决定下一步做什么，程序执行后把结果交还给模型，直到它给出答案。
+图里，模型决定酒店超时后要再查一次，程序执行查询，把结果交还给模型。这就是 **Agent** 的工作方式。要让它做对，还得解决两个问题。
 
-模型以外的部分，循环、工具、权限、上下文，叫 **harness**。这本书讲两件事：
-
-- **Agent 工程**：把 harness 搭好，让一个会答错的模型可靠地干活；
-- **Agent 评测**：用数据回答它到底好不好、改了有没有变好。
-
-全书用同一个模拟出行场景讲解。航班、酒店和天气数据固定，实验结果已经整理在文中，直接往下读就可以。
+- **工程上怎么防错？** 程序可以先排除超预算的组合，再让模型按偏好挑选。
+- **怎么知道改动有效？** 除了重测天津这道题，还要看原本答对的题有没有退步。这就是评测。
 
 ### 从哪读
 
-会 Python、调过大模型 API 就能读。统计只在用到时交代，不推公式。[查看交互式学习路线图 →](#roadmap)
+会 Python、调过大模型 API，就可以从[一次模型调用](01-llm-basics.md)读起。出行数据是固定的模拟数据，实验结果已经放在正文和图里。
 
-| 你现在 | 从哪读 |
+| 你想解决的问题 | 直接看 |
 |---|---|
-| 只会调模型 API | 第一部分，按顺序（全部路线） |
-| 想把 Agent 搭好并补齐工程机制 | 第一、二部分（搭建路线，01–16） |
-| 手上有 Agent，专注评测和上线 | 单元二、四、十六 → 第三、四部分（评测上线路线） |
-| 准备技术面试 | 第一部分 → 单元十七 → 第五部分（面试路线） |
+| 酒店超时后，谁决定再查一次？ | [04 · 循环](04-agent-loop.md) |
+| 模型填了用户没说过的城市，怎么拦？ | [06 · 参数检查](06-harness.md) |
+| 修好了超时，别的题却答错了，能发吗？ | [17 · 评测](17-why-eval-is-hard.md) |
+| 业务真的需要一个 Agent 吗？ | [24 · 立项](24-kickoff.md) |
+| 面试时怎么讲清整套设计？ | [29 · 系统设计题](29-system-design.md) |
+
+想系统学，可以在目录里选「搭建」「评测上线」或「面试」，按所选路线翻页。也可以[查看学习路线图](#roadmap)。
 
 ### 第一部分 Agent 基础
 
-写给会 Python、调过大模型 API 的读者。导读里那次天津出行任务，助手自己查航班、重查酒店、算预算并给出推荐——这一部分把那次运行拆开重做一遍：从单次调用出发，依次补上工具调用、Agent 循环、流程分工、Harness 护栏，最后拆开一个真实的 Coding Agent。
+从一次对话开始，让助手查航班、遇到超时再查一次，最后由程序把关，看推荐能不能交给用户。
 
 | 单元 | 讲什么 |
 |---|---|
-| [一 大模型调用](01-llm-basics.md) | 为什么模型不记事，多轮运行为何主要花在输入上 |
+| [一 大模型调用](01-llm-basics.md) | 为什么要带上前文，少调一次模型怎么反而更贵 |
 | [二 随机性和幻觉](02-randomness-and-hallucination.md) | 为什么同一句话问几遍会变，输出为何要由程序查 |
 | [三 工具调用](03-tool-calling.md) | 模型只说调什么，程序怎样接上真实查询 |
 | [四 Agent 循环](04-agent-loop.md) | 怎样把模型和工具接成循环，让助手自己决定下一步 |
 | [五 Agent 和 Workflow](05-agent-and-workflow.md) | 什么时候把步骤写死，什么时候交给模型决定 |
-| [六 Harness](06-harness.md) | 怎样在循环四个位置加护栏，拦住编参数、刷屏和瞎猜 |
+| [六 Harness](06-harness.md) | 检查参数、精简查询结果、核对推荐依据，分别放在哪一步 |
 | [七 Coding Agent](07-coding-agent.md) | 几十轮长任务里，循环外还要挂哪些机制 |
 
 ### 第二部分 Agent 工程
 
-写给读完第一部分、或已经用框架搭过 Agent 的读者。把单元六的出行助手交给真实业务后，它会依次撞上三层工程难题：接口与能力（调用、工具、技能）、信息与正确性（上下文、RAG、验证、多 Agent）、安全与线上运行（防注入、恢复、并发、网关）。这一部分逐个讲清做法、代价和取舍。
+助手已经能查票。接下来按故障选改法，从一次调用出错、长对话丢条件，到下单中断后怎么恢复。
 
 | 单元 | 讲什么 |
 |---|---|
-| [八 调用工程](08-calling-engineering.md) | 怎样把单次调用调稳、调省、按步开思考 |
+| [八 调用工程](08-calling-engineering.md) | 怎样检查订单草稿，什么时候值得缓存或增加推理 |
 | [九 工具和 MCP](09-tools-and-mcp.md) | 工具出错怎么指路，几十个第三方工具怎么管 |
 | [十 技能和 A2A](10-skills-and-a2a.md) | 什么时候写成按需技能，什么时候整件事交给别的 Agent |
 | [十一 上下文和记忆](11-context-and-memory.md) | 对话变长怎么压缩不丢约束，跨会话记忆记什么 |
@@ -56,11 +55,11 @@
 | [十三 验证](13-verification.md) | 做完不等于做对，怎样把检查放在 Agent 改不到的地方 |
 | [十四 多 Agent](14-orchestration.md) | 什么时候值得拆成多 Agent，怎样防止信息断开 |
 | [十五 安全](15-security.md) | 模型会被外部内容骗，怎样让它被骗也做不成坏事 |
-| [十六 走向生产](16-production.md) | 下单请求中途崩了、并发来了、接口慢了怎么扛 |
+| [十六 走向生产](16-production.md) | 下单中断怎样恢复，多个任务如何排队，慢在哪一步 |
 
 ### 第三部分 Agent 评测
 
-写给手上已有 Agent、要回答“改动有没有变好”的读者（前置只需单元二和单元四）。团队准备发布新版出行助手：酒店超时会自动重试，仍查不到就转人工。为了决定这次能不能发，这一部分用这次发布决定串起选题、打分、评委、噪声判断、红队和线上监控。
+跟着一次发布决定，学会选测试题、判断对错、分辨波动，最后用线上反馈检查有没有漏掉的风险。
 
 | 单元 | 讲什么 |
 |---|---|
@@ -74,72 +73,50 @@
 
 ### 第四部分 做一个能上线的 Agent
 
-写给要把 Agent 交给真实用户的读者（默认有后端部署、日志和 CI 经验）。这一部分沿着“值不值得做 → 怎么跑得稳 → 改动敢不敢发 → 发完怎么越改越好”四道上线决定，把出行助手落到 `examples/skeleton/` 这个只用标准库、五百多行的可运行骨架上。
+从要不要立项开始，跟着出行助手经历服务中断、分批发布和上线后的两周。这里会用到后端、日志和自动化测试的基础知识。
 
 | 单元 | 讲什么 |
 |---|---|
-| [二十四 立项](24-kickoff.md) | 写代码前先量最简单方案，把答错代价和标准写在一页上 |
-| [二十五 搭骨架](25-skeleton.md) | 怎样用事件日志、租约和队列让骨架抗崩抗高峰 |
+| [二十四 立项](24-kickoff.md) | 先测简单方案，权衡答错和暂不推荐的代价 |
+| [二十五 搭骨架](25-skeleton.md) | 任务中断如何接手，高峰时怎样限制并发 |
 | [二十六 上线](26-shipping.md) | 改提示词和换模型过同一道门禁，怎样灰度和回滚 |
-| [二十七 上线以后](27-after-launch.md) | 上线两周如何发现、分诊、修复并验证是否真改善 |
+| [二十七 上线以后](27-after-launch.md) | 分析两周的模拟记录，分清工具少报错和用户少遇到错答 |
 
 ### 第五部分 面试专题
 
-写给准备 Agent 相关岗位面试的读者（建议先读第一部分）。把全书按面试的追问方式重新收拢，补上前面未展开但常考的两块——模型侧（能力来源、微调与选型）和系统设计五步法，最后附按 545 篇真实面经频率排的高频速查。
+先判断模型哪里需要改，再把选择讲成一套系统设计。临近面试可直接查[高频题](30-interview-cheatsheet.md)。
 
 | 单元 | 讲什么 |
 |---|---|
-| [二十八 模型侧](28-model-side.md) | 判断力来自训练，什么时候微调、怎么选模型 |
+| [二十八 模型侧](28-model-side.md) | 缺资料还是行为不稳，什么时候微调、怎么选模型 |
 | [二十九 系统设计题](29-system-design.md) | 先问清任务和出错代价，五步推出架构、评测与上线 |
-| [三十 高频题速查](30-interview-cheatsheet.md) | 按 545 篇真实面经频率排的高频题速查 |
+| [三十 高频题速查](30-interview-cheatsheet.md) | 从 545 篇面经归纳问题，按主题查简答和追问 |
 
 
 ### 怎么用这份手册
 
-- **实验都跑好了。** 读正文就够；实验末尾的「代码：」链到仓库里的例子，加 `--replay` 不调模型就能看录下的输出。
-- **单元末尾**：「做项目时」是清单，「面试常问」是口述版，最后合上书做自测。标着「深入一层」的第一遍可以跳过。
+第一遍只读正文和图就够了。想把结论用到项目里，翻到单元末尾的「做项目时」。准备面试可以先试答自测题，再看「面试常问」。
 
-如果想顺着代码自己搭一遍，按这五步读仓库里的核心文件就够：
+书里的模型调用主要用 qwen-plus（2026 年 11–12 月）。模型在模拟的出行环境里回答，一些对比直接复用已有记录，还有些图用统计模拟展示波动。每次看数字，先看这一组到底测了什么。
 
-| 步 | 看哪个文件 | 对应单元 |
-|---|---|---|
-| 1 最小调用与现场 | `examples/_llm.py`、`examples/mini_trip.py` | 单元一到三 |
-| 2 最小 Agent 循环 | `examples/mini_agent.py` | 单元四 |
-| 3 挂上 Harness | `examples/mini_harness.py` | 单元六 |
-| 4 评测集与打分 | `examples/mini_eval.py`、`examples/u19_graders.py` | 单元十七到十九 |
-| 5 上线骨架 | `examples/skeleton/` | 单元二十五到二十七 |
+### 深入一层（可跳过）：按顺序读源码
 
-书里常拿三个现成的东西对照：**Claude Code**（Anthropic 的编程 Agent）、**pi**（开源的极简编程 Agent，源码适合对照着读）、**learn-claude-code**（开源教程，一章加一个机制，搭出 Claude Code 的主要结构）。
+每组实验末尾都有代码链接。想沿着出行助手的实现往下看，可以挑一个入口。
 
-模型行为都在 qwen-plus 上实测（2026-11～12）；框架、基准、价格变化快，涉及时效的地方注明了日期。
+- **一次调用**（单元一到三）从 `examples/_llm.py` 开始，航班和酒店数据在 `examples/mini_trip.py`。
+- **从循环到检查**（单元四、六）对照 `examples/mini_agent.py` 和 `examples/mini_harness.py`。
+- **从题目到评分**（单元十七到十九）看 `examples/mini_eval.py` 和 `examples/u19_graders.py`。
+- **中断恢复和上线**（单元二十五到二十七）看 `examples/skeleton/`。
+
+支持 `--replay` 的示例可以回放录制结果。直接执行部分脚本会调用模型并覆盖记录。
 
 ### 深入一层（可跳过）：厂商的工程文章
 
-书里引用的厂商工程文章（以 Anthropic 为主）都注明了日期，读的时候把它们当作某个时间点上的一种做法：
+下面按问题列出几篇 Anthropic 的文章。它们记录了特定时期、模型和任务上的做法。各单元末尾的「延伸阅读」还有对应章节的资料。
 
-| 时间 | 文章 | 核心观点 |
-|---|---|---|
-| 2024-09 | [Introducing Contextual Retrieval](https://www.anthropic.com/news/contextual-retrieval) | 给每块加上下文再建索引 |
-| 2024-11 | [A statistical approach to model evaluations](https://www.anthropic.com/research/statistical-approach-to-model-evals) | 分数带标准误，按组聚类，配对比较 |
-| 2024-12 | [Building effective agents](https://www.anthropic.com/research/building-effective-agents) | 先用最简单的形态 |
-| 2025-06 | [How we built our multi-agent research system](https://www.anthropic.com/research/multi-agent-research-system) | 并行调研，token 约是对话的 15 倍 |
-| 2025-09 | [Effective context engineering](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents)；[Writing effective tools](https://www.anthropic.com/research/writing-effective-tools-for-agents) | 最小的高信号上下文；为 Agent 设计工具 |
-| 2025-10 | Agent Skills；Beyond permission prompts | 技能三层加载；先划沙箱边界 |
-| 2025-11 | Advanced tool use；[Effective harnesses for long-running agents](https://www.anthropic.com/research/effective-harnesses-for-long-running-agents) | 工具搜索、用代码调工具；功能清单交接 |
-| 2026-01 | [Demystifying evals for AI agents](https://www.anthropic.com/research/demystifying-evals-for-ai-agents) | 评测的基本概念和起步规模 |
-| 2026-02 | C compiler with parallel Claudes；Infrastructure noise | 测试当裁判的并行；资源配置让成绩差 6 个点 |
-| 2026-03 | Harness design for long-running apps；Claude Code auto mode | 干活和评审分开；分类器代替审批 |
-| 2026-04 | Scaling Managed Agents；Claude Code quality postmortem | 会话、harness、沙箱解耦；harness 的改动也会让效果变差 |
-| 2026-04 | Seeing like an agent；Prompt caching is everything | 加工具的门槛要高；harness 围着缓存设计 |
-| 2026-05 | How we contain Claude across products | 风险 = 可能性 × 波及范围；白名单就是授权 |
-| 2026-06 | Dynamic workflows in Claude Code | 模型当场写 workflow，对付做一半、偏爱自己、忘目标 |
-| 2026-07 | The new rules of context engineering | 删掉八成系统提示词；新模型少给例子和硬规则 |
-| 2026-09 | Automating eval design and hillclimbing | 好评测集的四个特征；爬坡别改出只对评测有用的东西 |
-| 2026-10 | When to fold subagents；Agent automations | 按上下文拆，能并回主循环就并；定时 Agent 的读写规矩 |
-| 2026-11 | Agent memory；Strong safety evaluations；Automated red-teaming | 记忆分层；安全评测怎么做；自动红队 |
-| 2026-11 | Claude Code verification；Multi-agent teams with Fable 5.2；Which model | 检查放在改动够不着的地方；千个 Agent 靠共享数据库和程序裁判；先调强度再换模型 |
-
-读的时候注意两点：
-
-- **数字多是内部测的。** 样本不大、外人无法复现，说明方向，不是定论，要用自己的评测再验证。
-- **后来的文章会修正前面的。** 2025 年的沙箱文章认为注入即使成功也会被关在沙箱里；2026 年的文章披露了一次从白名单域名外发数据的事故，把白名单重新看成一种授权。
+- **需不需要 Agent？** [Building effective agents](https://www.anthropic.com/research/building-effective-agents)（2024 年 12 月）比较固定流程和动态决策。
+- **工具和输入怎么设计？** [Writing effective tools](https://www.anthropic.com/research/writing-effective-tools-for-agents) 和 [Effective context engineering](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents)（2025 年 9 月）分别讨论返回什么、每轮保留什么。
+- **文档切小后丢了上下文怎么办？** [Contextual Retrieval](https://www.anthropic.com/news/contextual-retrieval)（2024 年 9 月）介绍给片段补充背景再检索。
+- **什么时候值得分工？** [How we built our multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system)（2025 年 6 月）讨论并行调研的收益和用量。
+- **长任务怎么接手？** [Effective harnesses for long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)（2025 年 11 月）介绍功能清单、进度记录和交接。
+- **提分能不能信？** [A statistical approach to model evaluations](https://www.anthropic.com/research/statistical-approach-to-model-evals)（2024 年 11 月）解释同题配对和区间估计。

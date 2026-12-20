@@ -289,7 +289,8 @@ figure.dg .on text.m,figure.dg text.on.m{fill:var(--dg-fg)}
 figure.dg .pk.on{transform:translate(calc(var(--dx) * .6),calc(var(--dy) * .6))}
 figure.dg.live .pk.on{transform:none;animation:dg-pk 1.4s var(--ease) infinite}
 @keyframes dg-pk{0%{transform:translate(0,0);opacity:0}15%,80%{opacity:1}100%{transform:translate(var(--dx),var(--dy));opacity:0}}
-figure.dg text.chg{fill:var(--dg-acc)}
+/* 小字号的强调文字使用与章节号相同的深色，保留图形本身的橙色。 */
+figure.dg text.ka,figure.dg tspan.ka,figure.dg text.chg{fill:var(--acc-fg)}
 figure.dg .arrive{animation:dg-mv .6s var(--ease) both;animation-delay:calc(var(--i,0) * 55ms)}
 @keyframes dg-mv{from{transform:translate(var(--dx),var(--dy));opacity:.15}}
 figure.dg [data-tip]{cursor:help}
@@ -535,6 +536,13 @@ html:not(.js) .pager{display:none}
     border-left:0;border-top:1px solid var(--line);border-radius:18px 18px 0 0;
     box-shadow:0 -10px 36px rgba(20,20,19,.22);padding:18px 18px 28px;animation:rm-up .22s var(--ease)}
   @keyframes rm-up{from{opacity:0;transform:translateY(24px)}}
+}
+
+/* 图内已有留白，窄屏把这部分空间留给图中文字。 */
+@media (max-width:420px){
+  .dg-svg{margin-inline:-12px}
+  details.deep:has(figure.dg){margin-inline:-12px}
+  details.deep .dg-svg{margin-inline:-16px}
 }
 
 /* 切深浅色：整页交叉淡入 */
