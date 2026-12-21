@@ -58,6 +58,7 @@
       revealInNav();
       document.dispatchEvent(new CustomEvent("unit:show", { detail: art }));
     }
+    showQuestionReturn(art);
     // 搜索可以命中收起的答案或资料。先按完整高度排版，再定位到命中的那一行。
     const details = el.closest("details");
     if (details) art.classList.add("locating");
@@ -74,16 +75,49 @@
   }
 
   // 同一节可能有好几屏。浏览器后退时优先回到离开的那一行，换了屏宽再按小节定位。
+  function positionHere() {
+    return {unit: current.dataset.unit, width: innerWidth, y: scrollY, from: history.state?.from};
+  }
   function rememberPosition() {
-    if (current) history.replaceState({unit: current.dataset.unit, width: innerWidth, y: scrollY}, "");
+    if (current) history.replaceState(positionHere(), "");
   }
   addEventListener("scrollend", rememberPosition);
-  function go(hash, el) {
+  // 速查题跳到正文时，读完所查小节即可返回，不用一直翻到章末。
+  const questionReturn = document.createElement("a");
+  questionReturn.className = "question-return";
+  questionReturn.setAttribute("data-return", "");
+  questionReturn.textContent = "返回速查题";
+  function showQuestionReturn(art) {
+    const from = history.state?.from;
+    const heading = from?.section && document.getElementById(from.section);
+    questionReturn.remove();
+    if (!heading || heading.parentElement !== art) return;
+    let last = heading;
+    while (last.nextElementSibling && !last.nextElementSibling.matches("h2, .fold, .pager")) {
+      last = last.nextElementSibling;
+    }
+    questionReturn.setAttribute("href", from.hash);
+    last.after(questionReturn);
+  }
+
+  function go(hash, el, link) {
+    const dest = el || target(hash);
+    const position = link?.hasAttribute("data-return") ? history.state?.from : null;
     if (el || decode(location.hash) !== decode(hash)) {
       rememberPosition();
-      history.pushState(null, "", hash);
+      // 查阅速查题的出处或路线外的章节，保留最初离开的段落。连续查几章也只存一个返回位置。
+      const lookup = link?.matches("p small a") && dest.matches("h2");
+      let from;
+      if (current && (lookup || !inTrack(dest.closest("article.unit")?.dataset.unit))) {
+        const here = history.state;
+        if (lookup || (inTrack(here.unit) && here.unit !== "roadmap")) {
+          from = {unit: here.unit, hash: location.hash, width: here.width, y: here.y, track: activeTrack};
+          if (lookup) from.section = dest.id;
+        } else if (here.from?.track === activeTrack) from = here.from;
+      }
+      history.pushState({from}, "", hash);
     }
-    show(el || target(hash));
+    show(dest, position);
     closeNav();
   }
 
@@ -100,7 +134,7 @@
       return;
     }
     const hit = hitTarget.get(a);
-    go(a.getAttribute("href"), hit ? hit.el : null);
+    go(a.getAttribute("href"), hit ? hit.el : null, a);
     if (hit) {
       if (hit.step != null) hit.el.dispatchEvent(new CustomEvent("dg:goto", { detail: hit.step }));
       flash(hit.el);
@@ -128,7 +162,7 @@
     const id = head ? head.id : current.dataset.unit;
     if (id === spyId) return;
     spyId = id;
-    history.replaceState({unit: current.dataset.unit, width: innerWidth, y: scrollY}, "", "#" + id);
+    history.replaceState(positionHere(), "", "#" + id);
     const href = h2 ? "#" + h2.id : "";
     $$(".secs.on a").forEach((a) => a.classList.toggle("on", a.getAttribute("href") === href));
   }
@@ -199,13 +233,15 @@
     }));
   }
 
-  function pagerLink(uid, cls) {
+  function pagerLink(uid, cls, back) {
     const a = unitLinks.get(uid);
     if (!a) return "";
     const n = $(".n", a), name = a.children[1];
     const num = n && /^\d+$/.test(n.textContent.trim()) ? `<span class="n">${escHtml(n.textContent.trim())}</span>` : "";
     const hint = cls === "prev" ? "（[）" : "（]）";
-    return `<a class="${cls}" href="#${escHtml(uid)}" title="${escHtml(a.title)}${hint}">${num}${escHtml(name ? name.textContent : uid)}</a>`;
+    const href = back ? back.hash : "#" + uid;
+    return `<a class="${cls}" href="${escHtml(href)}" title="${escHtml(a.title)}${hint}"${back ? " data-return" : ""}>`
+      + `${back ? "返回" : ""}${num}${escHtml(name ? name.textContent : uid)}</a>`;
   }
 
   function updatePager(art) {
@@ -214,14 +250,17 @@
     if (!pager) return;
     if (pager.dataset.all == null) pager.dataset.all = pager.innerHTML;
     const uid = art.dataset.unit, list = trackUnits.get(activeTrack);
-    if (!list || !inTrack(uid)) {
+    if (!list) {
       pager.innerHTML = pager.dataset.all;
       return;
     }
-    const seq = ["guide", ...list];
+    const from = history.state?.from;
+    const back = !inTrack(uid) && from?.track === activeTrack && inTrack(from.unit) ? from : null;
+    const seq = ["guide", ...allUnitIds.filter(id => id === uid || inTrack(id))];
     const idx = seq.indexOf(uid);
-    const prev = idx > 0 ? pagerLink(seq[idx - 1], "prev") : "";
-    const next = idx >= 0 && idx + 1 < seq.length ? pagerLink(seq[idx + 1], "next") : "";
+    const prev = back ? pagerLink(back.unit, "prev", back) : idx > 0 ? pagerLink(seq[idx - 1], "prev") : "";
+    const nextId = back ? list[list.indexOf(back.unit) + 1] : seq[idx + 1];
+    const next = nextId ? pagerLink(nextId, "next") : "";
     pager.innerHTML = prev + next;
   }
 

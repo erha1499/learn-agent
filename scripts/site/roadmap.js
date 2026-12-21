@@ -208,8 +208,8 @@
       const inT = t === "all" || tracks.includes(t);
       const hit = hoverUid && (e.dataset.from === hoverUid || e.dataset.to === hoverUid
         || (hGroup && (e.dataset.from === hGroup || e.dataset.to === hGroup)));
-      e.classList.toggle("dim", !inT && !hit);
-      e.classList.toggle("active", (t !== "all" && inT) || !!hit);
+      e.classList.toggle("dim", !inT);
+      e.classList.toggle("active", inT && (t !== "all" || !!hit));
     }
   }
 
@@ -264,6 +264,11 @@
 
     const allDone = st.total > 0 && st.done === st.total;
     const subParts = [u.part, u.chars ? `约 ${u.chars.toLocaleString("en-US")} 字` : ""].filter(Boolean);
+    const filtered = state.track !== "all";
+    const order = Object.keys(data).filter(id => id === selected || state.units.includes(id));
+    const idx = order.indexOf(selected);
+    const prev = filtered ? order.slice(Math.max(0, idx - 1), idx) : u.prev;
+    const next = filtered ? order.slice(idx + 1, idx + 2) : u.next;
     drawer.innerHTML =
       `<div class="rm-dh"><div>${subParts.length ? `<div class="rm-dpart">${escHtml(subParts.join(" · "))}</div>` : ""}`
       + `<h2><span class="no">${u.num}</span>${escHtml(u.short)}</h2></div>`
@@ -275,8 +280,8 @@
       + `<div class="rm-dsec-row"><div class="rm-dsec-h">小节</div>`
       + `<button type="button" class="rm-all" data-unit="${escHtml(selected)}">${allDone ? "清空" : "全选"}</button></div>`
       + `<ul class="rm-list">${secRows}</ul>`
-      + (u.prev.length ? `<div class="rm-dsec-h">前置</div><div class="rm-rel">${chips(u.prev)}</div>` : "")
-      + (u.next.length ? `<div class="rm-dsec-h">延伸</div><div class="rm-rel">${chips(u.next)}</div>` : "");
+      + (prev.length ? `<div class="rm-dsec-h">${filtered ? "上一单元" : "相关基础"}</div><div class="rm-rel">${chips(prev)}</div>` : "")
+      + (next.length ? `<div class="rm-dsec-h">${filtered ? "下一单元" : "延伸阅读"}</div><div class="rm-rel">${chips(next)}</div>` : "");
   }
 
   drawer.addEventListener("click", (e) => {

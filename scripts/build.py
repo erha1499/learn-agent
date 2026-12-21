@@ -2,13 +2,13 @@
 
     python scripts/build.py
 
-页面骨架、样式、脚本在 scripts/site/（page.html、style.css、app.js、figures.js），构建时内联进一个文件。
+页面骨架、样式、脚本在 scripts/site/（page.html、style.css、app.js、figures.js、roadmap.js），构建时内联进一个文件。
 
 支持正文用到的 Markdown 子集：标题、段落、粗体、行内代码、链接、反斜杠转义、无序 / 有序列表、表格、代码块、引用，
 以及单独一行的图 ![说明](img/xx.svg)（图由 scripts/diagrams.py 生成，网页里能分步看，见 figures.js）。
 - 「深入一层（可跳过）：标题」渲染成默认收起的折叠块，范围到下一个同级或更高级的标题为止；
 - 「自测」里的每道题配上 answers.json 里的答案（键是题目原文），检查缺答、空答和删题后遗留的答案；
-- 指向 NN-*.md 的链接变成页内跳转；「见 N.M」「N.M 节」链到那一节，找不到就报错；
+- 指向 NN-*.md 的链接变成页内跳转。支持「见 N.M」「N.M 节」和带名称的 [链接](#N.M)，找不到小节就报错。
 - 单元号和 N.M 小节号包进 <span class="no">，宽屏时挂在正文左边距；表格里全是数字的列右对齐；
 - 导航按导读里的「### 第X部分」分组：每个部分下面表格里链到的单元归这个部分；
   部分标题和表格之间的说明（写给谁、先要会什么），在网页里挪到这个部分第一个单元的开头，导读里不再重复。
@@ -145,16 +145,21 @@ class Book:
 
     def _link(self, m):
         label, href = m.group(1), m.group(2)
+        if re.fullmatch(r"#\d{1,2}\.\d{1,2}", href):
+            return self._section_link(href[1:], label)
         if href in self.files:
             return f'<a href="#{self.files[href]}">{label}</a>'
         if href.startswith("http"):
             return f'<a href="{href}" target="_blank" rel="noopener">{label}</a>'
         return f'<a href="{href}">{label}</a>'
 
+    def _section_link(self, num, label):
+        self.xrefs.add(num)
+        return f'<a href="#\x01{num}\x01">{label}</a>'      # 全书渲染完再换成真实 id
+
     def _xref(self, m):
         num = m.group(2) or m.group(3)
-        self.xrefs.add(num)
-        link = f'<a href="#\x01{num}\x01">{num}</a>'      # 全书渲染完再换成真实 id
+        link = self._section_link(num, num)
         return f"{m.group(1)}{link}" if m.group(1) else f"{link}{m.group(4)}"
 
     def _uref(self, m):
@@ -368,8 +373,8 @@ class Renderer:
             for path in re.findall(r"`([^`]+)`", src.group(1)):
                 self.sources.setdefault(path, []).append(self.sections[-1])
         else:
-            # 速查题末尾的频率和单元链接放在答案之后，保留原有交叉引用。
-            note = re.search(r" （(?:\d+%|单元)[^）]*）$", text) if self.num == 30 else None
+            # 速查正文题标注频率和出处，补充题只标出处。
+            note = re.search(r" （(?:\d+%|\d+\.\d+ 节|单元)[^）]*）$", text) if self.num == 30 else None
             if note and text.startswith("**"):
                 answer = self.book.inline(text[:note.start()])
                 self.out.append(f'<p>{answer} <small>{self.book.inline(note[0].strip())}</small></p>')
@@ -460,11 +465,11 @@ def minutes(chars, figures):
 # 目标阅读路线：(id, 按钮短名, 单元列表或 None 表示全书, 提示文案)
 TRACKS = [
     ("all", "全部", None, "全书 30 个单元，按顺序读完"),
-    ("build", "搭建", [f"u{i:02d}" for i in range(1, 17)], "第一、二部分（01–16）：从调 API 到搭好工程机制"),
-    ("eval", "评测上线", ["u02", "u04", "u16"] + [f"u{i:02d}" for i in range(17, 28)],
-     "02、04、16 + 第三、四部分：专注评测体系与发布上线"),
+    ("build", "搭建", [f"u{i:02d}" for i in range(1, 17)], "01–16 从一次调用到能安全执行任务的助手"),
+    ("eval", "评测上线", [f"u{i:02d}" for i in range(1, 5)] + [f"u{i:02d}" for i in range(17, 28)],
+     "01–04 看懂模型和工具怎样配合，17–27 评测一次改动、决定能否发布"),
     ("interview", "面试", [f"u{i:02d}" for i in range(1, 8)] + ["u17", "u28", "u29", "u30"],
-     "第一部分 + 单元 17 + 第五部分：面向技术面试"),
+     "01–07、17、28–30 从工作原理到评测、系统设计和面试追问"),
 ]
 
 
@@ -523,6 +528,7 @@ def render_tracks(units):
         if uids is not None:
             bad = [u for u in uids if u not in valid]
             assert not bad, f"路线 {tid} 引用了不存在的单元：{bad}"
+            assert uids == [u.uid for u in units if u.uid in uids], f"路线 {tid} 的单元重复或顺序错误"
         on = ' class="on"' if i == 0 else ""
         pressed = "true" if i == 0 else "false"
         uattr = f' data-units="{",".join(uids)}"' if uids is not None else ""
@@ -548,9 +554,9 @@ def render_roadmap(units, book):
     ]
     # 分组容器：(gid, label, x, y, cols, uids) —— 严整对齐左右主轴网格
     groups = [
-        ("g1", "架构与护栏", 20, 264, 3, ["u05", "u06", "u07"]),
-        ("g2", "接口与能力", 20, 398, 1, ["u08", "u09", "u10"]),
-        ("g3", "信息与质量", 226, 398, 2, ["u11", "u12", "u13", "u14"]),
+        ("g1", "流程与执行", 20, 264, 3, ["u05", "u06", "u07"]),
+        ("g2", "模型与工具", 20, 398, 1, ["u08", "u09", "u10"]),
+        ("g3", "上下文与协作", 226, 398, 2, ["u11", "u12", "u13", "u14"]),
         ("g4", "安全与运行", 226, 584, 2, ["u15", "u16"]),
         ("g5", "离线评测", 620, 398, 1, ["u18", "u19", "u20"]),
         ("g6", "统计与线上", 826, 398, 1, ["u21", "u22", "u23"]),
@@ -626,10 +632,10 @@ def render_roadmap(units, book):
 
     # 16 条零交叉平滑贝塞尔连线：(src, src_side, src_f, dst, dst_side, dst_f, mode, dash, tracks)
     edge_defs = [
-        ("u01", "b", 0.5, "u02", "t", 0.5, "v", False, "all build interview"),
-        ("u01", "b", 0.5, "u03", "t", 0.5, "v", False, "all build interview"),
+        ("u01", "b", 0.5, "u02", "t", 0.5, "v", False, "all build eval interview"),
+        ("u01", "b", 0.5, "u03", "t", 0.5, "v", False, "all build eval interview"),
         ("u02", "b", 0.5, "u04", "t", 0.5, "v", False, "all build eval interview"),
-        ("u03", "b", 0.5, "u04", "t", 0.5, "v", False, "all build interview"),
+        ("u03", "b", 0.5, "u04", "t", 0.5, "v", False, "all build eval interview"),
         ("u04", "b", 0.5, "g1", "t", 0.5, "v", False, "all build interview"),
         ("u04", "b", 0.5, "u17", "t", 0.5, "v", False, "all eval"),
         ("g1", "r", 0.5, "u17", "l", 0.5, "h", True, "all interview"),
@@ -640,7 +646,7 @@ def render_roadmap(units, book):
         ("u17", "b", 0.5, "g5", "t", 0.5, "v", False, "all eval"),
         ("g5", "r", 0.5, "g6", "l", 0.5, "h", False, "all eval"),
         ("u17", "b", 0.5, "g8", "t", 0.5, "v", False, "all interview"),
-        ("g4", "b", 0.5, "g7", "t", 0.25, "v", False, "all eval"),
+        ("g4", "b", 0.5, "g7", "t", 0.25, "v", False, "all"),
         ("g6", "b", 0.5, "g7", "t", 0.75, "v", False, "all eval"),
     ]
     paths_html = []
@@ -660,15 +666,15 @@ def render_roadmap(units, book):
             f'data-tracks="{tracks}" marker-end="url(#rm-arr)"/>'
         )
 
-    # 抽屉里的单元级前置/后续跳转关系
+    # 全书视图提供相关主题，选读视图按 TRACKS 翻页，不把相关单元当成必读前提。
     adj = {
-        "u01": ["u02", "u03"], "u02": ["u04", "u17"], "u03": ["u04"], "u04": ["u05", "u17"],
-        "u05": ["u06"], "u06": ["u07"], "u07": ["u08", "u11", "u17"],
-        "u08": ["u09"], "u09": ["u10"], "u10": ["u15"],
-        "u11": ["u12"], "u12": ["u13"], "u13": ["u14"], "u14": ["u15"],
-        "u15": ["u16"], "u16": ["u24"],
-        "u17": ["u18", "u28"], "u18": ["u19"], "u19": ["u20"], "u20": ["u21"],
-        "u21": ["u22"], "u22": ["u23"], "u23": ["u24"],
+        "u01": ["u02", "u03"], "u02": ["u04", "u08"], "u03": ["u04", "u09"], "u04": ["u05", "u17"],
+        "u05": ["u06", "u24"], "u06": ["u07", "u08", "u13"], "u07": ["u10", "u11", "u14"],
+        "u08": ["u09", "u28"], "u09": ["u10", "u15"], "u10": ["u14"],
+        "u11": ["u12"], "u12": ["u13"], "u13": ["u19", "u28"], "u14": ["u15"],
+        "u15": ["u16", "u22"], "u16": ["u25"],
+        "u17": ["u18", "u19", "u21"], "u18": ["u19"], "u19": ["u20"], "u20": ["u23"],
+        "u21": ["u22", "u23", "u26"], "u22": ["u23"], "u23": ["u26", "u27"],
         "u24": ["u25"], "u25": ["u26"], "u26": ["u27"], "u27": [],
         "u28": ["u29"], "u29": ["u30"], "u30": [],
     }
@@ -685,7 +691,7 @@ def render_roadmap(units, book):
             "name": u.name,
             "part": u.part or "",
             "chars": u.chars,
-            "thesis": book.inline(u.thesis),
+            "thesis": book.resolve_xrefs(book.inline(u.thesis)),
             "secs": [[hid, key, no or "", text, m] for hid, key, no, text, m in u.sec_meta],
             "prev": rev[uid],
             "next": adj[uid],
