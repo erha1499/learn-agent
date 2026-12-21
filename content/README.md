@@ -4,125 +4,125 @@
 
 ## 导读
 
-“去天津住一晚，机票加酒店不超过 1000 元，最好上午到。”查酒店超时了，谁决定再查一次？
+用户发来一句“去天津住一晚，机票加酒店不超过 1000 元，最好上午到”，结果查酒店接口超时了——这时候谁决定再查一次？
 
-在这个 **Agent** 里，模型决定再查一次，程序执行查询，把结果交还给模型。
+在这个 **Agent** 里，由模型决定要不要再查一次，由程序真正执行查询并把结果交回给模型。
 
 ![天津出行助手先查航班，查酒店超时后又查了一次。相同请求问 3 遍，前两遍都选了 990 元的下午航班，第三遍为了上午到花了 1080 元，超出预算](img/guide-run.svg)
 
-**该选下午到的，合计 990 元。** “不超过”是硬条件，“最好”是偏好。第三遍，助手查到了价格，却把这两件事排反了。
+**正确推荐是下午到的航班，合计 990 元。** “不超过 1000 元”是硬条件，“最好上午到”只是偏好；第三遍里助手明明查到了全部价格，却把优先级搞反，多花了 80 元超预算。
 
-- **怎么防错？** 让程序先排除超预算的组合，再让模型按偏好挑选。
-- **怎么知道改动有效？** 重测天津这道题，还要看原本答对的题有没有退步。这就是评测。
+- **怎么防错**：先用程序排除超预算的组合，再让模型按偏好挑并写解释。
+- **怎么验改动**：不只重测天津这一题，还要查原本答对的题有没有被改坏——这就是评测。
 
 ### 从哪读
 
-| 遇到的问题 | 直接看 |
+| 你手头遇到的问题 | 直接翻这一单元 |
 |---|---|
-| 酒店超时后，程序怎么接着查？ | [04 · 循环](04-agent-loop.md) |
-| 模型填了用户没说过的城市，怎么拦？ | [06 · 参数](06-harness.md) |
-| 修好了超时，别的题却答错了，能发吗？ | [17 · 评测](17-why-eval-is-hard.md) |
-| 业务真的需要一个 Agent 吗？ | [24 · 立项](24-kickoff.md) |
-| 面试时，怎么从需求推到架构？ | [29 · 设计](29-system-design.md) |
-| 面试前想按主题查一道题？ | [30 · 速查](30-interview-cheatsheet.md) |
+| 酒店超时后，程序怎么接着让模型决定下一步？ | [04 · Agent 循环](04-agent-loop.md) |
+| 模型填了用户压根没提过的城市，在哪里拦？ | [06 · Harness](06-harness.md) |
+| 修好了超时，别的题却答错了，新版能发吗？ | [17 · 评测入门](17-why-eval-is-hard.md) |
+| 业务真的需要做一个多轮 Agent 吗？ | [24 · 立项](24-kickoff.md) |
+| 面试系统设计题，怎么从需求推到架构？ | [29 · 系统设计题](29-system-design.md) |
+| 面试前想按主题速查高频题和追问？ | [30 · 高频题速查](30-interview-cheatsheet.md) |
 
-想连续读，可以在目录里选「搭建」「评测上线」或「面试」。翻页会跟着路线走。中途点进路线外的章节，在页尾可以回到刚才读的位置。
+想按目标连着读，可以在左侧目录或路线图里切换「搭建」「评测上线」「面试」三条路线，页尾翻页会跟着路线走；中途跳进路线外的章节，读完可以在页尾一键回到刚才停住的位置。
 
 ### 怎么用这份手册
 
-会 Python、调过大模型 API 就能跟上。第一遍只看正文和图，无需配置环境。想看实现，到单元末尾展开「示例源码与延伸阅读」。
+会 Python、调过大模型 API 就能顺畅跟上。第一遍直接顺读正文和图解即可，不需要本地配环境或跑代码；想看实现细节，翻到各单元末尾展开「示例源码与延伸阅读」。
 
-**换到自己的项目怎么用？** 假设客服助手说“工单已建”，用户却没收到工单号。
+**怎么把书里的思路迁移到自己的项目？** 举个常见场景：客服助手回复用户“工单已建”，用户后台却压根没收到工单号。
 
-1. **查结果。** 用请求编号查工单系统。助手说“已建”还不够，得有对应的记录。见 19.3 节。
-2. **决定能否重试。** 已建就补发工单号。结果未知时，只有系统能按请求编号去重，才用原编号重试。见 16.1 节。
-3. **留作测试。** 模拟建单成功但回执丢失，检查恢复后只建了一张工单，用户也拿到了正确的编号。见 27.3 节。
+1. **查真实状态**：拿请求编号去工单系统核对——助手嘴上说“已建”不算数，后台落库才算数（见 19.3 节）。
+2. **决定能否重试**：查到已建就直接补发工单号；如果结果未知，只有在工单系统支持按原请求编号幂等去重时才重试（见 16.1 节）。
+3. **沉淀成回归题**：模拟“建单成功但回执丢失”的现场写进测试集，验收恢复后只建了一张工单且用户拿到了正确单号（见 27.3 节）。
 
-出行数据是固定的模拟数据。模型实验主要用 qwen-plus（2026 年 11–12 月），部分对比复用已有记录，统计模拟会另作说明。
+本书出行案例使用固定的模拟数据；模型实验主要采用 `qwen-plus`（2026 年 11–12 月实测），部分横向对比复用同期记录，涉及统计模拟处会明确注明。
 
 ### 第一部分 Agent 基础
 
-一句追问怎么变成一次查询？从模型能看到的消息讲起，读到助手能自己查票、遇到超时再试一次。
+一句追问是怎么变成一次查票请求的？从模型实际看到的消息列表讲起，一路搭到助手能自主查票、遇超时重试，并在编程助手里看清完整工作台。
 
 | 单元 | 讲什么 |
 |---|---|
-| [一 大模型调用](01-llm-basics.md) | 为什么要带上前文，少调一次模型怎么反而更贵 |
-| [二 随机性和幻觉](02-randomness-and-hallucination.md) | 为什么同一句话问几遍会变，输出为何要由程序查 |
-| [三 工具调用](03-tool-calling.md) | 模型只说调什么，程序怎样接上真实查询 |
-| [四 Agent 循环](04-agent-loop.md) | 怎样把模型和工具接成循环，让助手自己决定下一步 |
-| [五 Agent 和 Workflow](05-agent-and-workflow.md) | 什么时候把步骤写死，什么时候交给模型决定 |
-| [六 Harness](06-harness.md) | 检查参数、精简查询结果、核对推荐依据，分别放在哪一步 |
-| [七 Coding Agent](07-coding-agent.md) | 修改库存接口的超时设置，怎样分工、验收和交接 |
+| [一 大模型调用](01-llm-basics.md) | 多轮对话怎么接上话，少调一次模型为何反而更贵 |
+| [二 随机性和幻觉](02-randomness-and-hallucination.md) | 同一句话问几遍为何会变，为什么不能指望模型不编编号 |
+| [三 工具调用](03-tool-calling.md) | 模型只提请求，程序怎么校验、执行并回传真实查询 |
+| [四 Agent 循环](04-agent-loop.md) | 把模型和工具接成循环，让助手自己决定下一步和何时停 |
+| [五 Agent 和 Workflow](05-agent-and-workflow.md) | 什么时候把分支写死在代码里，什么时候交给模型临场选 |
+| [六 Harness](06-harness.md) | 参数守卫、结果压缩和提交门分别挂在哪，哪些检查会过时 |
+| [七 Coding Agent](07-coding-agent.md) | 用“改库存超时”任务串起局部编辑、进度交接、子 Agent 与技能 |
 
 ### 第二部分 Agent 工程
 
-助手已经能查票。填错日期、忘了预算、下单后没回音，看起来都是助手出错，修的却是三个地方。
+助手能跑起来之后，填错日期、忘掉约束、算漏房费、下单崩在半路——表面看都是“助手犯蠢”，实际上修的是完全不同的工程层。
 
 | 单元 | 讲什么 |
 |---|---|
-| [八 调用工程](08-calling-engineering.md) | 怎样检查订单草稿，什么时候值得缓存或增加推理 |
-| [九 工具和 MCP](09-tools-and-mcp.md) | 查错编号怎么补救，工具太多时怎样选 |
-| [十 技能和 A2A](10-skills-and-a2a.md) | 什么时候写成按需技能，什么时候整件事交给别的 Agent |
-| [十一 上下文和记忆](11-context-and-memory.md) | 对话变长怎么压缩不丢约束，跨会话记忆记什么 |
-| [十二 RAG](12-rag.md) | 怎样接入公司内部文档，检索和生成为何要分开评 |
-| [十三 验证](13-verification.md) | 漏算了一张票，让助手自查还是交给程序算 |
-| [十四 多 Agent](14-orchestration.md) | 什么时候值得拆成多 Agent，怎样防止信息断开 |
-| [十五 安全](15-security.md) | 外来消息要求转发个人信息，程序怎样拦住 |
-| [十六 走向生产](16-production.md) | 下单中断怎样恢复，多个任务如何排队，慢在哪一步 |
+| [八 调用工程](08-calling-engineering.md) | 结构化输出怎么校验，KV Cache 怎么提命中，思考模式何时开 |
+| [九 工具和 MCP](09-tools-and-mcp.md) | 报错怎么写才给线索，工具多了先搜后载，用 MCP 统一接入 |
+| [十 技能和 A2A](10-skills-and-a2a.md) | 技能、工具与 MCP 怎么分工，什么时候用 A2A 委托外部 Agent |
+| [十一 上下文和记忆](11-context-and-memory.md) | 对话撑爆怎么按阶梯压缩不丢约束，跨会话记忆记什么 |
+| [十二 RAG](12-rag.md) | 接入企业内部文档、融合检索与多跳补查，检索和生成分开评 |
+| [十三 验证](13-verification.md) | 漏算机票和房费时，自查、程序独立重算和独立模型评审差多远 |
+| [十四 多 Agent](14-orchestration.md) | 什么时候拆多 Agent 才划算，怎么用共享状态防止信息断开 |
+| [十五 安全](15-security.md) | 工具输出里的间接注入和越权读取，怎么靠程序与纵深防御拦住 |
+| [十六 走向生产](16-production.md) | 事件日志、幂等键、模型网关、运行轨迹与定时无人值守 Agent |
 
 ### 第三部分 Agent 评测
 
-酒店查询超时后，加一次自动重试，能帮多少人选对航班？先看团队怎么决定是否发布，再看用哪些题测、每道题怎样算做对。
+给酒店查询加了一次自动重试，新版到底能不能发？从 20 题基线出发，完整走过出题、打分器、大模型评委、置信区间、红队与线上监控，最后揭晓发布结论。
 
 | 单元 | 讲什么 |
 |---|---|
-| [十七 Agent 为什么难评](17-why-eval-is-hard.md) | 团队怎样评测一次改动，为什么同一道题要测几遍 |
-| [十八 评测集](18-eval-sets.md) | 选哪些题，才能同时看出改进和退步 |
-| [十九 打分器](19-graders-and-metrics.md) | 查到房价、选对航班、发对消息，分开判 |
-| [二十 大模型评委](20-llm-judge.md) | 怎样判断一段行程建议有没有依据 |
-| [二十一 噪声和置信区间](21-noise-and-confidence.md) | 新旧版答对率有差距，怎么判断是不是运气 |
-| [二十二 基准和红队](22-benchmarks-and-red-teaming.md) | 选模型看什么，怎样找出可能泄露信息的操作 |
-| [二十三 线上评测](23-online-eval.md) | 怎样发现酒店查询故障，自动重试能否上线 |
+| [十七 Agent 为什么难评](17-why-eval-is-hard.md) | 为什么同题要跑多遍，三层评测怎么配合，pass@k 与 pass^k |
+| [十八 评测集](18-eval-sets.md) | 怎么搭 40 题对照集，避开满分效应、改写失真和留出集泄漏 |
+| [十九 打分器](19-graders-and-metrics.md) | 推荐、查证和家庭群通知分开判，为什么只认系统状态不认说法 |
+| [二十 大模型评委](20-llm-judge.md) | 告别模糊总分，用细则、原始证据和 Cohen's kappa 校准评委 |
+| [二十一 噪声和置信区间](21-noise-and-confidence.md) | 涨了几个点是不是运气？按题配对、A/A 测试与防事后挑组 |
+| [二十二 基准和红队](22-benchmarks-and-red-teaming.md) | 怎么翻脚注读懂榜单，如何用自动加人工红队和回归重放守防线 |
+| [二十三 线上评测](23-online-eval.md) | 过程指标早报警、双轨抽样，以及酒店自动重试新版的最终裁决 |
 
 ### 第四部分 做一个能上线的 Agent
 
-前面用一批题决定要不要发布。把同样的办法用在项目开始时，还能帮团队决定值不值得做。后面会用到一些后端和自动化测试知识。
+把前面学到的工程和评测串成一条完整的项目生命线：立项先测简单基线、搭扛得住崩盘和限流的后端骨架、过门禁灰度回滚，再到上线后的周度迭代闭环。
 
 | 单元 | 讲什么 |
 |---|---|
-| [二十四 立项](24-kickoff.md) | 先测简单方案，权衡答错和暂不推荐的代价 |
-| [二十五 搭骨架](25-skeleton.md) | 任务中断如何接手，高峰时怎样限制并发 |
-| [二十六 上线](26-shipping.md) | 为什么答对 87% 的版本能试用，90% 的反而要停 |
-| [二十七 上线以后](27-after-launch.md) | 分析两周的模拟记录，分清工具少报错和用户少遇到错答 |
+| [二十四 立项](24-kickoff.md) | 先用规则和一次调用探底，按答错与转人工的真实代价定策略 |
+| [二十五 搭骨架](25-skeleton.md) | 多 worker 租约接手、防迟到覆盖、排队抗 429 与配置指纹 |
+| [二十六 上线](26-shipping.md) | 87% 的版本为何能灰度、90% 的为何被拦停，灰度样本量与回滚演练 |
+| [二十七 上线以后](27-after-launch.md) | 两周复盘：工具报错腰斩为何答对率没涨，变体权重陷阱与 SLO |
 
 ### 第五部分 面试专题
 
-面试官问“为什么这么做”，可以用一条失败记录解释选择。想练完整设计，读单元二十九。临近面试可以直接查[高频题](30-interview-cheatsheet.md)。
+面试官连环追问“为什么这么选、数字怎么来的”，拿真实失败轨迹和边界取舍回应最稳。想练完整架构推演读单元二十九，临阵复盘直接查[高频题速查](30-interview-cheatsheet.md)。
 
 | 单元 | 讲什么 |
 |---|---|
-| [二十八 模型侧](28-model-side.md) | 缺资料还是行为不稳，什么时候微调、怎么选模型 |
-| [二十九 系统设计题](29-system-design.md) | 从推荐到购票，哪些权限和验收条件要跟着变 |
-| [三十 高频题速查](30-interview-cheatsheet.md) | 从 545 篇面经归纳问题，按主题查简答和追问 |
+| [二十八 模型侧](28-model-side.md) | 训练三阶段、工具调用来源、什么时候值得微调以及怎么选模型 |
+| [二十九 系统设计题](29-system-design.md) | 五步框架、耗时成本估算，以及客服/编程/调研/出行四道例题 |
+| [三十 高频题速查](30-interview-cheatsheet.md) | 基于 545 篇真实面经统计，按主题速查精简答法与常见追问 |
 
 ### 深入一层（可跳过）：按顺序读源码
 
-想沿着出行助手的实现往下看，可以挑一个入口。
+如果想顺着出行助手的代码往里挖，可以从这四个入口切入：
 
-- **一次调用**（单元一到三）从 `examples/_llm.py` 开始，航班和酒店数据在 `examples/mini_trip.py`。
-- **从循环到检查**（单元四、六）对照 `examples/mini_agent.py` 和 `examples/mini_harness.py`。
-- **从题目到评分**（单元十七到十九）看 `examples/mini_eval.py` 和 `examples/u19_graders.py`。
-- **中断恢复和上线**（单元二十五到二十七）看 `examples/skeleton/`。
+- **一次调用与工具**（单元一到三）：从 `examples/_llm.py` 开始，模拟航班和酒店数据在 `examples/mini_trip.py`。
+- **从循环到 Harness**（单元四、六）：对照 `examples/mini_agent.py` 和 `examples/mini_harness.py`。
+- **从题库到打分器**（单元十七到十九）：看 `examples/mini_eval.py` 和 `examples/u19_graders.py`。
+- **断点恢复与发布门禁**（单元二十五到二十七）：看 `examples/skeleton/`。
 
-支持 `--replay` 的示例可以回放录制结果。直接执行部分脚本会调用模型并覆盖记录。
+带 `--replay` 选项的脚本都可以直接回放已录结果；不带 `--replay` 直接运行部分脚本会请求真实模型并覆盖记录。
 
 ### 深入一层（可跳过）：厂商的工程文章
 
-下面按问题列出几篇 Anthropic 的文章。它们记录了特定时期、模型和任务上的做法。各单元末尾的「延伸阅读」还有对应章节的资料。
+下面按常见工程问题索引几篇 Anthropic 一手工程文章（均反映发表当期的模型与产品实践），各单元末尾的「延伸阅读」还列有更细的论文与文档。
 
-- **需不需要 Agent？** [Building effective agents](https://www.anthropic.com/research/building-effective-agents)（2024 年 12 月）比较固定流程和动态决策。
-- **工具和输入怎么设计？** [Writing effective tools](https://www.anthropic.com/research/writing-effective-tools-for-agents) 和 [Effective context engineering](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents)（2025 年 9 月）分别讨论返回什么、每轮保留什么。
-- **文档切小后丢了上下文怎么办？** [Contextual Retrieval](https://www.anthropic.com/news/contextual-retrieval)（2024 年 9 月）介绍给片段补充背景再检索。
-- **什么时候值得分工？** [How we built our multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system)（2025 年 6 月）讨论并行调研的收益和用量。
-- **长任务怎么接手？** [Effective harnesses for long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)（2025 年 11 月）介绍功能清单、进度记录和交接。
-- **提分能不能信？** [A statistical approach to model evaluations](https://www.anthropic.com/research/statistical-approach-to-model-evals)（2024 年 11 月）解释同题配对和区间估计。
+- **到底需不需要 Agent？** [Building effective agents](https://www.anthropic.com/research/building-effective-agents)（2024 年 12 月）：对比固定流程与动态决策。
+- **工具和上下文怎么设计？** [Writing effective tools](https://www.anthropic.com/research/writing-effective-tools-for-agents) 与 [Effective context engineering](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents)（2025 年 9 月）：工具返回瘦身与每轮上下文取舍。
+- **文档切块丢了上下文怎么办？** [Contextual Retrieval](https://www.anthropic.com/news/contextual-retrieval)（2024 年 9 月）：给每个片段补定位说明再建双路索引。
+- **什么时候值得上多 Agent？** [How we built our multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system)（2025 年 6 月）：并行调研的收益与 15 倍 token 代价。
+- **跨会话长任务怎么接手？** [Effective harnesses for long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)（2025 年 11 月）：功能清单、进度文件与交接核验。
+- **提分到底能不能信？** [A statistical approach to model evaluations](https://www.anthropic.com/research/statistical-approach-to-model-evals)（2024 年 11 月）：同题配对比较、聚类标准误与区间估计。
