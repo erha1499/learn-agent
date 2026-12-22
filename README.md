@@ -16,7 +16,7 @@
 | 把 Agent 交给真实用户 | [24–27 · 从立项到上线](https://erha1499.github.io/learn-agent/#u24) | 成功标准、任务队列、故障恢复、灰度发布与回滚 |
 | 准备技术面试 | [28–30 · 面试专题](https://erha1499.github.io/learn-agent/#u28) | 模型选型、微调、系统设计与高频问题 |
 
-想按目标连续翻页，可以在[学习路线图](https://erha1499.github.io/learn-agent/#roadmap)选择「搭建」「评测上线」或「面试」。熟悉工具调用和 Agent 循环的读者，可以从[一次发布决定](https://erha1499.github.io/learn-agent/#u17)直接进入评测。
+想按目标挑着读，可以在[学习路线图](https://erha1499.github.io/learn-agent/#roadmap)筛选「搭建」「评测上线」或「面试」路线。熟悉工具调用和 Agent 循环的读者，可以从[一次发布决定](https://erha1499.github.io/learn-agent/#u17)直接进入评测。
 
 ## 先读一个例子
 

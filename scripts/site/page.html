@@ -34,8 +34,14 @@ try {
   <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/></symbol>
   <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v16H6.5A2.5 2.5 0 0 0 4 21.5V5.5z"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H19"/></symbol>
   <symbol id="i-map" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M12 7.5v3.5m0 0-6 4.5m6-4.5 6 4.5"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="m7 9 5-5 5 5M7 15l5 5 5-5"/></symbol>
+  <symbol id="i-collapse" viewBox="0 0 24 24"><path d="m7 4 5 5 5-5M7 20l5-5 5 5"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5"/></symbol>
 </svg>
 <a class="skip" href="#main">跳到正文</a>
+<button type="button" class="icon nav-unfold" aria-label="展开目录" title="展开目录（\）"><svg class="i" aria-hidden="true"><use href="#i-panel"/></svg></button>
 <header class="bar">
   <button type="button" class="icon menu" aria-label="目录" aria-expanded="false" title="目录"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg></button>
   <span class="bar-title"></span>
@@ -49,12 +55,31 @@ try {
 </header>
 <div class="wrap">
   <nav aria-label="目录">
-    <div class="brand"><a href="#guide"><span class="mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M22.4 11.2A8 8 0 1 0 24 16"/><path d="M22.4 5.6v5.6h-5.6"/></svg></span>learn-agent</a><button type="button" class="icon theme" aria-label="深浅色" title="深浅色"><svg class="i i-moon" aria-hidden="true"><use href="#i-moon"/></svg><svg class="i i-sun" aria-hidden="true"><use href="#i-sun"/></svg></button></div>
-    <div class="search"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="q" type="search" placeholder="搜索" aria-label="搜索" title="搜索（/）" autocomplete="off"><button type="button" class="clear" aria-label="清空" title="清空" hidden><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
-    <div class="tracks" role="group" aria-label="阅读路线">{{tracks}}</div>
+    <div class="brand">
+      <a href="#guide"><span class="mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M22.4 11.2A8 8 0 1 0 24 16"/><path d="M22.4 5.6v5.6h-5.6"/></svg></span>learn-agent</a>
+      <div class="brand-acts">
+        <button type="button" class="icon theme" aria-label="深浅色" title="深浅色"><svg class="i i-moon" aria-hidden="true"><use href="#i-moon"/></svg><svg class="i i-sun" aria-hidden="true"><use href="#i-sun"/></svg></button>
+        <button type="button" class="icon nav-fold" aria-label="收起目录" title="收起目录（\）"><svg class="i" aria-hidden="true"><use href="#i-panel"/></svg></button>
+        <button type="button" class="icon nav-close" aria-label="关闭目录" title="关闭"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+    </div>
+    <div class="nav-ctrl">
+      <div class="search"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="q" type="search" placeholder="搜索" aria-label="搜索" title="搜索（/）" autocomplete="off"><button type="button" class="clear" aria-label="清空" title="清空" hidden><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+      <button type="button" class="icon toc-all" aria-label="展开全部" aria-pressed="false" title="展开全部"><svg class="i i-exp" aria-hidden="true"><use href="#i-expand"/></svg><svg class="i i-col" aria-hidden="true"><use href="#i-collapse"/></svg></button>
+    </div>
+    <div class="nav-views" aria-label="总览">
+      <a class="nv" href="#guide" data-unit="guide" title="导读"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><span>导读</span></a>
+      <a class="nv" href="#roadmap" data-unit="roadmap" title="全书学习路线图"><svg class="i" aria-hidden="true"><use href="#i-map"/></svg><span>路线图</span></a>
+    </div>
     <div class="results" hidden></div>
     <div class="toc">{{nav}}</div>
-    <div class="prog"><span class="prog-bar" aria-hidden="true"></span><span class="prog-txt" aria-live="polite"></span><button type="button" class="icon prog-exp" aria-label="导出" title="导出"><svg class="i" aria-hidden="true"><use href="#i-export"/></svg></button><button type="button" class="icon prog-imp" aria-label="导入" title="导入"><svg class="i" aria-hidden="true"><use href="#i-import"/></svg></button><input type="file" class="prog-file" accept=".json,application/json" hidden></div>
+    <div class="prog">
+      <span class="prog-bar" aria-hidden="true"></span>
+      <button type="button" class="prog-go" title="继续阅读"><span class="prog-txt" aria-live="polite"></span><svg class="i prog-arr" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+      <button type="button" class="icon prog-exp" aria-label="导出" title="导出"><svg class="i" aria-hidden="true"><use href="#i-export"/></svg></button>
+      <button type="button" class="icon prog-imp" aria-label="导入" title="导入"><svg class="i" aria-hidden="true"><use href="#i-import"/></svg></button>
+      <input type="file" class="prog-file" accept=".json,application/json" hidden>
+    </div>
   </nav>
   <div class="scrim"></div>
   <main id="main">{{main}}</main>

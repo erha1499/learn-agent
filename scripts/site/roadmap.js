@@ -16,10 +16,17 @@
   const nodes = $$(".rm-node"), groups = $$(".rm-group"), edges = $$(".rm-edge");
   const nodeMap = new Map(nodes.map((n) => [n.dataset.unit, n]));
   const trackBtns = $$(".rm-tracks button[data-track]");
+  const allUnits = Object.keys(data);
+  const trackUnits = new Map(trackBtns.map((b) => [b.dataset.track, b.dataset.units ? b.dataset.units.split(",") : null]));
   const ringFill = $(".rm-rf"), ringTxt = $(".rm-rtxt"), nextBtn = $(".rm-next"), nextLbl = $(".rm-nlbl");
 
   let tx = 0, ty = 0, scale = 1, animTimer = 0;
-  let state = { read: new Set(), track: "all", units: Object.keys(data) };
+  let activeTrack = "all";
+  try {
+    const saved = localStorage.getItem("rmTrack");
+    if (saved && trackUnits.has(saved)) activeTrack = saved;
+  } catch (e) {}
+  let state = { read: new Set(), track: activeTrack, units: trackUnits.get(activeTrack) || allUnits };
   let selected = null, nextTarget = "u01", mobileOverview = false, inited = false;
 
   function applyTransform(animate = false) {
@@ -37,7 +44,7 @@
     const r = stage.getBoundingClientRect();
     if (r.width < 20 || r.height < 20) return;
     const padX = mobile.matches ? 14 : 28;
-    const padTop = mobile.matches ? 56 : 24;
+    const padTop = mobile.matches || r.width < 920 ? 58 : 24;
     const padBot = mobile.matches ? 64 : 58;
     const availW = Math.max(120, r.width - padX * 2);
     const availH = Math.max(120, r.height - padTop - padBot);
@@ -195,8 +202,15 @@
       openDrawer(target);
     });
   }
+  function setTrack(tid) {
+    if (!trackUnits.has(tid)) return;
+    activeTrack = tid;
+    try { localStorage.setItem("rmTrack", tid); } catch (e) {}
+    state = { ...state, track: activeTrack, units: trackUnits.get(activeTrack) || allUnits };
+    paintAll();
+  }
   for (const b of trackBtns) {
-    b.addEventListener("click", () => document.dispatchEvent(new CustomEvent("track:set", { detail: b.dataset.track })));
+    b.addEventListener("click", () => setTrack(b.dataset.track));
   }
 
   /* 节点悬停 / 选中时点亮相连曲线 */
@@ -379,8 +393,12 @@
 
   document.addEventListener("read:change", (e) => {
     const d = e.detail || {};
-    state = { read: new Set(d.read || []), track: d.track || "all", units: d.units || Object.keys(data) };
+    state = { read: new Set(d.read || []), track: activeTrack, units: trackUnits.get(activeTrack) || allUnits };
     paintAll();
+  });
+
+  document.addEventListener("nav:settled", () => {
+    if (root.classList.contains("on") && !selected && !mobile.matches) fit(true);
   });
 
   document.addEventListener("unit:show", (e) => {

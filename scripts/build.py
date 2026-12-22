@@ -493,35 +493,60 @@ def assign_sec_meta(units):
 
 
 def render_nav(units):
-    """左侧目录只展示编号、标题和极简已读勾选状态；时长保留在 data-min 供进度统计与停留判定，不堆在目录右侧。"""
-    out, last = [], None
-    for idx, u in enumerate(units):
-        if u.part != last:
-            last = u.part
-            if u.part:
-                out.append(f'<div class="group">{esc(u.part)}</div>')
-        num = str(u.num) if u.num else '<svg class="i" aria-hidden="true"><use href="#i-book"/></svg>'
-        mark = '<span class="t"></span>' if u.num and u.sec_meta else ""
-        out.append(f'<a class="u" href="#{u.uid}" data-unit="{u.uid}" title="{esc(u.name)}">'
-                   f'<span class="n">{num}</span><span>{esc(u.short)}</span>{mark}</a>')
-        if u.sec_meta:
-            items = [
-                f'<li><a href="#{hid}" data-min="{m}"'
-                f'{f" data-key=\"{esc(key)}\"" if key else ""}>'
-                f'{f"<span class=n>{no}</span>" if no else ""}<span>{text}</span>'
-                f'{"<span class=t></span>" if u.num else ""}</a></li>'
-                for hid, key, no, text, m in u.sec_meta
-            ]
-            out.append(f'<ol class="secs" data-unit="{u.uid}">{"".join(items)}</ol>')
-        if idx == 0:
-            out.append('<a class="u" href="#roadmap" data-unit="roadmap" title="全书学习路线图">'
-                       '<span class="n"><svg class="i" aria-hidden="true"><use href="#i-map"/></svg></span>'
-                       '<span>路线图</span></a>')
+    """左侧目录按五部分分组折叠：每个部分带逐单元进度刻度，各单元支持原位预览小节与已读状态。"""
+    groups = []
+    for u in units:
+        if not u.num:
+            continue
+        if not groups or groups[-1][0] != u.part:
+            groups.append((u.part or "", []))
+        groups[-1][1].append(u)
+
+    out = []
+    for idx, (part_name, items) in enumerate(groups, 1):
+        m = re.match(r"^第([一二三四五六七八九十]+)部分\s*(.+)$", part_name)
+        pn, pt = (m.group(1), m.group(2)) if m else (str(idx), part_name)
+        pips = "".join(f'<i data-unit="{u.uid}"></i>' for u in items)
+        rows = []
+        for u in items:
+            peek = ('<button type="button" class="u-peek" aria-label="展开小节" aria-expanded="false" '
+                    'title="预览小节"><svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></button>'
+                    if u.sec_meta else "")
+            mark = (f'<button type="button" class="t" data-unit="{u.uid}" aria-label="整单元标为已读" '
+                    f'title="整单元标为已读"></button>' if u.sec_meta else "")
+            secs_html = ""
+            if u.sec_meta:
+                li = [
+                    f'<li><a href="#{hid}" data-min="{mins}"'
+                    f'{f" data-key=\"{esc(key)}\"" if key else ""}>'
+                    f'{f"<span class=n>{no}</span>" if no else ""}<span>{text}</span></a>'
+                    f'<button type="button" class="t" data-key="{esc(key)}" aria-label="标为已读" '
+                    f'title="标为已读"></button></li>'
+                    for hid, key, no, text, mins in u.sec_meta
+                ]
+                secs_html = (f'<div class="secs-wrap" data-unit="{u.uid}"><div class="secs-in">'
+                             f'<ol class="secs" data-unit="{u.uid}">{"".join(li)}</ol></div></div>')
+            rows.append(
+                f'<div class="u-item" data-unit="{u.uid}">'
+                f'<div class="u-row">'
+                f'<a class="u" href="#{u.uid}" data-unit="{u.uid}" title="{esc(u.name)}">'
+                f'<span class="n">{u.num}</span><span class="u-name">{esc(u.short)}</span></a>'
+                f'{peek}{mark}</div>{secs_html}</div>'
+            )
+        out.append(
+            f'<section class="part" data-part="p{idx}">'
+            f'<button type="button" class="part-hd" aria-expanded="false" title="{esc(part_name)}">'
+            f'<span class="pn">{esc(pn)}</span><span class="pt">{esc(pt)}</span>'
+            f'<span class="part-pips" aria-hidden="true">{pips}</span>'
+            f'<svg class="i part-chev" aria-hidden="true"><use href="#i-chevron"/></svg></button>'
+            f'<div class="part-body"><div class="part-in">{"".join(rows)}</div></div>'
+            f'</section>'
+        )
     return "".join(out)
 
 
 def render_tracks(units):
-    """侧栏目标路线筛选按钮。"""
+    """路线图筛选按钮（仅在 #roadmap 画布使用）。"""
     valid = {u.uid for u in units if u.num}
     btns = []
     for i, (tid, label, uids, tip) in enumerate(TRACKS):
@@ -550,7 +575,7 @@ def render_roadmap(units, book):
         ("u02", 396, 98, W),
         ("u03", 644, 98, W),
         ("u04", 520, 178, W),
-        ("u17", 830, 286, 176),
+        ("u17", 824, 286, 188),
     ]
     # 分组容器：(gid, label, x, y, cols, uids) —— 严整对齐左右主轴网格
     groups = [
@@ -767,7 +792,7 @@ def main():
     page = fill((SITE / "page.html").read_text(encoding="utf-8"),
                 css=(SITE / "style.css").read_text(encoding="utf-8") + diagrams.site_css(),
                 js="\n".join((SITE / name).read_text(encoding="utf-8") for name in ("app.js", "figures.js", "roadmap.js")),
-                tracks=render_tracks(units), nav=render_nav(units), main=main_html)
+                nav=render_nav(units), main=main_html)
     page = book.resolve_xrefs(page)
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text(page, encoding="utf-8")

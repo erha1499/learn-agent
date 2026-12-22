@@ -6,11 +6,19 @@
   const body = document.body;
   const units = $$("article.unit");
   const toc = $(".toc"), results = $(".results"), q = $("#q"), clearBtn = $(".search .clear"), menuBtn = $(".menu");
-  const tracksEl = $(".tracks"), progEl = $(".prog"), progBar = $(".prog-bar"), progTxt = $(".prog-txt");
+  const navViews = $(".nav-views"), viewLinks = $$(".nav-views .nv"), tocAllBtn = $(".toc-all");
+  const navFoldBtn = $(".nav-fold"), navUnfoldBtn = $(".nav-unfold"), navCloseBtn = $(".nav-close");
+  const progEl = $(".prog"), progBar = $(".prog-bar"), progGo = $(".prog-go"), progTxt = $(".prog-txt");
   const progExp = $(".prog-exp"), progImp = $(".prog-imp"), progFile = $(".prog-file");
   const barTitle = $(".bar-title"), barProg = $(".bar-prog");
+  const parts = $$(".toc .part");
+  const unitItems = new Map($$(".toc .u-item").map((el) => [el.dataset.unit, el]));
+  const pipEls = new Map($$(".part-pips i[data-unit]").map((el) => [el.dataset.unit, el]));
+  const allUnitIds = [...unitItems.keys()].filter((uid) => /^u\d+$/.test(uid));
   const SPY = 96;                      // 标题滚到离顶部这么近，就算读到了这一节
+  const RING_C = 2 * Math.PI * 6;
   let current = null, spyId = null, pin = null;
+  let nextResume = { href: "#u01", title: "从单元 1 开始阅读" };
 
   try { history.scrollRestoration = "manual"; } catch (e) {}
 
@@ -28,12 +36,83 @@
       try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
       syncBar();
     };
-    if (document.startViewTransition && !still.matches) document.startViewTransition(flip);   // 新旧两张整页画面交叉淡入
+    if (document.startViewTransition && !still.matches) document.startViewTransition(flip);
     else flip();
   }
   $$(".theme").forEach((b) => b.addEventListener("click", toggleTheme));
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", syncBar);
   syncBar();
+
+  /* 五部分折叠书脊：默认聚焦当前部分（其余四部分收起成一目了然的书脊），也可一键展开全部 */
+  let tocMode = "focus";
+  try {
+    const saved = localStorage.getItem("tocMode");
+    if (saved === "all" || saved === "focus") tocMode = saved;
+  } catch (e) {}
+
+  function setPartOpen(part, open) {
+    if (!part) return;
+    part.classList.toggle("open", open);
+    const hd = $(".part-hd", part);
+    if (hd) hd.setAttribute("aria-expanded", String(open));
+  }
+
+  function syncAllBtn() {
+    if (!tocAllBtn) return;
+    const allOpen = parts.length > 0 && parts.every((p) => p.classList.contains("open"));
+    tocAllBtn.setAttribute("aria-pressed", String(allOpen));
+    tocAllBtn.setAttribute("aria-label", allOpen ? "仅展开当前部分" : "展开全部");
+    tocAllBtn.title = allOpen ? "仅展开当前部分" : "展开全部章节";
+  }
+
+  function focusPartsFor(uid) {
+    const item = unitItems.get(uid);
+    const activePart = item ? item.closest(".part") : null;
+    const openTarget = activePart || parts[0];
+    for (const p of parts) {
+      p.classList.toggle("cur", p === activePart);
+      if (tocMode === "all") setPartOpen(p, true);
+      else setPartOpen(p, p === openTarget);
+    }
+    pipEls.forEach((pip, id) => pip.classList.toggle("cur", id === uid));
+    syncAllBtn();
+  }
+
+  for (const part of parts) {
+    const hd = $(".part-hd", part);
+    if (!hd) continue;
+    hd.addEventListener("click", () => {
+      setPartOpen(part, !part.classList.contains("open"));
+      syncAllBtn();
+      setTimeout(rail, 260);
+    });
+  }
+
+  if (tocAllBtn) {
+    tocAllBtn.addEventListener("click", () => {
+      const allOpen = parts.length > 0 && parts.every((p) => p.classList.contains("open"));
+      tocMode = allOpen ? "focus" : "all";
+      try { localStorage.setItem("tocMode", tocMode); } catch (e) {}
+      focusPartsFor(current ? current.dataset.unit : "guide");
+      setTimeout(() => { rail(); revealInNav(); }, 260);
+    });
+  }
+
+  /* 桌面侧栏收起 / 展开 */
+  const mobile = matchMedia("(max-width: 860px)");
+  function setCollapsed(val, notify = true) {
+    body.classList.toggle("nav-collapsed", val);
+    try { localStorage.setItem("navCollapsed", val ? "1" : "0"); } catch (e) {}
+    if (notify) {
+      document.dispatchEvent(new CustomEvent("nav:toggle", { detail: val }));
+      setTimeout(() => document.dispatchEvent(new CustomEvent("nav:settled", { detail: val })), 280);
+    }
+  }
+  try {
+    if (localStorage.getItem("navCollapsed") === "1") setCollapsed(true, false);
+  } catch (e) {}
+  if (navFoldBtn) navFoldBtn.addEventListener("click", () => setCollapsed(true));
+  if (navUnfoldBtn) navUnfoldBtn.addEventListener("click", () => setCollapsed(false));
 
   /* 路由 */
   function target(hash) {
@@ -49,13 +128,23 @@
       current = art;
       const uid = art.dataset.unit, label = art.dataset.label;
       body.classList.toggle("on-roadmap", uid === "roadmap");
-      $$(".toc .u").forEach((a) => a.classList.toggle("on", a.dataset.unit === uid));
-      $$(".toc .secs").forEach((o) => o.classList.toggle("on", o.dataset.unit === uid));
+      viewLinks.forEach((a) => a.classList.toggle("on", a.dataset.unit === uid));
+      unitItems.forEach((item, id) => {
+        const on = id === uid;
+        item.classList.toggle("on", on);
+        item.classList.remove("folded", "peek");
+        const pk = $(".u-peek", item);
+        if (pk) {
+          pk.setAttribute("aria-expanded", String(on));
+          pk.title = on ? "收起小节" : "预览小节";
+        }
+      });
+      focusPartsFor(uid);
       stay = null;
       document.title = uid === "guide" ? "learn-agent" : `${label} · learn-agent`;
       barTitle.textContent = uid === "guide" ? "learn-agent" : label;
-      applyTrack();
       revealInNav();
+      setTimeout(revealInNav, 260);
       document.dispatchEvent(new CustomEvent("unit:show", { detail: art }));
     }
     showQuestionReturn(art);
@@ -76,12 +165,13 @@
 
   // 同一节可能有好几屏。浏览器后退时优先回到离开的那一行，换了屏宽再按小节定位。
   function positionHere() {
-    return {unit: current.dataset.unit, width: innerWidth, y: scrollY, from: history.state?.from};
+    return { unit: current.dataset.unit, width: innerWidth, y: scrollY, from: history.state?.from };
   }
   function rememberPosition() {
     if (current) history.replaceState(positionHere(), "");
   }
   addEventListener("scrollend", rememberPosition);
+
   // 速查题跳到正文时，读完所查小节即可返回，不用一直翻到章末。
   const questionReturn = document.createElement("a");
   questionReturn.className = "question-return";
@@ -105,17 +195,13 @@
     const position = link?.hasAttribute("data-return") ? history.state?.from : null;
     if (el || decode(location.hash) !== decode(hash)) {
       rememberPosition();
-      // 查阅速查题的出处或路线外的章节，保留最初离开的段落。连续查几章也只存一个返回位置。
       const lookup = link?.matches("p small a") && dest.matches("h2");
       let from;
-      if (current && (lookup || !inTrack(dest.closest("article.unit")?.dataset.unit))) {
+      if (current && lookup) {
         const here = history.state;
-        if (lookup || (inTrack(here.unit) && here.unit !== "roadmap")) {
-          from = {unit: here.unit, hash: location.hash, width: here.width, y: here.y, track: activeTrack};
-          if (lookup) from.section = dest.id;
-        } else if (here.from?.track === activeTrack) from = here.from;
+        from = { unit: here.unit, hash: location.hash, width: here.width, y: here.y, section: dest.id };
       }
-      history.pushState({from}, "", hash);
+      history.pushState({ from }, "", hash);
     }
     show(dest, position);
     closeNav();
@@ -142,8 +228,7 @@
   });
   addEventListener("popstate", (e) => { show(target(location.hash), e.state); closeNav(); });
 
-  /* 读到哪一节：高亮导航，地址栏跟着改，刷新后回到原处。
-     跳到页尾的短小节时它滚不到顶部，所以跳转的目标先钉住，用户自己滚了再按位置算。 */
+  /* 读到哪一节：高亮导航，地址栏跟着改，刷新后回到原处。 */
   function spy() {
     if (!current) return;
     const heads = [...current.querySelectorAll("h2[id],h3[id],details.fold[open][id]")];
@@ -164,11 +249,10 @@
     spyId = id;
     history.replaceState(positionHere(), "", "#" + id);
     const href = h2 ? "#" + h2.id : "";
-    $$(".secs.on a").forEach((a) => a.classList.toggle("on", a.getAttribute("href") === href));
+    $$(".u-item.on .secs a").forEach((a) => a.classList.toggle("on", a.getAttribute("href") === href));
   }
 
-  /* 读过的小节：在一节里待够估计时间的四分之一（10～60 秒，切后台暂停），再往下滚过它的结尾，就记下来。
-     用稳定的 data-key（小节号）存进 localStorage，改标题不丢进度；旧版完整锚点键会自动迁移。 */
+  /* 读过的小节：在一节里待够估计时间的四分之一（10～60 秒，切后台暂停），再往下滚过它的结尾，就记下来。 */
   const secLinks = $$(".toc .secs a[data-min]");
   const secLink = new Map(), idToKey = new Map(), validKeys = new Set();
   for (const a of secLinks) {
@@ -178,10 +262,14 @@
     idToKey.set(id, key);
     if (a.dataset.key) validKeys.add(key);
   }
-  const unitLinks = new Map($$(".toc .u").map((a) => [a.dataset.unit, a]));
-  const allUnitIds = [...unitLinks.keys()].filter((uid) => /^u\d+$/.test(uid));
-  const CHECK = '<svg class="i" aria-label="读过"><use href="#i-check"/></svg>';
+  const CHECK = '<svg class="i" aria-hidden="true"><use href="#i-check"/></svg>';
   const icon = (id) => `<svg class="i" aria-hidden="true"><use href="#i-${id}"/></svg>`;
+  const ringSvg = (ratio) => {
+    const off = (RING_C * (1 - ratio)).toFixed(1);
+    return `<svg class="ring" viewBox="0 0 18 18" aria-hidden="true">`
+      + `<circle class="rt" cx="9" cy="9" r="6"/>`
+      + `<circle class="rf" cx="9" cy="9" r="6" style="--off:${off}"/></svg>`;
+  };
 
   function migrateKey(raw) {
     if (typeof raw !== "string") return null;
@@ -211,57 +299,8 @@
     if (migrated) localStorage.setItem("read", JSON.stringify([...read]));
   } catch (e) { read = new Set(); }
 
-  /* 目标路线筛选：同步侧栏目录、路线图与底部翻页 */
-  const trackBtns = tracksEl ? $$("button[data-track]", tracksEl) : [];
-  const trackUnits = new Map(trackBtns.map((b) => [b.dataset.track, b.dataset.units ? b.dataset.units.split(",") : null]));
-  const trackNames = new Map(trackBtns.map((b) => [b.dataset.track, b.textContent.trim()]));
-  let activeTrack = "all";
-  try {
-    const saved = localStorage.getItem("track");
-    if (saved && trackUnits.has(saved)) activeTrack = saved;
-  } catch (e) {}
-  root.dataset.track = activeTrack;
-
-  const inTrack = (uid) => {
-    const list = trackUnits.get(activeTrack);
-    return !list || uid === "guide" || uid === "roadmap" || list.includes(uid);
-  };
-
   function emitState() {
-    document.dispatchEvent(new CustomEvent("read:change", {
-      detail: { read: [...read], track: activeTrack, units: trackUnits.get(activeTrack) || allUnitIds },
-    }));
-  }
-
-  function pagerLink(uid, cls, back) {
-    const a = unitLinks.get(uid);
-    if (!a) return "";
-    const n = $(".n", a), name = a.children[1];
-    const num = n && /^\d+$/.test(n.textContent.trim()) ? `<span class="n">${escHtml(n.textContent.trim())}</span>` : "";
-    const hint = cls === "prev" ? "（[）" : "（]）";
-    const href = back ? back.hash : "#" + uid;
-    return `<a class="${cls}" href="${escHtml(href)}" title="${escHtml(a.title)}${hint}"${back ? " data-return" : ""}>`
-      + `${back ? "返回" : ""}${num}${escHtml(name ? name.textContent : uid)}</a>`;
-  }
-
-  function updatePager(art) {
-    if (!art) return;
-    const pager = $(".pager", art);
-    if (!pager) return;
-    if (pager.dataset.all == null) pager.dataset.all = pager.innerHTML;
-    const uid = art.dataset.unit, list = trackUnits.get(activeTrack);
-    if (!list) {
-      pager.innerHTML = pager.dataset.all;
-      return;
-    }
-    const from = history.state?.from;
-    const back = !inTrack(uid) && from?.track === activeTrack && inTrack(from.unit) ? from : null;
-    const seq = ["guide", ...allUnitIds.filter(id => id === uid || inTrack(id))];
-    const idx = seq.indexOf(uid);
-    const prev = back ? pagerLink(back.unit, "prev", back) : idx > 0 ? pagerLink(seq[idx - 1], "prev") : "";
-    const nextId = back ? list[list.indexOf(back.unit) + 1] : seq[idx + 1];
-    const next = nextId ? pagerLink(nextId, "next") : "";
-    pager.innerHTML = prev + next;
+    document.dispatchEvent(new CustomEvent("read:change", { detail: { read: [...read] } }));
   }
 
   let progFlashTimer = null, progNotice = "";
@@ -269,30 +308,42 @@
 
   function paintProg() {
     if (!progEl) return;
-    const list = trackUnits.get(activeTrack) || allUnitIds;
-    let totalMin = 0, leftMin = 0, doneUnits = 0;
-    for (const uid of list) {
+    let totalMin = 0, leftMin = 0, doneUnits = 0, firstUnread = null;
+    for (const uid of allUnitIds) {
       const links = $$(`.secs[data-unit="${uid}"] a[data-min]`);
       let uLeft = 0;
       for (const a of links) {
         const m = +a.dataset.min;
+        const key = a.dataset.key || decode(a.getAttribute("href").slice(1));
         totalMin += m;
-        if (!read.has(a.dataset.key || decode(a.getAttribute("href").slice(1)))) uLeft += m;
+        if (!read.has(key)) {
+          uLeft += m;
+          if (!firstUnread) {
+            const label = a.textContent.replace(/\s+/g, " ").trim();
+            firstUnread = { href: a.getAttribute("href"), label, uid };
+          }
+        }
       }
       leftMin += uLeft;
       if (links.length && !uLeft) doneUnits++;
     }
     const pct = totalMin ? Math.round(((totalMin - leftMin) / totalMin) * 100) : 0;
     progBar.style.setProperty("--pct", pct + "%");
-    progEl.classList.toggle("done", !leftMin && list.length > 0);
+    progEl.classList.toggle("done", !leftMin && allUnitIds.length > 0);
+    if (!leftMin && allUnitIds.length) {
+      nextResume = { href: "#roadmap", title: "已全部读完 · 查看路线图" };
+    } else if (leftMin === totalMin) {
+      nextResume = { href: "#u01", title: "从单元 1 开始阅读" };
+    } else if (firstUnread) {
+      nextResume = { href: firstUnread.href, title: `继续阅读：${firstUnread.label}` };
+    }
+    if (progGo) progGo.title = nextResume.title;
     if (progNotice) { progTxt.textContent = progNotice; return; }
-    const pre = activeTrack !== "all" ? `${trackNames.get(activeTrack) || ""} · ` : "";
-    const bodyTxt = !leftMin && list.length
-      ? `${list.length}/${list.length} · 已读完`
+    progTxt.textContent = !leftMin && allUnitIds.length
+      ? `${allUnitIds.length}/${allUnitIds.length} · 已读完`
       : leftMin === totalMin
-        ? `${doneUnits}/${list.length} · ${fmtMin(totalMin)}`
-        : `${doneUnits}/${list.length} · 剩 ${fmtMin(leftMin)}`;
-    progTxt.textContent = pre + bodyTxt;
+        ? `${doneUnits}/${allUnitIds.length} · ${fmtMin(totalMin)}`
+        : `${doneUnits}/${allUnitIds.length} · 剩 ${fmtMin(leftMin)}`;
   }
 
   function flashProg(msg) {
@@ -302,48 +353,8 @@
     progFlashTimer = setTimeout(() => { progNotice = ""; paintProg(); }, 2200);
   }
 
-  function applyTrack() {
-    root.dataset.track = activeTrack;
-    for (const b of trackBtns) {
-      const on = b.dataset.track === activeTrack;
-      b.classList.toggle("on", on);
-      b.setAttribute("aria-pressed", String(on));
-    }
-    const filtered = activeTrack !== "all";
-    for (const [uid, u] of unitLinks) {
-      const isUnit = /^u\d+$/.test(uid);
-      const keep = inTrack(uid);
-      u.classList.toggle("out-track", filtered && isUnit && !keep);
-      u.classList.toggle("in-track", filtered && isUnit && keep);
-    }
-    let group = null, hasIn = false;
-    for (const el of toc.children) {
-      if (el.classList.contains("group")) {
-        if (group) group.classList.toggle("out-track", filtered && !hasIn);
-        group = el;
-        hasIn = false;
-      } else if (el.classList.contains("u") && !el.classList.contains("out-track")) {
-        hasIn = true;
-      }
-    }
-    if (group) group.classList.toggle("out-track", filtered && !hasIn);
-    updatePager(current);
-    paintProg();
-    emitState();
-  }
+  if (progGo) progGo.addEventListener("click", () => go(nextResume.href));
 
-  function setTrack(tid, sync = true) {
-    if (!trackUnits.has(tid)) return;
-    activeTrack = tid;
-    try { localStorage.setItem("track", tid); } catch (e) {}
-    applyTrack();
-    rail();
-    revealInNav();
-    if (sync) document.dispatchEvent(new CustomEvent("track:change", { detail: tid }));
-  }
-
-  for (const b of trackBtns) b.addEventListener("click", () => setTrack(b.dataset.track, true));
-  document.addEventListener("track:set", (e) => setTrack(e.detail, false));
   document.addEventListener("book:go", (e) => { if (typeof e.detail === "string") go(e.detail); });
   document.addEventListener("read:sync", emitState);
   document.addEventListener("read:toggle", (e) => {
@@ -370,22 +381,50 @@
   function paintRead() {
     secLink.forEach((a, id) => {
       const key = idToKey.get(id);
-      const done = read.has(key), t = $(".t", a);
+      const done = read.has(key);
+      const li = a.parentElement;
+      const t = li && $(".t", li);
       a.classList.toggle("read", done);
+      if (li) li.classList.toggle("read", done);
       if (t) {
         if (!t.firstElementChild) t.innerHTML = CHECK;
         t.title = done ? "标为未读" : "标为已读";
+        t.setAttribute("aria-label", t.title);
       }
     });
-    unitLinks.forEach((u, uid) => {
-      const t = $(".t", u);
-      if (!t) return;
+    unitItems.forEach((item, uid) => {
+      const t = $(":scope > .u-row > .t", item);
       const links = $$(`.secs[data-unit="${uid}"] a[data-min]`);
-      const done = links.length > 0 && links.every((a) => read.has(a.dataset.key || decode(a.getAttribute("href").slice(1))));
-      u.classList.toggle("read", done);
-      if (!t.firstElementChild) t.innerHTML = CHECK;
-      t.title = done ? "整单元标为未读" : "整单元标为已读";
+      let doneCount = 0;
+      for (const a of links) {
+        if (read.has(a.dataset.key || decode(a.getAttribute("href").slice(1)))) doneCount++;
+      }
+      const total = links.length;
+      const isDone = total > 0 && doneCount === total;
+      const isPart = doneCount > 0 && doneCount < total;
+      item.classList.toggle("read", isDone);
+      item.classList.toggle("part", isPart);
+      if (t) {
+        if (isPart) {
+          t.innerHTML = ringSvg(doneCount / total);
+          t.title = `已读 ${doneCount}/${total} 节 · 点击整单元标为已读`;
+        } else {
+          if (t.dataset.kind !== "ck") { t.innerHTML = CHECK; }
+          t.title = isDone ? "整单元标为未读" : "整单元标为已读";
+        }
+        t.dataset.kind = isPart ? "ring" : "ck";
+        t.setAttribute("aria-label", t.title);
+      }
+      const pip = pipEls.get(uid);
+      if (pip) {
+        pip.classList.toggle("read", isDone);
+        pip.classList.toggle("part", isPart);
+      }
     });
+    for (const p of parts) {
+      const items = $$(".u-item", p);
+      p.classList.toggle("done", items.length > 0 && items.every((it) => it.classList.contains("read")));
+    }
     paintProg();
     emitState();
   }
@@ -419,21 +458,35 @@
     if (ready && k > stay.k && !pastTail) return;
     stay = { k, id: h2 ? h2.id : null, acc: 0, since: document.hidden ? null : now };
   }
+
+  /* 目录内交互：原位预览小节、整单元 / 单小节已读切换 */
   toc.addEventListener("click", (e) => {
+    const pk = e.target.closest(".u-peek");
+    if (pk) {
+      const item = pk.closest(".u-item");
+      if (!item) return;
+      if (item.classList.contains("on")) {
+        const folded = item.classList.toggle("folded");
+        pk.setAttribute("aria-expanded", String(!folded));
+        pk.title = folded ? "展开小节" : "收起小节";
+        if (!folded) setTimeout(rail, 240);
+      } else {
+        const open = item.classList.toggle("peek");
+        pk.setAttribute("aria-expanded", String(open));
+        pk.title = open ? "收起小节" : "预览小节";
+      }
+      return;
+    }
     const t = e.target.closest(".t");
     if (!t) return;
-    const link = t.closest("a");
-    if (!link) return;
-    e.preventDefault();
-    e.stopPropagation();
-    if (link.classList.contains("u")) {
-      const keys = $$(`.secs[data-unit="${link.dataset.unit}"] a[data-min]`)
+    if (t.dataset.unit) {
+      const keys = $$(`.secs[data-unit="${t.dataset.unit}"] a[data-min]`)
         .map((a) => a.dataset.key || decode(a.getAttribute("href").slice(1)));
       const allDone = keys.every((k) => read.has(k));
       keys.forEach((k) => (allDone ? read.delete(k) : read.add(k)));
       saveRead();
-    } else if (link.hasAttribute("data-min")) {
-      const key = link.dataset.key || decode(link.getAttribute("href").slice(1));
+    } else if (t.dataset.key) {
+      const key = t.dataset.key;
       if (read.has(key)) read.delete(key); else read.add(key);
       saveRead();
     }
@@ -447,7 +500,7 @@
   }
   if (progExp) {
     progExp.addEventListener("click", () => {
-      const data = JSON.stringify({ v: 2, track: activeTrack, read: [...read].sort() }, null, 2);
+      const data = JSON.stringify({ v: 2, read: [...read].sort() }, null, 2);
       const blob = new Blob([data], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -469,13 +522,7 @@
         if (!d || !Array.isArray(d.read)) throw new Error("bad");
         const keys = [...new Set(d.read.map(migrateKey).filter(Boolean))];
         read = new Set(keys);
-        if (typeof d.track === "string" && trackUnits.has(d.track)) {
-          activeTrack = d.track;
-          try { localStorage.setItem("track", activeTrack); } catch (e) {}
-          document.dispatchEvent(new CustomEvent("track:change", { detail: activeTrack }));
-        }
         saveRead();
-        applyTrack();
         pulseOk(progImp, "import");
         flashProg(`已导入 ${keys.length} 节`);
       } catch (e) {
@@ -484,9 +531,8 @@
     });
   }
   paintRead();
-  applyTrack();
 
-  /* 小节目录左边那根线：标记滑到正在读的小节，线从上往下填到读到的位置（当前小节读了几成，就填它那一行的几成） */
+  /* 小节目录左边那根线：标记滑到正在读的小节，线从上往下填到读到的位置 */
   function rail() {
     if (barProg) {
       const uid = current && current.dataset.unit;
@@ -496,8 +542,8 @@
         barProg.style.setProperty("--rp", Math.max(0, Math.min(100, (scrollY / max) * 100)).toFixed(1) + "%");
       }
     }
-    const list = $(".secs.on");
-    if (!list || !current || toc.hidden) return;
+    const list = $(".u-item.on:not(.folded) .secs");
+    if (!list || !current || toc.hidden || !list.closest(".part.open")) return;
     const links = $$("a", list);
     const h2s = [...current.querySelectorAll("h2[id]")];
     const on = $("a.on", list);
@@ -512,7 +558,7 @@
       fill = on.offsetTop + p * on.offsetHeight;
     } else {
       const first = links[0] && document.getElementById(decode(links[0].getAttribute("href").slice(1)));
-      const before = !first || first.getBoundingClientRect().top > SPY;   // 还在单元开头，或已经读到小结之后
+      const before = !first || first.getBoundingClientRect().top > SPY;
       fill = before ? 0 : list.scrollHeight;
       a = null;
     }
@@ -532,14 +578,13 @@
   }, { passive: true });
 
   function revealInNav() {
-    const a = $(".toc .u.on");
-    if (!a || toc.hidden) return;
-    const r = a.getBoundingClientRect(), box = toc.getBoundingClientRect();
-    if (r.top < box.top || r.bottom > box.bottom - 120) toc.scrollTop += r.top - box.top - 80;
+    const row = $(".toc .u-item.on > .u-row");
+    if (!row || toc.hidden) return;
+    const r = row.getBoundingClientRect(), box = toc.getBoundingClientRect();
+    if (r.top < box.top + 42 || r.bottom > box.bottom - 110) toc.scrollTop += r.top - box.top - 52;
   }
 
   /* 手机抽屉 */
-  const mobile = matchMedia("(max-width: 860px)");
   const nav = $("nav");
   function setNav(open) {
     if (!open && mobile.matches && nav.contains(document.activeElement)) menuBtn.focus({ preventScroll: true });
@@ -552,9 +597,10 @@
   mobile.addEventListener("change", closeNav);
   closeNav();
   menuBtn.addEventListener("click", () => setNav(!body.classList.contains("nav-open")));
+  if (navCloseBtn) navCloseBtn.addEventListener("click", closeNav);
   $(".scrim").addEventListener("click", closeNav);
 
-  /* 搜索：全书按块建索引（含图说），几个词都要出现 */
+  /* 搜索：结构标题（单元 / 小节）置顶成紧凑直达条，正文与图说命中按段落紧随其后 */
   const hitTarget = new WeakMap();
   let index = null, sel = -1;
 
@@ -570,30 +616,52 @@
         if (el.matches("figure.dg")) {
           const svg = $("svg", el);
           const label = (svg && svg.getAttribute("aria-label")) || "";
-          if (label) index.push({ el, art, sec, text: label, low: label.toLowerCase(), head: false });
+          if (label) index.push({ el, art, sec, text: label, low: label.toLowerCase(), head: false, struct: false });
           if (el.dataset.play) {
             try {
               const sp = JSON.parse(el.dataset.play);
               const paths = sp.paths || (sp.steps ? [{ steps: sp.steps }] : []);
               paths.forEach((p, pi) => (p.steps || []).forEach((st, si) => {
-                if (st.say) index.push({ el, art, sec, text: st.say, low: st.say.toLowerCase(), head: false, step: { path: pi, step: si } });
+                if (st.say) index.push({ el, art, sec, text: st.say, low: st.say.toLowerCase(), head: false, struct: false, step: { path: pi, step: si } });
               }));
               (sp.pick || []).forEach((st, si) => {
-                if (st.say) index.push({ el, art, sec, text: st.say, low: st.say.toLowerCase(), head: false, step: { pick: si } });
+                if (st.say) index.push({ el, art, sec, text: st.say, low: st.say.toLowerCase(), head: false, struct: false, step: { pick: si } });
               });
-              if (sp.say) index.push({ el, art, sec, text: sp.say, low: sp.say.toLowerCase(), head: false });
+              if (sp.say) index.push({ el, art, sec, text: sp.say, low: sp.say.toLowerCase(), head: false, struct: false });
               if (sp.clock && sp.clock.done) {
                 const t = sp.clock.done;
-                index.push({ el, art, sec, text: t, low: t.toLowerCase(), head: false });
+                index.push({ el, art, sec, text: t, low: t.toLowerCase(), head: false, struct: false });
               }
             } catch (e) {}
           }
           continue;
         }
         const text = el.textContent.replace(/\s+/g, " ").trim();
-        if (text) index.push({ el, art, sec, text, low: text.toLowerCase(), head: el === sec });
+        if (!text) continue;
+        const struct = (el.tagName === "H1" || el.tagName === "H2") && !!el.id;
+        let no = "", title = text;
+        if (struct) {
+          const noEl = $(".no", el);
+          if (noEl) {
+            no = noEl.textContent.trim();
+            title = text.slice(no.length).trim();
+          }
+        }
+        const low = (text + (el.tagName === "H1" ? " " + art.dataset.unit : "")).toLowerCase();
+        index.push({ el, art, sec, text, title, no, low, head: el === sec, struct });
       }
     }
+  }
+
+  function highlight(text, terms) {
+    const re = new RegExp(terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "gi");
+    let out = "", last = 0;
+    text.replace(re, (m, i) => {
+      out += escHtml(text.slice(last, i)) + "<mark>" + escHtml(m) + "</mark>";
+      last = i + m.length;
+      return m;
+    });
+    return out + escHtml(text.slice(last));
   }
 
   function snippet(text, terms) {
@@ -601,14 +669,7 @@
     const at = Math.max(0, Math.min(...terms.map((t) => low.indexOf(t)).filter((i) => i >= 0)));
     const from = Math.max(0, at - 24), to = Math.min(text.length, at + 90);
     const part = (from ? "…" : "") + text.slice(from, to) + (to < text.length ? "…" : "");
-    const re = new RegExp(terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "gi");
-    let out = "", last = 0;
-    part.replace(re, (m, i) => {
-      out += escHtml(part.slice(last, i)) + "<mark>" + escHtml(m) + "</mark>";
-      last = i + m.length;
-      return m;
-    });
-    return out + escHtml(part.slice(last));
+    return highlight(part, terms);
   }
 
   function moveSel(delta) {
@@ -624,15 +685,32 @@
     searched = q.value;
     const terms = searched.toLowerCase().split(/\s+/).filter(Boolean);
     clearBtn.hidden = !q.value;
-    if (tracksEl) tracksEl.hidden = !!terms.length;
+    if (navViews) navViews.hidden = !!terms.length;
+    if (tocAllBtn) tocAllBtn.hidden = !!terms.length;
     toc.hidden = !!terms.length;
     results.hidden = !terms.length;
     sel = -1;
     if (!terms.length) { rail(); return revealInNav(); }
     if (!index) buildIndex();
     const match = index.filter((it) => terms.every((t) => it.low.includes(t)));
-    const hits = [...match.filter((it) => it.head), ...match.filter((it) => !it.head)].slice(0, 100);
-    results.replaceChildren(...hits.map((it) => {
+    const structHits = match.filter((it) => it.struct).slice(0, 24);
+    const bodyHits = match.filter((it) => !it.struct).slice(0, 80);
+    const nodes = [];
+    for (const it of structHits) {
+      const a = document.createElement("a");
+      a.className = "hit hit-struct";
+      a.href = "#" + (it.el.tagName === "H1" ? it.art.dataset.unit : it.el.id);
+      const badge = it.no || (it.art.dataset.unit === "guide" ? "导读" : "");
+      a.innerHTML = `<span class="hn">${escHtml(badge)}</span><span class="ht">${highlight(it.title, terms)}</span>`;
+      hitTarget.set(a, { el: it.el });
+      nodes.push(a);
+    }
+    if (structHits.length && bodyHits.length) {
+      const sep = document.createElement("div");
+      sep.className = "hit-sep";
+      nodes.push(sep);
+    }
+    for (const it of bodyHits) {
       const a = document.createElement("a");
       a.className = "hit";
       a.href = "#" + (it.sec && it.sec.tagName !== "H1" ? it.sec.id : it.art.dataset.unit);
@@ -640,9 +718,10 @@
       const where = it.art.dataset.label + (section && section.tagName !== "H1" && !it.head ? " · " + section.textContent : "");
       a.innerHTML = `<div class="where">${escHtml(where)}</div><div class="snip">${snippet(it.text, terms)}</div>`;
       hitTarget.set(a, { el: it.el, step: it.step });
-      return a;
-    }));
-    if (!hits.length) results.innerHTML = '<div class="none">无结果</div>';
+      nodes.push(a);
+    }
+    results.replaceChildren(...nodes);
+    if (!nodes.length) results.innerHTML = '<div class="none">无结果</div>';
     results.scrollTop = 0;
   }
 
@@ -660,7 +739,7 @@
     else if (e.key === "ArrowDown" && !results.hidden) { e.preventDefault(); moveSel(1); }
     else if (e.key === "ArrowUp" && !results.hidden) { e.preventDefault(); moveSel(-1); }
     else if (e.key === "Enter" && !e.isComposing) {
-      e.preventDefault();   // 跳转后焦点会回到手机目录按钮，避免同一次回车又打开目录。
+      e.preventDefault();
       clearTimeout(timer);
       if (q.value !== searched) search();
       if (results.hidden) return;
@@ -672,11 +751,15 @@
     if (e.key === "Escape" && body.classList.contains("nav-open")) { closeNav(); return; }
     if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)
         || document.activeElement.isContentEditable) return;
-    if (e.key === "/" ) {
+    if (e.key === "/") {
       e.preventDefault();
       if (mobile.matches) setNav(true);
+      else if (body.classList.contains("nav-collapsed")) setCollapsed(false);
       q.focus();
       q.select();
+    } else if (e.key === "\\" && !mobile.matches) {
+      e.preventDefault();
+      setCollapsed(!body.classList.contains("nav-collapsed"));
     } else if ((e.key === "[" || e.key === "]") && current) {
       const link = $(e.key === "[" ? ".pager .prev" : ".pager .next", current);
       if (link) { e.preventDefault(); link.click(); }
