@@ -74,7 +74,7 @@ nav{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;min-wi
 .brand-acts{display:flex;align-items:center;gap:2px}
 .brand .nav-close{display:none}
 .mark{flex:none;width:22px;height:22px;border-radius:6px;background:var(--acc);color:#faf9f5}
-.mark svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.mark svg{display:block;width:100%;height:100%;fill:currentColor}
 .nav-unfold{display:none}
 @media (min-width:861px){
   body.nav-collapsed .wrap{grid-template-columns:0px minmax(0,1fr)}
